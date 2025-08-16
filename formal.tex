@@ -1,0 +1,386 @@
+\documentclass{llncs}
+\usepackage{latexsym}
+\usepackage{amssymb,amsmath}
+% \usepackage{mathpartir}
+\usepackage{code}
+\usepackage{fancyvrb}
+\usepackage{ifthen}
+
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+\pagestyle{plain}
+
+\textwidth      150mm
+\textheight     210mm
+\oddsidemargin  -2mm
+\evensidemargin -2mm
+
+\renewcommand{\baselinestretch}{0.98}
+
+\setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+\setlength{\parsep}{\parskip}
+\setlength{\topsep}{0cm}
+\setlength{\parindent}{0cm}
+
+
+\input{macros-ms}
+\renewcommand{\tenv}{E}   % Envt *are* sets of equations
+
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+%%  \DeclareMathSymbol{\tenv}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\fix}[1]{\textbf{fix}(#1)}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\eqname}[2]{{#1}\mathbin{=}{#2}}
+\newcommand{\rewrite}[2]{#1 \rightarrow #2}
+\newcommand{\trs}[1]{R({#1)}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\tenv]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\tenv]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\rightarrow}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\tletin}[4]{\letkwd\;{#1=#2::#3}\mathrel{\inkwd}{#4}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+\newcommand{\vars}[1]{\mathit{vars}(#1)}
+
+\newcommand{\trewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3}^{*} #2}
+\newcommand{\brewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3} #2}
+\newcommand{\prewrite}[3]{\stackrel{#3}{\rightarrowtail}_{#2} #1}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%%\newtheorem{definition}{Definition}
+%%\newtheorem{theorem}{Theorem}
+%%\newtheorem{lemma}{Lemma}
+%%\newtheorem{corollary}{Corollary}
+%%\newtheorem{conjecture}{Conjecture}
+%%\newtheorem{claim}{Claim}
+
+% \sbar is a syntax bar surrounded by a little bit of space
+\newcommand{\sbar}{\hspace{0.3mm}|\hspace{0.3mm}}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{#1}
+%\newcommand{\authornote}[1]{\emph{[#1]}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+
+%%\newenvironment{proof}{\begin{quote}\textbf{Proof:}}{\hfill $\Box$\end{quote}}
+
+
+\title{Type Checking with Indexed Type Synonyms -- 
+       CHR Based Approach \\ \today}
+
+\author{}
+
+\begin{document}
+
+\maketitle
+\makeatactive
+
+\bibliographystyle{plain}
+
+%==============================================================================%
+\section{Introduction}
+
+This document contains a formal presentation of type functions.
+
+%==============================================================================%
+\section{Source Syntax}
+
+Figure \ref{fig:source-syntax} defines the source syntax.
+A program $P$ consists of a number of type definitions and type function definitions
+as well as an expression.
+
+\begin{figure}
+\small
+$$ \begin{array}{l}
+ \begin{array}{ll}
+     \text{Variables} & x, y, z \\
+     \text{Type constructors} & S, T \\
+     \text{Type functions} & F,G \\
+     \text{Data constructors} & C \\
+     \text{Source type variables} & a,b,c \\
+%     \text{Target type variables} & \alpha, \beta \\
+ \end{array}
+     \\ \\
+\begin{array}{lrrll}
+%     \text{Atoms} & v & ::= & x \sbar C \\
+    \text{Programs} & P & ::= & \tup{\delta}~\tup{\phi}~e\\
+    \text{Expressions} & e & ::= &
+        x \sbar                         % variable
+        C \sbar                         % data constructor
+        \lambda x @.@ e \sbar           % function abstraction
+        e_1\;e_2                  % function application
+        \\
+& & | &         \tletin{x}{e_1}{\sigma}{e_2}    % let binding
+        \\
+& & | &         \caseof{e}{\tup{p \rightarrow e}}    % case of
+        \\
+% & & | & @let @ x @ = @ u @ in @ t  \\
+% & & | & @letrec @ x@::@ty @ = @ u @ in @ t  \\
+% & & | & @case@ \;t\;@of@ \; \tup{p @ -> @ t} \\
+     \text{Patterns}                & p & ::= & C~~\tup{x} \\
+     \text{Source type schemes}     & \sigma & ::= & \scheme{\tup{a}}{\pi}{\tau} \\
+     \text{Source types} & \tau & ::= & a \sbar \tau_1 \rightarrow \tau_2 \sbar T\;\tup{\tau} \sbar F\;\tup{\tau}\\
+     \text{Constraints} & \pi & ::= & \eqtype{\tau_1}{\tau_2} \\
+     \text{Type definitions} & \delta & ::= & \data~T~\tup{a}~=~\tup{C~\tup{\tau}}  \\
+     \text{Type function definitions} & \phi& ::= & \forall \tup{a}.\eqtype{F~\tup{\tau_1}}{\tau_2} \\
+%     && | & @forall@\;\tup{a}.\; ty \\
+\end{array} \\
+% \\
+% \begin{array}{lrcl}
+%     \text{Polytypes} & \sigma,\phi & ::= & \forall \tup{\alpha}.\tau \\
+% %    \text{Rho-types} & \rho & ::= & \tau \sbar \sigma -> \rho \\ 
+%     \text{Monotypes} & \tau,\upsilon & ::= & 
+%         T \tup{\tau}  \sbar \tau_1 -> \tau_2  \sbar  \alpha \sbar \spot{\tau} \\
+% \\
+%     \text{Type contexts} & \Gamma & ::= & \epsilon \sbar \Gamma, \alpha \sbar \Gamma, (v : \sigma) \sbar \Gamma, a=\tau \\
+% & \multicolumn{3}{l}{\text{Note: $a=\tau$ form unused until Section~\ref{sect:lexical}}} \\
+%     \text{Constraint lists} & \consts & ::= & \tup{\pi} \\
+%     \text{Substitutions} & \theta & ::= & \emptyset \sbar \theta, \alpha \mapsto \tau \sbar \bot \\
+% \end{array}
+\end{array}$$
+  \caption{Syntax of source types and terms}
+  \label{fig:source-syntax}
+\end{figure}
+%==============================================================================%
+\section{Type Checking Syntax}
+
+%==============================================================================%
+\section{Well-Typing}
+
+\begin{figure}
+\small
+\[
+      \begin{array}{c}  
+      \ruleform{\Gamma \turns e : \tau} \\
+      \\
+      \Inf{x : \forall \tup{a}.\tau \in \Gamma}{\Gamma \turns x : \tau[\tup{\tau}/\tup{a}]}{(var)}  \\
+      \\
+      \Inf{K : \forall \tup{a}.\tau \in \Gamma}{\Gamma \turns K : \tau[\tup{\tau}/\tup{a}]}{(cons)}  \\
+      \\
+      \Inf{\Gamma, x : \tau_1 \turns e : \tau_2}{\Gamma \turns \lambda x @ . @ e : \tau_1 \rightarrow \tau_2}{(abs)}  \\
+      \\
+      \Inf{\Gamma \turns e_1 : \tau_1 \rightarrow \tau_2 ~~~~~  \Gamma \turns e_2 : \tau_1}{\Gamma \turns e_1~e_2 : \tau_2 \rightarrow \tau_2}{(app)}  \\
+      \Inf{\Gamma \turns e_1 : \tau_1 ~~~~~ \tup{a} \cap \vars{\Gamma} = \emptyset ~~~~~ \Gamma, x : \forall \tup{a}.\tau_1 \turns e_2 : \tau_2}{\Gamma \turns \tletin{x}{e_1}{\forall \tup{a}.\tau_1}{e_2} : \tau_2}{(let)} \\
+      \\
+      \Inf{\Gamma \turns e : \tau_1 ~~~~~ \Gamma \turns p \rightarrow e : \tau_1 \rightarrow \tau_2}{\Gamma \turns \caseof{e}{\tup{p \rightarrow e}} : \tau_2}{(case)} \\
+      \\
+      \Inf{K : \forall \tup{a}.\tau_1 \rightarrow \ldots \rightarrow \tau_n \rightarrow \tau \in \Gamma
+          ~~~~~
+          \tau = \tau_1[\tup{\tau}/\tup{a}]
+          ~~~~~
+          \Gamma,\tup{x} : \tup{\tau} \turns e : \tau_2
+          }
+          {\Gamma \turns C~x_1~\ldots~x_n \rightarrow e : \tau_1 \rightarrow \tau_2}{(case-pat)}  \\
+      \end{array}
+\]
+\caption{Typing rules for source expressions}
+\end{figure}
+
+A program $P \equiv \tup{\delta}~\tup{\phi}~e$ is {\em well-typed} iff
+$\exists \tau. \tup{\delta},\tup{\phi} \turns e : \tau$. 
+
+%==============================================================================%
+\end{document}

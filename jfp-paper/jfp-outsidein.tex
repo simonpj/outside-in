@@ -1,0 +1,213 @@
+
+\documentclass{jfp}
+\volume{}
+\usepackage{enumerate}
+\usepackage{abbrev}
+% \usepackage{amsmath}
+% \usepackage{amstext}
+% \usepackage{amsopn}
+% \usepackage{amsbsy}
+\usepackage{hyperref} 
+% \usepackage{color}
+\usepackage{amssymb}   % \rightsquigarrow
+\usepackage{theorem}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{fancyvrb}
+\VerbatimFootnotes
+\usepackage{url}
+
+\usepackage{mdwlist} 
+\usepackage{graphicx} 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+\renewcommand{\phi}{\varphi}
+
+
+% Local packages
+\usepackage{code}
+% \usepackage{boxes}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\fresh}[1]{#1\;\text{fresh}} 
+\newcommand{\upss}{\ol{\upsilon}}
+\definecolor{orange}{rgb}{1,0.5,0}
+% \newcommand{\highlight}[1]{\colorbox{orange}{\ensuremath{#1}}}
+\newcommand{\highlight}[1]{\ensuremath{#1}}
+\newcommand{\fuv}[1]{\textit{fuv}(#1)}
+
+
+\newcommand{\algsimpl}{{\alg}^{\hspace{-1.8ex}\raisebox{0.4ex}{\fiddle{simp}}}} 
+\newcommand{\algsolve}{{\alg}^{\hspace{-1.8ex}\raisebox{0.4ex}{\fiddle{solv}}}}
+
+\newcommand{\XSimpl}[4]{\QQ;#1 \algsimpl #2 \rightsquigarrow #3;#4}
+\newcommand{\XSolve}[4]{\QQ;#1 \algsolve #2 \rightsquigarrow #3;#4}
+
+
+\theoremstyle{definition} 
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}{Conjecture}[section] 
+
+\theoremstyle{plain}
+\newtheorem{proposition}[theorem]{Proposition}
+
+
+\newcommand{\text}[1]{\mbox{#1}}
+\newcommand{\OutsideIn}[1]{{\rm {\sc OutsideIn}(#1)}\xspace} 
+
+
+% \newcommand{\authornote}[3]{\marginpar{\sc\textcolor{#2}{#1}}{\color{#2}{#3}}}
+\newcommand{\authornote}[3]{}
+\newcommand\tom[1]{\authornote{tom}{green}{#1}}
+\newcommand\ms[1]{\authornote{martin}{blue}{#1}}
+\newcommand\simon[1]{\authornote{simon}{red}{#1}}
+\newcommand\dv[1]{\authornote{dv}{blue}{#1}}
+
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+\newcommand{\GenAll}{{\bf GenAll}}
+\newcommand{\NoQual}{{\bf NoQual}}
+\newcommand{\PartQual}{{\bf PartQual}}
+\newcommand{\NoGen}{{\bf NoGen}}
+% \input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.5ex}\raisebox{0.1ex}{$\scriptscriptstyle#1$}}
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\xspace\triangleright\xspace} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\xs}{\ol{x}}
+\newcommand{\ys}{\ol{y}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\kappas}{\ol{\kappa}} 
+\newcommand{\iotas}{\ol{\iota}} 
+
+\newcommand{\xis}{\ol{\xi}}
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\rhos}{\ol{\rho}}
+\newcommand{\sigmas}{\ol{\sigma}}
+
+\newcommand{\simple}[1]{{\bf simple}[#1]} 
+\newcommand{\proper}[1]{{\bf implic}[#1]}
+
+\newcommand{\ignore}[1]{}
+
+\title{\OutsideIn{X} \\ Modular type inference with local assumptions \\ {\small \today}}
+\shorttitle{\OutsideIn{X}}
+
+
+\author[Vytiniotis, Peyton Jones, Schrijvers, Sulzmann] 
+{ Dimitrios Vytiniotis \\ Microsoft Research \and 
+  Simon Peyton Jones   \\ Microsoft Research \and 
+  Tom Schrijvers       \\ Universiteit Gent \and 
+  Martin Sulzmann      \\ Informatik Consulting Systems AG
+  }
+
+\begin{document}
+\maketitle
+\makeatactive
+
+
+\begin{abstract}
+Advanced type system features, such as GADTs, type classes, and type families 
+have proven to be invaluable language extensions for ensuring data invariants and 
+program correctness among others. Unfortunately, they pose a tough problem for type 
+inference, because they introduce \emph{local} type assumptions.
+
+In this article we present a novel constraint-based type inference approach for 
+local type assumptions.  Our system, called \OutsideIn{X}, is parameterised over the
+particular underlying constraint domain X, in the same way as HM(X).
+This stratification allows us to use a common metatheory and inference algorithm.
+
+Going beyond the general framework, we also give a particular
+constraint solver for X = type classes + GADTs + type families, a
+non-trivial challenge in its own right.
+\end{abstract}
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{Introduction}\label{s:intro} 
+\input{introduction.tex} 
+
+\section{The challenge we address}\label{s:challenge}
+\input{type-inference-general.tex} 
+
+\section{Constraint-based type systems}\label{s:constraints} 
+\input{constraints.tex}
+
+
+
+\section{Constraint-based type systems with local assumptions}\label{s:local}
+\input{local-assumptions.tex} 
+
+
+\section{Type inference with \OutsideIn{X}}\label{s:outsidein} 
+\input{outside-in.tex}  
+
+
+\section{Incompleteness and ambiguity}\label{s:ambiguity}
+\input{ambiguity.tex}
+
+\section{Instantiating X for GADTs, type classes, and type families}\label{s:concrete}
+\input{solver.tex} 
+
+\section{Implementation}\label{s:ghc} 
+\input{implementation.tex} 
+
+\section{Related work}\label{s:related} 
+\input{related-work.tex} 
+
+\section{Future Work}\label{s:discuss}\label{s:future} 
+\input{discussion.tex}\input{future-work.tex} 
+
+\paragraph{Acknowledgements}
+We would like to thank the anonymous JFP reviewers for their insightful comments and 
+Brent Yorgey for carefully proofreading a draft of this article. Many thanks to the Haskell 
+Wiki users who provided us with useful feedback to the online version of the paper at 
+\[ @http://www.haskell.org/haskellwiki/Simonpj/Talk:OutsideIn@ \]
+\bibliographystyle{jfp}
+\bibliography{./local}
+
+
+%% \clearpage
+%% \appendix
+%% \section{A Haskell implementation}
+
+
+\end{document}
+
+

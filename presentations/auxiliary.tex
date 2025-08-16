@@ -1,0 +1,141 @@
+%%% TEX STUFF --- Don't change
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+
+% Figures should be boxed
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Indentation
+
+%%\input{abbrevmap}
+
+\def\rulename#1{\textsf{#1}}
+\def\ruleform#1{\fbox{\Large $#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-1.0ex}\raisebox{0.4ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\fiddle{poly}}
+\def\wtt{}
+\def\wtp{\fiddle{pat}}
+\def\inst{{}}
+\def\instrho{\fiddle{inst\rho}}
+\def\subs{{}}
+\def\dsk{\fiddle{dsk}}
+\def\subr{{}}
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\sid}{\forall a . a \to a } 
+\newcommand{\sall}{\forall ab . a \to b } 
+
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+
+\def\Laufer{L{\"a}ufer}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+
+
+
+
+%% Sets of things 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Variable sets 
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+%% Meta-variable sets
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+%% type sets 
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\sigmas}{\ol{\sigma}}
+
+%% Domains of mono, rho, and sigma types 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\sigmadom}{\mathcal{S}}
+\newcommand{\rhodom}{\mathcal{P}}
+\newcommand{\taudom}{\mathcal{T}}
+
+%% Comments by authors 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\simon}[1]{\emph{[SPJ: #1]}}
+\newcommand{\dimitriv}[1]{\emph{[DV: #1]}}
+\newcommand{\sweirich}[1]{\emph{[SW: #1]}}
+
+% comment these to enable comments again 
+\renewcommand{\simon}[1]{}
+\renewcommand{\dimitriv}[1]{}
+\renewcommand{\sweirich}[1]{}
+
+
+%% Renew equation counter 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\iec}{\setcounter{equation}{0}}
+
+%% Algorithm stuff 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+\newcommand{\unif}{\doteq} 
+
+%% Boxy stuff 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\trans}[2]{[\![#1]\!]_{#2}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+\newcommand{\fills}{\ensuremath{<-}}
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+\newcommand{\btr}{\triangleright} 
+%% Boxy MLF stuff 
+\newcommand{\cbox}[3]{\tbox{#1}^{#2}_{#3}}
+\newcommand{\modifier}{\mu}
+\newcommand{\rigid}{\bullet}
+\newcommand{\flexi}{\circ} 
+\newcommand{\boxysubs}{\sqsubseteq} 
+\newcommand{\contains}{\leq} 
+
+
+%% Misc --- don't pollute this section any more 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\tdtrans}[1]{}
+
+\newcommand{\tctrans}{\ensuremath{\mapsto}}
+
+
+
+
+
+\newcommand{\tup}[1]{\overline{#1}} % deprecated: just use \ol 
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+\newcommand{\vbar}{\; | \;}
+
+\newcommand{\ml}[1]{\mathcal{DM}(#1)} 
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\bvar}[2]{#1\!:\!#2}
+

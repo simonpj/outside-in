@@ -1,0 +1,2841 @@
+% \documentclass{llncs}
+% \pagestyle{plain}
+% \textwidth      150mm
+% \textheight     210mm
+% \oddsidemargin  -2mm
+% \evensidemargin -2mm
+
+\documentclass[letter]{sigplanconf}
+\usepackage[all]{xy}
+\usepackage{amssymb,amsmath,amsfonts}
+\usepackage{code}
+\usepackage{enumerate}
+\usepackage{fancyvrb}
+\usepackage{latexsym}
+\usepackage{url}
+\usepackage{version}
+
+\includeversion{PROOFS}
+%\excludeversion{PROOFS}
+
+% ICFP citation style %%%%%%%
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+
+\renewcommand{\baselinestretch}{0.98}
+
+% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+% \setlength{\parsep}{\parskip}
+% \setlength{\topsep}{0cm}
+% \setlength{\parindent}{0cm}
+
+
+% -------------------------
+% \input{macros-ms}
+
+\newcommand{\uvars}[1]{\mathit{uvars}(#1)}
+\newcommand{\dom}[1]{\mathit{dom}(#1)}
+
+\newcommand{\tenv}{E}   % Envt *are* sets of equations
+\newcommand{\ba}{\begin{array}}
+\newcommand{\ea}{\end{array}}
+\newcommand{\bda}{\[\ba}
+\newcommand{\eda}{\ea\]}
+\newcommand{\turns}{\, \vdash \,}
+\newcommand{\tlabel}[1]{\mbox{(#1)}}
+\newcommand{\fig}[3]
+        {\begin{figure*}[t]#3\
+        \caption{\label{#1}#2}\ \hrulefill\ \end{figure*}}
+\newcommand{\myirule}[2]{{\renewcommand{\arraystretch}{1.2}\ba{c} #1
+                      \\ \hline #2 \ea}}
+\newcommand{\sgap}{\quad}
+
+% -------------------------
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+%%  \DeclareMathSymbol{\tenv}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\fix}[1]{\textbf{fix}(#1)}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\eqname}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\rewrite}[2]{#1 \rightarrow #2}
+\newcommand{\trs}[1]{R({#1)}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\tenv]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+\newcommand{\ftv}{\mathit{ftv}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\tenv]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\rightarrow}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+\newcommand{\vars}[1]{\mathit{vars}(#1)}
+
+\newcommand{\trewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3}^{*} #2}
+\newcommand{\brewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3} #2}
+\newcommand{\prewrite}[3]{\stackrel{#3}{\rightarrowtail}_{#2} #1}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%   Uncomment these when moving to sigplan
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{claim}{Claim}
+% \newtheorem{proof}{Proof}
+\newenvironment{proof}[0]{\noindent\textit{Proof.}\hspace{3mm}}{\hfill$\Box$}
+
+%\newtheorem{example}{Example}
+\newcounter{example}
+\newenvironment{example}[0]{%
+  \refstepcounter{example}\par\noindent\textbf{Example~\theexample}. }{\hfill$\Box$}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{{\em {\small $\spadesuit$} #1}}
+%\newcommand{\authornote}[1]{}
+%\newcommand{\authornote}[1]{\emph{[#1]}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+\newcommand{\tom}[1]{\authornote{[TOM: #1]}}
+
+\conferenceinfo{ICFP'08}{22--24 September 2008, Victoria, BC, Canada}
+\copyrightyear{2008}
+
+% \makeatletter
+% \if \@preprint
+%   \def \@copyrightspace {%
+%     \@float{copyrightbox}[b]%
+%     \vbox to 1in{%
+%       \vfill
+%       \LARGE--- DRAFT --- DRAFT ---
+%       \vfill}%
+%     \end@float}
+% \fi
+% \makeatother
+
+\title{Type Checking with Open Type Functions}
+\authorinfo{Tom Schrijvers\thanks{Post-doctoral researcher of the Fund for Scientific Research - Flanders.}}{Katholieke Universiteit Leuven, Belgium}{{\tt tom.schrijvers@cs.kuleuven.be}}
+\authorinfo{Simon Peyton Jones}{Microsoft Research Cambridge, UK}{{\tt simonpj@microsoft.com}}
+\authorinfo{Manuel Chakravarty}{University of New South Wales, Australia}{{\tt chak@cse.unsw.edu.au}}
+\authorinfo{Martin Sulzmann}{IT University, Denmark}{{\tt martin.sulzmann@gmail.com}}
+
+\begin{document}
+\conferenceinfo{ICFP'08,} {September 22--24, 2008, Victoria, BC, Canada.}
+\CopyrightYear{2008}
+\copyrightdata{978-1-59593-919-7/08/09}
+
+\maketitle
+
+\begin{abstract}
+We report on an extension of Haskell with open type-level functions and equality
+constraints that unifies earlier work on GADTs, functional dependencies, 
+and associated types. The contribution of the paper is that we 
+identify and characterise the key technical challenge of \emph{entailment
+checking}; and we give a novel, decidable, sound, and 
+complete algorithm to solve it, together with some practically-important variants.
+Our system is implemented in GHC, and is already in active use.  
+\end{abstract}
+
+\category{D.3.2}{Programming Languages}   
+                {Language Classifications}
+                [Functional Languages]
+\category{F.3.3}{Logics and Meanings of Programs}   
+                {Studies of Program Constructs}
+                [Type Structure]
+
+\terms
+Algorithms, Languages
+
+\keywords
+Haskell, type checking, type functions, type families
+
+\makeatactive
+
+\bibliographystyle{plainnat}
+
+%==============================================================================%
+
+\section{Introduction}
+
+Dependently-typed languages, such as ATS~\cite{prog-theom},
+Cayenne~\cite{augustsson98cayenne}, and Epigram~\cite{epigram}, enable the
+programmer to encode complex properties in types. 
+Some recent designs have sought to 
+gain much of the expressiveness of dependently-typed languages
+without actually allowing values as types. Instead, type-level
+computations are realised through a limited form of function abstraction and
+pattern matching on types. Examples of this approach are functional
+dependencies in Haskell~\cite{jones:fundeps},
+and \emph{generalised algebraic data types}
+  (GADTs)~\cite{xi-etal:guarded-recursive,pj+:simple-gadt},
+as well as the experimental,
+Haskell-like $\Omega$mega~\cite{narrowing-omega} and Chameleon~\cite{eadt}
+systems.
+
+However, these type systems rapidly become complex; for example, no
+paper or implementation known to us gives a satisfactory account of the
+interaction between functional dependencies and GADTs.
+Our goal in this paper is to unify as much as possible of this research in
+a backwards-compatible, practical extension to Haskell.
+Earlier, more foundational work by \cite{ghani-johann} and 
+ourselves \cite{sulzmann-et-al:fc}
+suggested that a core type system embodying \emph{equality constraints} 
+and \emph{existential types} forms a natural basis for type-level reasoning.
+In this paper we propose source-language constructs that expose
+these two features, but our main focus is on the type checking challenges
+that are posed by equality constraints.  Our particular contributions
+are these:
+\begin{itemize}
+\item We briefly introduce \emph{open} type-level functions in Haskell, and
+  show their usefulness (Section~\ref{sec:examples}).  Haskell type functions
+  generalise our previous work on \emph{associated
+    types}~\cite{chak-etal:at-syns}, and are independent of type classes
+  (whereas associated types and functional dependencies were tied to classes).
+
+\item We identify and characterise the \emph{entailment problem} that arises in
+type checking, and explain why it is new and tricky
+(Section~\ref{sec:challenges}).  A distinguishing feature of our work
+is that, because our compiler has a typed intermediate language, the
+type checker is required to produce \emph{evidence} (i.e. a proof term) 
+that can be embodied in the typed intermediate-language form of the program
+(Section~\ref{s:evidence}).
+
+\item We give, in detail, an algorithm for entailment, consisting of two parts:
+completion (Section~\ref{sec:completion}) and solving (Section~\ref{sec:solving}).
+Although there is much related work (Section~\ref{sec:related}), the algorithm 
+appears to be novel.  We have proved that the algorithm is sound and 
+complete (Section~\ref{sec:properties}).
+
+\item An often-neglected point is that the solver must co-operate with
+the rest of type inference. In particular, the constraints may mention
+\emph{unification variables}, and the constraint solver may fix values
+for some of these variables. We tackle this issue in Section~\ref{sec:unif}.
+
+\item It turns out that getting crisp termination and completeness
+properties requires quite draconian restrictions on the type functions
+--- albeit more liberal than those used for functional dependencies.
+In Section~\ref{sec:prop:relaxed} we present and characterise 
+a variant with much greater expressive power, but where, in rare cases,
+the type checker may reject a program that is, in principle, typeable.
+\end{itemize}
+
+The system has been implemented in the latest version of the Glasgow Haskell Compiler (GHC),
+and is fully integrated with other aspects of type checking, notably type classes and GADTs.
+The work is still in progress --- the implementation lags the paper slightly ---
+but it is already in active use by others.  Related work, of which there is plenty,
+is discussed in Section~\ref{sec:related}.
+
+% The main contribution of this paper is to explain and formalise the
+% integration of type families into the type checking process of a
+% Hindley/Milner-based type system. By type checking we mean the process of
+% verifying that the program text satisfies some user-supplied type signatures.
+% We ignore type inference, the process of automatically deducing the types of
+% expressions, for the following reason.  Type inference is easy for plain
+% Hindley/Milner extended with type families \ms{ref to ifl draft \cite{ifl2007}}.  However, in
+% the presence of extensions, such as GADTs, pure type inference become
+% undecidable~\cite{gadt-short} and we need user-supplied type annotations,
+% which require type checking.  Hence, we focus on the type checking problem
+% which poses a serious challenge we will discuss in
+% Section~\ref{sec:challenges}.
+
+% Our specific type checking problem has so far received little attention.
+% Probably due to some fairly specific requirements: Firstly, type families are
+% open and extensible --- i.e., the user can add new type family instances for
+% newly declared types, just as for type class.  Secondly, in the context of a
+% type-preserving compiler (such as GHC), we must build evidence --- i.e., we
+% need to construct proof objects justifying any non-syntactic equalities.  Our
+% goal is a terminating and complete type checker operating under these
+% requirements, whereas previous work assumes that type families are closed and
+% do not produce evidence.  We discuss related work in more detail in
+% Section~\ref{sec:related}.
+
+
+
+%==============================================================================%
+
+\section{Motivation and examples} 
+\label{sec:examples}
+
+Type functions, especially in conjunction with GADTs, prove to be useful to
+implement many of the examples typically put forward in favour of functional
+dependencies~\cite{jones:fundeps}, $\Omega$mega~\cite{narrowing-omega}, and
+even dependently-typed languages.  This section discusses open type functions in
+Haskell and provides running examples for the rest of the paper.
+
+\paragraph{Parametrised collections.}
+
+% Example1: satisfies the weak coverage condition
+
+The example of \citet{jones:fundeps} for motivating functional dependencies are
+parametrised collections.  Using type functions---called \emph{type families}
+in Haskell---we can define a similar type class of collections:
+%
+\begin{quote}
+\begin{verbatim}
+type family Elem c      -- family indexed by c
+
+class Collects c where
+  empty  :: c
+  insert :: Elem c -> c -> c
+  toList :: c -> [Elem c]
+
+
+type instance Elem BitSet = Char
+
+instance Collects BitSet where ...
+
+
+type instance Elem [e] = e
+
+instance Eq (Elem c) => Collects [c] where ...
+\end{verbatim}
+\end{quote}
+%
+The type function application \texttt{Elem c} determines the element type of a
+collection of type \texttt{c}.  The @type family@ declaration introduces a
+type function and fixes its arity.  Each @type instance@ declares an equation
+of the type function.  Just like type classes, new @type instance@s can be
+added for new types at any time; that is, 
+type functions are \emph{open}.  If type function
+and type class declarations and instances go hand in hand, as in this example,
+it is often convenient to combine the two.  This makes a type function into an
+\emph{associated type}~\cite{chak-etal:at-syns}.  Associated types are
+supported by our implementation, but as far as the type theory is concerned,
+they are merely syntactic sugar, and we will not consider them any further in
+this paper.
+
+It is common that the types of value-level functions involving type functions
+need to constrain the range of a type function application.  For example,
+the following value-level function based on the collection class may only be
+applied to collections whose element type is \texttt{Char}:
+%
+\begin{quote}
+\begin{verbatim}
+insx :: (Collects c, Elem c ~ Char) => c -> c 
+insx c = insert 'x' c 
+\end{verbatim}
+\end{quote}
+%
+The signature of \texttt{insx} uses an \emph{equality constraint} \texttt{Elem
+  c \string~ Char} to restrict the element type.  Equality constraints, whose
+general form is \texttt{t1 \string~ t2}, can appear anywhere that Haskell
+admits class constraints.  For an equality constraint to be satisfied, the two
+types must unify modulo the non-syntactic equalities introduced by type family
+instances --- i.e., equations of type functions.  As we shall discuss in more
+detail in Section~\ref{sec:challenges}, checking an inferred type that
+includes equality constraints against a user supplied signature is the central
+problem in type checking programs with type functions.
+
+\paragraph{Bounded vectors.} 
+\label{sec:vappend}
+
+% Example2: breaks the weak coverage condition but after completion there
+%           won't be any loopy equations, hence, we're terminating and
+%           complete.
+
+% We use example1 and example2 to illustrate how to turn the type checking 
+% into a entailment checking problem.
+
+A standard example demonstrating the utility of dependent types are
+\emph{bounded vectors;} i.e., inductively defined lists whose type is indexed
+by the length of the list.  By using two empty data types \texttt{Z} and
+\texttt{S a} to represent Peano numerals, we can define bounded vectors using
+a \emph{generalised abstract data type
+  (GADT)}~\cite{xi-etal:guarded-recursive,pj+:simple-gadt}.
+%
+\begin{quote}
+\begin{verbatim}
+data Z     -- Peano numerals
+data S a   -- at the level of types
+
+data Vec e len where       -- bounded vector
+  Nil  :: Vec e Z
+  Cons :: e -> Vec e len -> Vec e (S len)
+\end{verbatim}
+\end{quote}
+%
+The GADT definition ensures that a type \texttt{Vec e len} is only inhabited
+by vectors of length \texttt{len}; for example, we have \texttt{Cons 'a' (Cons
+  'b' Nil) :: Vec Char (S (S Z))}.
+
+Instead of dependent types, \texttt{Vec} uses a \emph{type-indexed data type}.
+Consequently, operations on \texttt{Vec} changing the length need to be
+accompanied by appropriate type-level length computations.  For example, to
+define the concatenation of two bounded vectors, we need addition on
+type-level Peano numerals.  We implement this by way of a type function for
+addition:
+%
+\begin{quote}
+\begin{verbatim}
+type family Add n m
+type instance Add Z x     = x
+type instance Add (S x) y = S (Add x y)
+
+vappend :: Vec e n -> Vec e m -> Vec e (Add n m)
+vappend Nil         l   = l
+vappend (Cons x xs) ys  = Cons x (vappend xs ys)
+\end{verbatim}
+\end{quote}
+%
+The result type of @vappend@, @Vec e (Add n m)@, is a GADT indexed by a type
+function application.  A similar combination of GADTs and type functions may be
+used to implement a wide range of uses of dependent types.  During type
+checking, they lead to the same challenges as equality constraints.  This
+becomes obvious when considering the equality GADT:
+%
+\begin{quote}
+\begin{verbatim}
+data EQ a b where
+  EQ :: EQ a a
+\end{verbatim}
+\end{quote}
+%
+A type @EQ t1 t2@ requires the same constraint solving capabilities as an
+equality constraint @t1 ~ t2@.
+
+\paragraph{Type-preserving CPS transformation.}
+
+% Example3: more complicated also breaks the weak coverage condition
+
+The idea of expressing relationships between parameters of GADTs is a very
+versatile one.  As another example of this idea, consider a type-preserving
+CPS transformation, where we want to statically ensure that the transformation
+only produces well-typed programs.  We start with a GADT of expressions
+parametrised by their type:
+%
+\begin{quote}
+\begin{verbatim}
+data Exp t where
+  Pair :: Exp a -> Exp b       -> Exp (a, b)
+  Lam :: (Exp s -> Exp t)      -> Exp (s -> t)
+  App :: Exp (s -> t) -> Exp s -> Exp t
+\end{verbatim}
+\end{quote}
+%
+Now, a CPS transformation that gets an expression of object type @t@,
+and the current continuation as an argument has the type
+%
+\begin{quote}
+\begin{verbatim}
+cps :: Exp t -> (ValK (Cps t) -> ExpK) -> ExpK
+\end{verbatim}
+\end{quote}
+%
+The crucial point is that the type of the current continuation \texttt{ValK
+  (Cps t) -> ExpK} has an argument type parametrised by the CPS-transformed
+object type, namely @Cps t@, where \texttt{Cps} is the following type function:
+%
+\par{\small
+\begin{quote}
+\begin{verbatim}
+type family Cps t
+type instance Cps (a, b)   = (Cps a, Cps b)
+type instance Cps (s -> t) = (Cps s, Cps t -> Z) -> Z
+\end{verbatim}
+\end{quote}}
+
+This example is from \cite{guillemette-monnier:CPS} who implemented a
+type-preserving CPS transformation for a more substantial expression type in
+two variants: (1) using type functions and (2) using only GADTs and encoding
+@Cps@ using additional GADTs together with explicit type conversion functions.
+The version using only GADTs has 397 LoC, whereas with type functions it
+shrinks by a third to 264 LoC.
+
+\paragraph{Monad Transformers.}
+%
+The Monad Transformer Library
+(MTL)\footnote{\url{http://darcs.haskell.org/packages/mtl/}} defines a family
+of elementary monads as well as combinators---the transformers---to compose
+elementary monads into more complex monads \cite{monad_transformers}.  
+This library has proven to be very useful and popular, with many other Haskell
+packages building on~it.
+
+The elementary monads are usually parametrised and the type of these extra
+parameters is dependent on the concrete monad type.  For example, the reader
+monad defined by the class @MonadReader@ has an environment parameter @r@
+depending on the monad.  The MTL, which predates the proposal of type families
+for Haskell, expresses this situation using functional dependencies; thus,
+%
+\begin{quote}
+\begin{verbatim}
+class (Monad m) => MonadReader r m | m -> r where
+  ask   :: m r
+  local :: (r -> r) -> m a -> m a
+\end{verbatim}
+\end{quote}
+%
+A similar situation arises in the @MonadError@ class, which provides a common
+interface for monads @m@ that support throwing and catching errors of type
+@e@:
+%
+\begin{quote}
+\begin{verbatim}
+class (Monad m) => MonadError e m | m -> e where
+  throwError :: e -> m a
+  catchError :: m a -> (e -> m a) -> m a
+\end{verbatim}
+\end{quote}
+
+We can simplify these two-parameter classes into one-parameter classes if we
+use type functions to project the dependent type (i.e., the environment of a
+reader monad and the error type of an error monad) from the monad type @m@:
+%
+\begin{quote}
+\begin{verbatim}
+type family Env (m :: * -> *)
+type family Err (m :: * -> *)
+
+class (Monad m) => MonadReader m where
+  ask   :: m (Env m)
+  local :: (Env m -> Env m) -> m a -> m a
+class (Monad m) => MonadError m where
+  throwError :: Err m -> m a
+  catchError :: m a -> (Err m -> m a) -> m a
+\end{verbatim}
+\end{quote}
+%
+As with the example of parametrised collections, we would usually use
+the syntactic sugar provided by associated types here.
+
+The MTL provides a number of basic instances of these monads; e.g., @Reader r@
+for @MonadReader@:
+%
+\begin{quote}
+\begin{verbatim}
+type instance Env (Reader r) = r
+
+instance MonadReader (Reader r) 
+\end{verbatim}
+\end{quote}
+%
+The type function instances for the elementary monad classes are rather
+straightforward.  However, as soon as we turn to the \emph{transformers},
+which add, e.g., reader and error capabilities to other monads, matters get
+more complicated.  For instance, the monad @ErrorT e (Reader r)@ adds error
+capabilities to the @Reader@ monad.
+%
+\begin{quote}
+\begin{verbatim}
+type instance Err (ErrorT e m) = e
+
+instance MonadError (ErrorT e m)
+\end{verbatim}
+\end{quote}
+%
+And yet, we still need to be able to use the reader functionality of %
+@ErrorT e (Reader r)@. Generally, we can say that every error transformation
+of a reader monad is also a reader monad. This naturally leads to a recursive
+definition of @Env@; thus,
+%
+\begin{quote}
+\begin{verbatim}
+type instance Env (ErrorT e m) = Env m
+
+instance MonadReader m => MonadReader (ErrorT e m) 
+\end{verbatim}
+\end{quote}
+%
+
+% \paragraph{Type system embeddings.}
+% %
+% The mismatch between the type systems of two programming languages can pose a
+% serious obstacle to using libraries written in one language from within the
+% other.  This is apparent from attempts to use object-oriented C\#/.NET and
+% Java libraries from functional languages.  Good integration typically requires
+% a new language design, resulting in hybrid languages, such as F\# and
+% Scala~\cite{pickering:Fsharp,cremet-etal:scala-type-checking}.
+% 
+% Type functions provide a limited form of programmatic extension of Haskell's
+% type system, which can help a tighter integration of foreign object-oriented
+% libraries without designing a new language from scratch.  For example,
+% \citet{appleyard:bsc-thesis} proposes a type-safe embedding of aspects of
+% C\#'s type system as part of a .NET bridge for Haskell.  More precisely, he
+% implemented parts of the C\# type checking algorithm to resolve method
+% overloading and subtyping in the form of type functions.  As a result, the
+% Haskell compiler will resolve overloading for imported C\# methods in the
+% exact same way as a C\# compiler, even if the methods involve types who are in
+% a subtyping relationship.
+% 
+% The embedding extensively uses type-level Booleans and lists:
+% %
+% \begin{quote}
+% \begin{verbatim}
+% data TFalse; data TTrue;   -- type-level Booleans
+% data TNil; data x ::: xs;  -- type-level lists
+% \end{verbatim}
+% \end{quote}
+% %
+% It defines common functions on these structures as type functions; e.g.,
+% Boolean connectives @TAnd@, @TOr@, @TNot@, and the conditional @TIf@.
+% %
+% % \begin{quote}
+% % \begin{verbatim}
+% % type family   TIf c      a b
+% % type instance TIf TTrue  a b = a
+% % type instance TIf TFalse a b = a
+% % \end{verbatim}
+% % \end{quote}
+% %
+% Type-level list operations include a variety of list comparison and filtering
+% operations as well as membership tests, such as
+% %
+% \begin{quote}
+% \begin{verbatim}
+% type family   TyElem elem ts   -- is elem in ts?
+% type instance TyElem elem TNil     = TFalse
+% type instance TyElem elem (t:::ts) = 
+%   TOr (TyEq elem t) (TyElem elem ts)
+% \end{verbatim}
+% \end{quote}
+% 
+% For every relevant C\# type @t@, the type function @SupertypesOf t@ gives a
+% type-level list of @t@'s supertypes.  On that basis, we can define the subtype
+% relation as
+% %
+% \begin{quote}
+% \begin{verbatim}
+% type IsSubtypeOf t1 t2 = 
+%   TOr (TyEq t1 t2) (TyElem t2 (SupertypesOf t1))
+% \end{verbatim}
+% \end{quote}
+% %
+% With @IsSubtypeOf@, we can implement the C\# typing judgement concerning the
+% type conversion of primitive and user-defined types as a type function predicate
+% @ConvertsTo t1 t2@.  On the value-level, @ConvertsTo@ is backed by an
+% overloaded coercion function:
+% %
+% \begin{quote}
+% \begin{verbatim}
+% coerce :: Coercible from to => from -> to
+% \end{verbatim}
+% \end{quote}
+% %
+% The type class @Coercible@ determines whether the Haskell representation of
+% one .NET type can be converted to the other, whereas %
+% @ConvertsTo from to ~ TTrue@ only if that conversion is also admitted under
+% the C\# typing rules.
+% 
+% Finally, the type function @Resolve tys candidates@ implements C\#'s overload
+% resolution algorithm on top of subtype conversions.  Given the types @tys@
+% supplied in a method invocation and a type-level list of candidate method
+% signatures, it picks the most suitable method signature.
+% 
+% Suppose we want to invoke the C\# method @foo@ on @args :: tys@, we do this by
+% the Haskell function
+% %
+% \begin{verbatim}
+%  invokeFoo :: (Resolve tys FooCandidates ~ tys',
+%                Coercible tys tys',
+%                FooInvoker tys')
+%            => tys -> IO ()
+%  invokeFoo args = rawInvokeFoo (coerce args :: tys')
+% \end{verbatim}
+% %
+% where @FooCandidates@ is a type-level list of all signatures for @foo@.  For
+% each concrete signature, @rawInvokeFoo@ (of type class @FooInvoker@) has one
+% instance, which is selected by the signature types @tys'@ computed by @Resolve@.
+% 
+% % \tom{Other examples? 1) Manuel's datatype genericity example; 
+% %                      3) Barney Hilken's extensible record implementation }
+% %                         ^^^^didn't he need TFs with guards?
+% 
+
+%==============================================================================%
+\section{Formulating the problem} \label{sec:challenges}
+
+\newcommand{\eqtypett}[2]{\ensuremath{\texttt{#1}\mathbin{\sim}\texttt{#2}}}
+
+How can we perform type checking for programs that use
+type functions?  Let us reconsider @insx@ and @insert@ from
+Section~\ref{sec:examples}:
+\begin{code}
+  insert :: (Collects c) => c -> Elem c -> c
+
+  insx :: (Collects c, Elem c ~ Char) => c -> c 
+  insx c = insert 'x' c 
+\end{code}
+A standard approach is to reduce type checking to a constraint satisfaction
+problem.  Instantiating the call to @insert@ in the body of @insx@ gives rise
+to the class constraint $(@Collects@~c)$.  The first argument of @insert@ has
+type @Elem@~c, which must be equal to the supplied argument, of type @Char@;
+hence, we have the constraint $\eqtype{@Elem@\,c}{@Char@}$.  (We use the
+symbol $\sim$ for type equality to avoid confusion with the mathematical
+equality symbol $=$.)  These constraints can both be trivially discharged,
+since they both appear in @insx@'s type signature.
+
+
+% 
+% 
+% In our case, type checking is reduced to an entailment check among type equations
+% with respect to an equational theory:
+% \[ E_t \models \forall fv(E_g).(E_g \implies \exists fv(E_w)-fv(E_g).E_w) \]
+% where
+% \begin{itemize}
+%  \item $E_t$ (top-level equations) refers to the type function theory, 
+%        i.e. the top-level type function definitions.
+%  \item $E_g$ are the local equations arising from type annotations and
+%      GADT pattern matchings.  
+%  \item $E_w$ are the wanted equations arising out of expressions.
+% \end{itemize}
+% \ignore{
+% where
+% \begin{itemize}
+%  \item $E_t$ (top-level equations) refers to the type function theory, 
+%        i.e. the top-level type function definitions
+%        which are universally quantified.  These equations 
+%        may involve universal quantification; e.g. $\forall ys . \texttt{Add Z}~ys \sim ys$.
+%  \item $E_g$ are the local equations arising from type annotations and
+%      GADT pattern matchings, for example \eqtypett{n}{Z}.  These equations
+%      are over monotypes, with no universal quantification.
+%  \item $E_w$ are the wanted equations arising out of expressions,
+%       for example \eqtypett{m}{Add n m}.  Again, the equations are over monotypes.
+% \end{itemize}
+% }
+% The universal quantifier  binds variables arising from type annotations
+% and GADT pattern matchings. These variables must be universally quantified because
+% we cannot alter type annotations. The existential quantifier refers to 
+% variables arising out of the program text. We solve these equations (for example via unification)
+% and therefore we find the existential quantifier.
+% The equations $E_t$ are closed. That is, for each type function
+% clause we universally quantify over all free variables.
+% The exact details of how to transform type checking into the above entailment problem
+% are described else where~\cite{simonet-pottier-hmg-toplas,eadt}.
+% We consider a few examples to illustrate how this transformation works.
+% 
+% 
+% For example, type checking of 
+% 
+% \begin{quote}
+% \begin{verbatim}
+%   f :: (Coll c, Elem c ~ Char) => c -> c 
+%   f c = insert c 'x' 
+% \end{verbatim}
+% \end{quote}
+% 
+% reduces to
+% 
+% \bda{c}
+%  \mathit{Elem~BitSet  Char \sim Char \wedge \forall e.Elem~[e] ~ e}
+%        \\ \models \\ \mathit{\forall c.(Coll~c \wedge Elem~c ~ Char   \implies Coll~c \wedge Elem~c ~ Char)}
+% \eda
+% %
+% The top-level equations are straightforwardly derived from \texttt{type instance} statements.
+% We will use the symbol $\sim$ for type equality to avoid confusion with the mathematical equality symbol $=$.
+% The local equations $\mathit{Coll~c \wedge Elem~c ~ Char}$ arise from the type annotation.
+% They are identical to the wanted equations because we have already performed a unification step
+% for simplicity. It is immediately obvious that the entailment statement holds and therefore
+% the program type checks.
+
+Now consider the GADT pattern match in @vappend@ of Section~\ref{sec:vappend},
+where we, for brevity, only consider the first clause of \texttt{vappend}:
+\begin{Verbatim}
+  vappend :: Vec e n -> Vec e m -> Vec e (Add n m)
+  vappend Nil l = l
+\end{Verbatim}
+% The program type checks if
+% 
+% \bda{c}
+%  \ba{l}
+% \mathit{(\forall ys . Add ~Z~ys \sim ys)} \wedge \\
+% \mathit{(\forall xs,ys . Add~S~xs)~ys \sim S~(Add~xs~ys)}
+%  \ea
+% \\ \models \\ \mathit{\forall m,n.(n\sim Z \implies m \sim Add~n~m)}
+% \eda
+%
+We know that \texttt{l} is of type $@Vec@~e~m$, and the
+result of @vappend@ should have type $@Vec@~e~(@Add@~n~m)$.
+These two should be the same; so the program text gives rise to 
+the constraint $\eqtype{@Vec@~e~m}{@Vec@~e~(@Add@~n~m)}$ which,
+by decomposition, holds iff $\eqtype{m}{@Add@~n~m}$ holds.
+In addition, the pattern match \texttt{Nil} makes available the (local) 
+assumption $\eqtype{n}{@Z@}$, which we can use to reason that our
+desired constraint is equivalent to $\eqtype{m}{@Add@~@Z@~m}$.
+Now, we can use the @type instance@ for $@Add@~@Z@~m$ to show that this
+constraint does indeed hold.
+
+\subsection{The entailment problem} \label{s:entailment}
+
+Generalising from these examples, we see that type checking proceeds by
+generating from the program text (e.g. the body of a function) a set of
+\emph{wanted equations}, $E_w$.  The task of this paper is to find
+an algorithm that attempts to satisfy the wanted equations from 
+\begin{itemize}
+ \item $E_t$, the \emph{top-level equations}, written directly by the programmer
+  in the form of @type instance@ declarations.  These constitute the type function theory.
+ \item $E_g$, the \emph{local given equations}, which arise from:
+  \begin{enumerate}[(a)] 
+    \item programmer-supplied type annotations 
+      (e.g. the signature for @insx@).
+    \item the extra equations arising from a GADT pattern match (e.g. $\eqtype{n}{@Z@}$ in the
+      @Nil@ case of @vappend@).
+    \end{enumerate}
+\end{itemize}
+We write the deduction like this:
+$$E_t \cup E_g \vdash E_w$$
+and call it the \emph{entailment problem}.  We will initially ignore the
+fact that the wanted equations $E_w$ will typically involve Damas-Milner-style
+\emph{unification variables}.  The pure checking problem is hard enough, so we
+defer unification variables to Section~\ref{sec:unif}.
+
+A related problem is that of type \emph{inference}.  For example, if the type
+for @insx@ above is not supplied by the programmer, can the type checker infer it?
+The answer is yes -- but for reasons of space we completely ignore the 
+inference problem in this paper, focusing instead on the entailment problem alone.
+We also ignore other aspects of Haskell's type system including type-class constraints,
+higher-kinded type variables, higher-rank types, and the like.  They are 
+all well studied elsewhere and, based on our prototype implementation of type functions
+in GHC, we believe that they 
+are largely independent of the questions we study here.
+
+\subsection{Syntax}
+
+
+\begin{figure}
+\bda{lcll}
+  \mbox{Type function constructors} & F, G \\
+  \mbox{Data type (DT) constructors} & S, T \\
+%  \mbox{Type variables} & A,B \\
+  \mbox{Type variables} & a,b \\
+  \mbox{Evidence variables} & g \\
+  \mbox{Skolem types} & \alpha,\beta \\
+  \mbox{Schema Variables} & x,y 
+\eda
+\bda{lrcl}
+  \mbox{Types} 
+     & s,t,u,v & ::= & a \mid F~t_1 ... t_n \mid S~t_1 ... t_n \\
+  \multicolumn{2}{l}{\mbox{Function-free types}~~~c,d}
+  & ::= & a \mid S~c_1 ... c_n \\
+  \mbox{Evidence}
+  & \gamma & ::= & g~\tup{t} \mid F~\bar{\gamma} \mid S~\bar{\gamma} \mid t \\
+  && \mid &
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{S_i}{\gamma} \\
+%%\\ \mbox{Type Equations} & E & ::= & \{ \eqtype{s_1}{t_1}, ..., \eqtype{s_n}{t_n} \}
+   \mbox{Top level equations} & e_t & ::= & g~\overline{x} : \eqname{F~\overline{c}}{t}  \\
+   \mbox{Local equations} & e_g & ::= & \gamma : \eqtype{s}{t}  \\
+   \mbox{Wanted equations} & e_w & ::= & g : \eqtype{s}{t}  \\
+   \mbox{Equation sets} & E & ::= & E_t \cup E_g \\
+   & E_g & ::= & e_{g,1} \ldots e_{g,n} \\
+   & E_t & ::= & e_{t,1} \ldots e_{t,n} \\
+\mbox{Substitution} & \theta & ::= & [t_1/x_1,...,t_n/x_n]
+\eda
+
+Shorthands:\quad
+$\ba{ll}
+ \overline{t} \equiv t_1 ... t_n                 & \mbox{Sequence}
+\\ \overline{t/x} \equiv [t_1/x_1,...,t_n/x_n]   & \mbox{Substitution}
+\ea$
+
+\caption{Syntax} \label{f:syntax}
+\end{figure}
+
+
+% \ms{TODO:
+% We need to add Unification variables $\delta$ to the figure.
+% Types only contain type variables but they also contain skolem, schema and unification
+% variables. We should add those and say that locals don't have unification variables,
+% wanteds don't have skolems. Seems clumsy to express this in the syntax.}
+% \simon{I propose that we defer unification variables altogether}
+
+Figure~\ref{f:syntax} defines the syntax of types.
+We use the meta-variables $s,t,u,v$ to range over monomorphic types:
+\bda{rcl}
+      s,t,u,v & ::= & a \mid F~t_1 ... t_n \mid S~t_1 ... t_n
+\eda
+We only solve constraints involving monomorphic types, but
+the overall setting is a polymorphic type system, so a type can mention
+a quantified type variable $a$.  For the purposes of constraint solving these
+can be treated simply as constants.
+
+Type constructors come in two forms.  \emph{Data type} (DT) constructors, 
+ranged over by $S,T$, are familiar from ML and Haskell, and include types such as
+@List@, @Bool@, @Maybe@, and tuples.  For example, @Maybe@ is declared thus:
+\begin{code}
+  data Maybe a = Nothing | Just a
+\end{code}
+Data type constructors also include a fixed set of primitive types,
+such as @Int@ and @Float@.  
+
+The other kind of type constructor is a \emph{type function} (TF) constructor, ranged
+over by $F,G$.  They are introduced by a type family declaration giving its kind, thus:
+\begin{code}
+  type family F a
+\end{code}
+Haskell supports higher-kinded types, but that is a distraction here so we assume
+that type constructors always appear saturated.  For example, @(Maybe Int)@ is a type,
+but @Maybe@ is not.
+
+Our other notational conventions are these:
+\begin{itemize}
+\item We use $c,d$ to range over function-free types; that is, ones that mention 
+no type-function constructors.  
+\item We write $t \subseteq s$ to denote that $t$ is a sub-term of $s$, 
+      and $t \subset s$ to denote that $t$ is a proper sub-term of $s$, 
+      i.e. $t \subseteq s \wedge t \neq s$.
+\item We write $\mathbb{T}$ to denote a {\em type context}, i.e. a type with
+      holes ($\Box$) in it. Figure~\ref{f:context} defines various kinds of type contexts,
+      which we will introduce later as we need them.
+      Holes are filled in as follows:
+      \begin{itemize}
+      \item We write $\mathbb{T}[s]$ to denote $\mathbb{T}[s/\Box]$, where $\mathbb{T}$ has
+            a single hole. 
+            For instance, 
+                if $\mathbb{T} = \texttt{Maybe}~\Box$, 
+                then $\mathbb{T}[\texttt{Int}] = \texttt{Maybe Int}$.
+%%      \ms{We write $[s]$ as a short-hand for the substitution $[s/\Box]$ (where the Substitution is on the right side).
+%%         Later we write $\theta s$ where the substitution is on the left. Need to be consistent.}
+      \item We write $\mathbb{T}\{s\}$ to denote $\mathbb{T}[s/\Box]$, where $\mathbb{T}$ has
+            any number of holes.
+            For instance, 
+                if $\mathbb{T} = \texttt{Either}~\Box~\Box$, 
+                then $\mathbb{T}[\texttt{Int}] = \texttt{Either Int Int}$.
+      \end{itemize}
+\end{itemize}
+
+\begin{figure}
+\bda{lrcl}
+  \mbox{Hole}
+     & \Box \\
+  \mbox{Contexts} 
+     & \mathbb{S},\mathbb{T} & ::= & \Box \mid  a \mid F~\mathbb{T}_1 ... \mathbb{T}_n  \mid S~ \mathbb{T}_1 ... \mathbb{T}_n\\
+  \mbox{DT contexts} 
+     & \mathbb{C}             & ::= & S~ \mathbb{C}_1' ... \mathbb{C}_n' \\
+  \mbox{DT' contexts} 
+     & \mathbb{C}'             & ::= & \Box \mid t \mid S~ \mathbb{C}_1' ... \mathbb{C}_n' \\
+  \mbox{Function contexts} 
+     & \mathbb{F}             & ::= & F~ \mathbb{T}_1 ... \mathbb{T}_n\\
+%  \mbox{Pattern contexts} 
+%     & \mathbb{P}             & ::= & F~ \mathbb{P}_1' ... \mathbb{P}_n'\\
+%  \mbox{Pattern' contexts} 
+%     & \mathbb{P'}            & ::= & \Box \mid S~ \mathbb{P}_1' ... \mathbb{P}_n'\\
+%  \mbox{Body contexts} 
+%     & \mathbb{B}             & ::= & \Box \mid F~\mathbb{B}_1 ... \mathbb{B}_n  \mid S~ \mathbb{B}_1 ... \mathbb{B}_n\\
+\eda
+\caption{Type Contexts} \label{f:context}
+\end{figure}
+
+\subsection{Evidence} \label{s:evidence}
+
+\begin{figure}
+\bda{c}
+\ba{cc}
+ \tlabel{VarT} &
+ \myirule{g\,\overline{x} : \eqtype{s_1}{s_2} \in \tenv}
+         {\rule{0mm}{4mm} \tenv \turns g~\bar{t} : \eqtype{[\overline{t/x}]s_1}{[\overline{t/x}]s_2}}
+\ea
+\\[4mm]
+\ba{cc}
+ \tlabel{VarL} &
+ \myirule{\gamma : \eqtype{s_1}{s_2} \in \tenv}
+         {\tenv \turns \gamma : \eqtype{s_1}{s_2}}
+\ea
+\\[4mm]
+\ba{cc}
+ \tlabel{Refl} & 
+ \tenv \turns t : \eqtype{t}{t}
+\ea
+\quad
+\ba{cc} 
+ \tlabel{Sym} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns \sym{\gamma} : \eqtype{t}{s}}
+\ea
+\\[4mm]
+\ba{cc}
+ \tlabel{Trans} &
+ \myirule{\tenv \turns \gamma_1 : \eqtype{t_1}{t_2} 
+          \quad \tenv \turns \gamma_2 : \eqtype{t_2}{t_3}}
+         {\tenv \turns \trans{\gamma_1}{\gamma_2} : \eqtype{t_1}{t_3}}
+\ea
+\\[5mm]
+\ba{cc}
+ \tlabel{CompF} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns F~\gamma_1 ... \gamma_2\ : \eqtype{F~s_1 ... s_n}{F~t_1 ... t_n}}
+\ea
+\\[4mm]
+\ba{cc} 
+ \tlabel{CompT} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns T~\gamma_1 ... \gamma_2 : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n}}
+\ea
+\\[4mm]
+\ba{ccc}
+ \tlabel{DecompT} &
+  \myirule{\tenv \turns \gamma : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n} }
+          {\tenv \turns \decomp{T_i}{\gamma} : \eqtype{s_i}{t_i}}
+    & (i \in 1..n)
+\ea
+\eda
+\caption{Type Equation Proof System}\label{f:proof-system}
+\end{figure}
+
+Our system is designed to fit into GHC, a compiler for Haskell that has a
+typed intermediate language.  Type inference elaborates the program into an
+explicitly-typed calculus whose terms completely express their typing
+derivation \cite{sulzmann-et-al:fc}.  In particular, when discharging an
+equality constraint in $E_w$ we must produce an \emph{evidence term} encoding
+the proof tree, rather than simply declaring ``yes the constraints are
+deducible''.  This evidence takes the form of a term, ranged over by $\gamma$,
+with the syntax (Figure~\ref{f:syntax}): 
+%
+\bda{rcl}
+\gamma & ::= & g~\tup{t} \mid F~\bar{\gamma} \mid S~\bar{\gamma} \mid t \\
+& \mid & \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid \decomp{S_i}{\gamma} \\
+\eda
+%
+We write $\gamma : \eqtype{s}{t}$ to mean ``$\gamma$ is evidence that
+$\eqtype{s}{t}$ holds''.  Just as a term in System F encodes its own typing
+derivation, an evidence term $\gamma$ encodes the proof tree for a type
+equality.  Concretely, Figure~\ref{f:proof-system} gives the rules of
+deduction that may be used in the proof $E_t \cup E_g \turns \gamma :
+\eqtype{s}{t}$, which can also be regarded as a type system for well-typed
+evidence terms \cite{sulzmann-et-al:fc}.  The entailment problem sketched in
+Section~\ref{s:entailment} can now be expressed more precisely.
+%
+\begin{definition}[Entailment Problem]\label{def:entailment_problem}
+  Given a set of top-level equations $E_t$, local equations $E_g$, and a set
+  of wanted equality constraints
+  $g_1:\eqtype{s_1}{t_1}$, \ldots, $g_n:\eqtype{s_n}{t_n}$, find evidence
+  $\gamma_i$ for each $\eqtype{s_i}{t_i}$, such that
+  $$E_t \cup E_g \turns \gamma_i : \eqtype{s_i}{t_i}$$
+  or report failure if no such $\gamma_i$ exist for $i=1, \ldots, n$.
+\end{definition}
+%
+That is, we want to find evidence (a proof) for each equality
+$\eqtype{s_i}{t_i}$, using the assumptions in the top-level and local
+equations.
+
+Figure~\ref{f:proof-system} gives the valid entailment judgements.
+Rule (VarT) and (VarL) extract top-level and local evidence respectively 
+from the set of assumptions $E$.
+Referring to Figure~\ref{f:syntax}, we use an explicit notation for top-level equations:
+\bda{rcl}
+e_t & ::= & g~\overline{x} : \eqname{F~\overline{c}}{t}
+\eda
+where $g$ is the name of the evidence constant that witnesses the equation.
+For example, the @type instance@ declarations for @Add@ in Section~\ref{sec:vappend}
+are rendered into the syntax of Figure~\ref{f:syntax} like this:
+\bda{l}
+  g_1~x : \eqtype{@Add@~@Z@~x}{x} \\
+  g_2~x~y : \eqtype{@Add@~(@S@~x)~y}{@S@~(@Add@~ x~ y)} \\
+\eda
+where $g_1$ and $g_2$ are unique evidence constants.
+Notice that the left hand side of each equation must take the form of 
+a type function $F$ applied to \emph{function-free} types $\overline{c}$.
+This is analogous to the value-level requirement that the patterns in a  Haskell function
+definition may mention data constructors only.  Furthermore, we 
+require\footnote{$\ftv(t)$ is the free type
+variables of $t$.}
+$\ftv(\overline{c}) = \overline{x} \supseteq \ftv(t)$; that is, the
+left hand side must bind all the parameters $\overline{x}$, and only they may be used in the
+right hand side.
+Unlike the value level, however,
+the same variable may appear more than once in $\overline{c}$; for example
+$g\,x : \eqtype{F\,x\,x}{@Int@}$ is a valid top-level equation.
+
+If $\theta$ is the substitution $\overline{[t/x]}$, then the evidence term
+$(g~\overline{t})$ is a proof that $\eqtype{F~\theta \overline{c}}{\theta t}$.
+See Rule~(VarT).  So, for example, $g_1~@Z@$ is a proof of
+$\eqtype{@Add@\,@Z@\,@Z@}{@Z@}$.
+
+The top-level equations $E_t$ are parametric over the variables $\overline{x}$, and 
+are required to form a confluent, terminating rewrite system.  In contrast, the local equations
+$E_g$ are not parametric, and express the equality of two \emph{arbitrary} types: 
+$$ e_g ::= \gamma : \eqtype{s}{t} $$
+Rules (CompF) and (CompT) express the idea that ``if $\eqtype{s}{t}$,
+then certainly $\eqtype{F~s}{F~t}$'', and similarly for data type constructors $T$.
+Rule (DecompT) expresses the inverse: ``if $\eqtype{T~s}{T~t}$ then $\eqtype{s}{t}$''.
+But this claim only holds for data type constructors! 
+For example, if $\eqtype{@Maybe@~s}{@Maybe@~t}$ holds then surely $\eqtype{s}{t}$ holds too --- but
+if $\eqtype{@Add@~s_1~s_2}{@Add@~t_1~t_2}$
+then we do \emph{not} know that $\eqtype{s_1}{t_1}$.  (In more familiar notation, $x_1+x_2=y_1+y_2$
+does not imply $x_1=y_1$.)  In short, data types are \emph{injective}, but type families are not.
+That is why there is only one decomposition rule in Figure~\ref{f:proof-system}.
+
+A type $t$ can also be treated as an evidence term: it provides the
+trivial evidence that $\eqtype{t}{t}$, using rule (Refl). Finally,
+Rules~(Sym) and~(Trans) express the symmetry and transitivity of
+equality.
+
+
+
+%===============================================================================
+\subsection{Solving entailment is tricky} \label{sec:tricky}
+
+We borrow ideas from the term rewriting community to solve the entailment
+problem.  At first it seems quite easy.  The
+top-level equations constitute an equational theory, so the natural approach
+is to view them as a rewrite system (from left to right).  It is reasonable to
+expect the programmer to write @type instance@ declarations that are confluent
+and terminating.
+Now, let us suppose that $E_g$ is empty.
+Then it is easy to deduce whether a wanted equation $\eqtype{s}{t}$ is implied by $E_t$.
+Simply normalise $s$ and $t$, using $E_t$ as a rewrite system, and compare the normal forms:
+$\eqtype{s}{t}$ holds iff the normal forms of $s$ and $t$ are identical.
+
+The entailment problem is also fairly easy when $E_t$ is empty: 
+simply compute the \emph{congruence closure} --- see \cite{DBLP:conf/cade/BachmairT00} 
+and the references therein --- 
+of $E_g$, and see if $\eqtype{s}{t}$ is included in it.
+An alternative formulation is to find the \emph{completion} of $E_g$.  This completion,
+$E_g'$, is now a terminating, confluent rewrite system which we can use to normalise
+$s$ and $t$ as before, and check for identical normal forms.  The two formulations
+are equivalent \cite{kapur}, but we prefer the latter because it uses the same
+rewriting infrastructure (both intellectual and implementation) as $E_t$.
+
+We assume here that completion
+should not change $E_t$ for two reasons. First, completion of
+non-ground equations (such as $E_t \cup E_g$) is undecidable \cite{novikov}.
+(\citet{beckert:cade94} gives a completion algorithm for non-ground equations, 
+but it may diverge.)
+Second, there may be a great many
+top-level equations in scope, only a few of which will be relevant to solving
+a particular entailment problem, so applying completion to them seems excessive.
+
+So we formulate the following sub-problem: transform the local
+equations $E_g$ into a form $E_g'$, in such a way that $E_t \cup E_g'$ forms a
+confluent and terminating rewrite system.  
+This completion problem is new, in two ways:
+\begin{itemize}
+\item Completion of \emph{ground} equations is
+decidable in polynomial time \cite{plaisted96proof}, which seems promising
+because the local equations $E_g$ are indeed ground.
+However, completing ground equations $E_g$ \emph{in the presence of 
+fixed, top-level, non-ground equations} $E_t$
+appears to be a new problem, not covered in the literature.  The extension
+is definitely non-trivial.
+
+\item The transformation must be \emph{evidence-preserving}; that is, each equation in $E_g'$ must
+come with evidence for its veracity, expressed in terms of the evidence provided by $E_t$ and $E_g$.
+% \item We have open equations.  \simon{what do you mean here?} \tom{We don't want to use search (guessing) 
+%       like the narrowing strategy does.} \simon{Still not clear enough.  Please elaborate.  Are you saying that
+% the classical literature always deals with typed terms, where you know it can only be substituted by
+% A,B or C, say?  I thought term rewriting was usually untyped.}
+\end{itemize}
+
+\noindent 
+\begin{example} \label{ex:non-compositional}
+This example illustrates the first point.
+Consider these equations:
+\bda{rcl} E_t & = & \{g : \eqname{F~Bool}{F~(G~Int)} \} \\
+ E_g & = & \{ \gamma : \eqtype{G~Int}{Bool} \}
+\eda
+Considered separately, both sets are separately strongly normalising.
+Nevertheless, the combination of both rules is non-terminating.
+That is, strong normalisation is not compositional.
+\end{example}
+
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\section{Step 1: Completion} \label{sec:completion}
+
+The object of completion is to transform $E_g$ such that it forms
+a strongly normalising rewrite system with $E_t$.
+We treat completion as a rewrite system thus:
+$$E_t \; \vdash \; E_g, \Sigma \Longrightarrow E_g', \Sigma'$$
+Here, $\Sigma$ is a substitution mapping skolem constants, $\alpha$, 
+to types, as Section~\ref{s:skolem} explains in detail.
+Solving starts with $\Sigma$ empty, and proceeds step by step
+until no further rewrite rule applies.  
+At this point $E_t \cup E_g'$ is a strongly normalising rewrite system,
+and each equation in $E_g'$ is of form $e_g'$:
+$$e_g' ::=  \gamma : \eqtype{F~\bar{t}}{s} \;\; | \;\; \gamma : \eqtype{a}{t} \;\; | \;\; \gamma : \eqtype{\alpha}{t}$$
+where the left-hand side does not occur in the right-hand side.
+
+We define the following set of rewrite combinators:
+\begin{itemize}
+\item $\trans{r_1}{r_2}$: first perform rewrite $r_1$ and then $r_2$ 
+\item $r_1 | r_2$: apply rewrite rule $r_1$ or $r_2$  (non-deterministic choice)
+\item $\fix{r}$ : exhaustively apply $r$
+\end{itemize}
+
+\newcommand{\skolemOccursRW}{\textbf{Skolem}}
+\newcommand{\trivialRW}{\textbf{Triv}}
+\newcommand{\decompRW}{\textbf{Decomp}}
+\newcommand{\topRW}{\textbf{Top}}
+\newcommand{\substRW}{\textbf{Subst}}
+\newcommand{\swapRW}{\textbf{Swap}}
+\newcommand{\failRW}{\textbf{Fail}}
+\newcommand{\decompFail}{\textbf{DecompFail}}
+ 
+\noindent The overall completion algorithm is defined thus:
+$$ % \mathit{completion} ::= 
+                \fix{\trivialRW | \swapRW | \skolemOccursRW | \decompRW | \topRW | \failRW | \substRW} $$
+The individual rewrite steps are discussed below. 
+Each rewrite rule transforms the $(E_g,\Sigma)$ pair, although to avoid clutter when writing rules
+we omit the parts that do not change.
+
+
+% \simon{I moved the 'fix' for swap into the defn of \swapRW{} below, to make the overall alg look
+% less intimidating.}
+
+% \simon{I'm not sure what the motivation for the exact structure is.  Notably is it important to complete
+% Swap before trying Trivial, Decomp etc?  Decomp can certainly giv rise to new opportunities for Trivial (which
+% is done immediately) and Swap (which isn't).   I'd like us to explain the logic here.  Currently I 
+% wonder whether we could just mix Swap in with the others rather than do Swap first.}
+
+% \simon{Similarly, is it important that we do a \emph{single} Subst before trying
+% Swap, Decomp etc?  Or could we do fix(Subst)? Is it important that Subst follows only
+% when the other rules have stopped?  If so why?}
+
+
+% \simon{I'd like to state invariants.  For example, if we added Decomp to Swap, we could
+% say that after $\fix{\swapRW|\decompRW}$ we can gurantee that no LHS has a data type
+% constructor at the top.  And then the three Subst rules are just instances of one rule, aren't they?}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Orienting equations}
+
+The \swapRW{} rules orient equations so that they are more useful as left-to-right
+rewrite rules.  In general, we want either a type function
+$F~\tup{s}$ or type variable $a$ on the left-hand-side. 
+If that isn't the case,
+but there is one on the right-hand-side, then we swap the sides of the
+equation. If we cannot have either, then a skolem
+$\alpha$ is preferred (Section \ref{s:skolem}). The case where both sides 
+have a data type constructor is dealt with
+by the \decompRW{} rule (Section \ref{s:decomp}).
+\newcommand{\funSwapRW}{\textbf{FunSwap}}
+\newcommand{\varSwapRW}{\textbf{VarSwap}}
+\newcommand{\alphaSwapRW}{\textbf{AlphaSwap}}
+$$ \swapRW ::=  \funSwapRW
+           ~|~  \varSwapRW
+           ~|~  \alphaSwapRW
+$$
+\bda{lrcl}
+\mbox{(\funSwapRW)}
+& \gamma : \eqtype{t}{F~\overline{s}} 
+& \Longrightarrow &
+\sym{\gamma}  : \eqtype{F~\overline{s}}{t} \\
+& \multicolumn{3}{l}{\mbox{where either $t$ matches $T~\overline{t}$ or $\alpha$, or $t \subseteq \overline{s}$}} 
+\\[1mm]
+\mbox{(\varSwapRW)} &
+\gamma  :  \eqtype{t}{a}
+& \Longrightarrow & \sym{\gamma}  :  \eqtype{a}{t} \\
+& \multicolumn{3}{l}{\mbox{where $t$ matches $T~\overline{t}$ or $\alpha$}} 
+\\[1mm]
+\mbox{(\alphaSwapRW)} &
+\gamma : \eqtype{T~\overline{t}}{\alpha} 
+& \Longrightarrow & 
+\sym{\gamma}  :  \eqtype{\alpha}{T~\overline{t}}
+\eda
+In general, if there is a function application on both sides, such as $\eqtype{F\, a}{G\,b}$, 
+the orientation does not matter and no swap rule applies.  But \funSwapRW{} \emph{does} apply
+in one case even when both sides are a function call: if the call on the left is
+a proper subterm of the call on the right, we swap. For example
+$$\eqtype{F\, a}{G\,(F\,a)} \;\Longrightarrow \;\eqtype{G\,(F\,a)}{F\, a}$$
+Re-orienting such rules eliminates an obvious source of divergence, when 
+the equations are treated as left-to-right rewrites. That in turn
+leads to fewer uses of the loop-cutting \skolemOccursRW{} rule (Section~\ref{s:skolem}).
+
+We also allow ourselves to discard trivial equations:
+\bda{lrcl}
+(\trivialRW)
+& \gamma : \eqtype{s}{s} 
+& \Longrightarrow &
+\langle\textit{nothing}\rangle
+\eda
+
+%-------------------------------------------------------------------------------
+\subsection{Eliminating Injective Type Constructors}\label{s:decomp}
+
+The \decompRW{} rule decomposes equalities on DT constructors.
+
+\begin{description}
+\item[(\decompRW)]
+$$
+\gamma : \eqtype{T~t_1~\cdots~t_n}{T~s_1~\cdots~s_n} 
+ \Longrightarrow 
+\begin{array}{c}
+\decomp{T_1}{\gamma} : \eqtype{t_1}{s_1} \\ 
+\ldots \\ 
+\decomp{T_n}{\gamma} : \eqtype{t_n}{s_n}
+\end{array}
+$$
+where $T$ is an injective type constructor.
+\end{description}
+
+%-------------------------------------------------------------------------------
+\subsection{Applying Top-Level Equations}
+
+\newcommand{\topLRW}{\textbf{TopL}}
+\newcommand{\topRRW}{\textbf{TopR}}
+
+We apply the top-level equations as rewrite rules to both the left- and
+right-hand sides of the local equations, adjusting evidence as we do so. 
+Suppose $g~ \bar{x} : \eqtype{F~\tup{c}}{s} \in E_t$; then
+these rules apply: 
+\bda{lrcl}
+\multicolumn{4}{c}{\topRW ::= \topLRW~|~ \topRRW} \\[1.5mm]
+\mbox{(\topLRW)}
+%&\gamma : \eqname{u[F~\bar{c}\{\tup{s}\}]}{v} \\
+& \hspace{-3mm}\gamma : \eqname{\mathbb{T}[F~\tup{c}[\tup{t}/\tup{x}]]}{v} &
+ \hspace{-1mm}\Rightarrow\hspace{-1mm}  &
+\trans{(\sym{\mathbb{T}[g~\tup{t}]})}{\gamma} : \eqname{\mathbb{T}[s[\tup{t}/\tup{x}]]}{v}
+\\[1mm]
+\mbox{(\topRRW)}
+& \hspace{-3mm}\gamma : \eqname{u}{\mathbb{T}[F~\tup{c}[\tup{t}/\tup{x}]]} 
+& \hspace{-1mm}\Rightarrow\hspace{-1mm} &
+\trans{\gamma}{\mathbb{T}[g~\tup{t}]} : \eqname{u}{\mathbb{T}[s[\tup{t}/\tup{x}]]}
+\eda
+
+%-------------------------------------------------------------------------------
+\subsection{Substituting Local Equations} \label{s:subst}
+
+\newcommand{\substLRW}{\textbf{SubstL}}
+\newcommand{\substRRW}{\textbf{SubstR}}
+
+Similarly, we can apply one local equation in all the others, again
+adjusting evidence as we do so.  
+Suppose the current set equations is $\{\gamma_g : \eqname{t}{s}\} \uplus E$,
+where $\uplus$ is disjoint union. Then the following rules apply:
+\bda{lrcl}
+\multicolumn{4}{c}{\substRW ::= \trans{\fix{\topRW}}{\fix{\substLRW ~|~ \substRRW}}} \\[1.5mm]
+\mbox{(\substLRW)}
+& \gamma : \eqname{\mathbb{T}[t]}{v} 
+& \Longrightarrow &
+\trans{(\sym{\mathbb{T}[\gamma_g]})}{\gamma} : \eqname{\mathbb{T}[s]}{v}
+\\[1mm]
+\mbox{(\substRRW)}
+&\gamma : \eqname{u}{\mathbb{T}[t]} 
+& \Longrightarrow &
+\trans{\gamma}{\mathbb{T}[\gamma_g]} : \eqname{u}{\mathbb{T}[s]}
+\\[1mm]
+&\multicolumn{3}{l}{\text{where $t \not\subseteq s$ and $t$ not of form $T~\tup{t}$}}
+\eda
+
+\noindent Why the two fixpoints?  
+The $\fix{\topRW}$ makes sure that all the top-level equations have been applied
+exhaustively first.\\
+\begin{example}
+Suppose $g : \eqtype{F~[Int]}{F~Int} \in E_t$, and $E_g$ is as follows:
+$$
+\gamma_2  :   \eqtype{F~Int}{F~[Int]}, \; 
+\gamma_3  :   \eqtype{F~[Int]}{Bool}
+$$
+If we substitute the top-level equation in the second of the local equations, the latter becomes
+$$
+\trans{\sym{g}}{\gamma_3}  :   \eqtype{F~Int}{Bool} \\
+$$
+If we subsequently substitute the first equation in this new equation, we get the original equation,
+which leads to non-termination.
+However, if we instead apply the top-level equation exhaustively, we get:
+$$
+\trans{\gamma_2}{g} :  \eqtype{F~Int}{F~Int},\;
+\trans{\sym{g}}{\gamma_3}  :   \eqtype{F~Int}{Bool}
+$$
+Now the first equation is trivial, and can't be used for substitution.
+\end{example}
+
+The second fixpoint ensures that 
+each substitution is
+performed exhaustively on every other equation to 
+which it is applicable.\\
+\begin{example}
+Consider
+$$
+E_g = \gamma_1 :  \eqtype{a}{b}, \;
+\gamma_2 :  \eqtype{b}{c}, \;
+\gamma_3 :  \eqtype{c}{b}
+$$
+If we substitute for $b$ in the first but {\em not} the third equation, we get
+$$\trans{\gamma_1}{\gamma_2} :  \eqtype{a}{c},\;
+\gamma_2 :  \eqtype{b}{c},\;
+\gamma_3 :  \eqtype{c}{b} 
+$$
+Now substitute for $c$ in the first but {\em not} the second equation to get
+$$
+\trans{\trans{\gamma_1}{\gamma_2}}{\gamma_3}  :  \eqtype{a}{b},\;
+\gamma_2  :   \eqtype{b}{c},\;
+\gamma_3  :   \eqtype{c}{b}
+$$
+This process can be repeated indefinitely. However, if we substitute $b$ in all equations, we get
+$$
+\trans{\gamma_1}{\gamma_2} :  \eqtype{a}{c},\;
+\gamma_2 :  \eqtype{b}{c},\;
+\trans{\gamma_3}{\gamma_2} :  \eqtype{c}{c}
+$$
+which precludes repeated substitution of $b$.
+\end{example}
+
+
+%-------------------------------------------------------------------------------
+\subsection{The Skolem rule}\label{s:skolem}
+
+The hard part about completion is dealing with divergence.
+Consider this program fragment:
+\begin{code}
+  type instance F [Int] = Int
+
+  f :: forall a. (a ~ [F a]) => ...
+  f = <rhs>
+\end{code}
+At first this looks odd: how can $\eqtype{a}{@[F@~a@]@}$ hold?  If we had used a 
+data type $T$ instead of a type function @F@, only infinite types\footnote{E.g. the 
+recursive type $\mu a . [a]$ is a solution.} would satisfy the
+constraint, so @f@ could never be called.  But with type functions the constraint
+makes perfect sense; we can call @f@ at type @[Int]@, say, 
+by supplying a proof that $\eqtype{@[Int]@}{@[F [Int]]@}$, 
+which certainly holds.  
+
+But now consider type checking the definition of @f@ itself.  Suppose
+we also have the top-level assumption
+\begin{code}
+  type instance H [x] = Int
+\end{code}
+and when type-checking @f@'s @<rhs>@ we find that we must solve the constraint
+$\eqtype{@H@~a}{@Int@}$.  It's easy!  Just use the 
+local assumption $\eqtype{a}{@[F@~a@]@}$ left-to-right, to expose the fact that $a$ is really
+a list; then $H$'s top-level rule lets us simplify the left hand side to @Int@, and we are done.
+
+But \emph{we must not use $\eqtype{a}{@[F@~a@]@}$ repeatedly as a left-to-right rewrite rule}, 
+because doing so would clearly diverge --- 
+that is why (\substRW) has the side condition that $t\not\subseteq s$.
+Yet we must use it once, else we cannot find the proof we desire.
+Resolving this dilemma is precisely the cleverness of congruence closure.
+The latter is invariably explained with diagrams and pointers, but we prefer a symbolic presentation 
+because it is easier to formalise and fits our rewriting framework.
+Following \cite{kapur}, we 
+invent a fresh \emph{skolem constant}, $\alpha$, to stand for $(F~a)$.
+Now replace the equation $\gamma : \eqtype{a}{@[@F~a@]@}$ by the two equations
+\bda{rcl}
+\gamma &: &\eqtype{a}{@[@\alpha@]@} \\
+F~\gamma &:& \eqtype{\alpha}{F~@[@\alpha@]@}
+\eda
+(The second equation will then be flipped around by \funSwapRW{}, but that is
+a separate matter.)
+Once this is done we can freely substitute for $a$, thereby potentially exposing
+information about $a$ at its usage sites. 
+
+In general, the rule is this:
+\bda{lrcl}
+(\skolemOccursRW) &
+  \gamma : \eqtype{t}{\mathbb{C}[\mathbb{F}[t]]} 
+& \Longrightarrow &
+ \begin{array}{l}
+  \gamma :  \eqtype{t}{\mathbb{C}[\alpha]} \\
+  \mathbb{F}[\gamma]  :  \eqtype{\alpha}{\mathbb{F}[\mathbb{C}[\alpha]]} \\
+  \alpha := \mathbb{F}[t]
+  \end{array}
+\\
+& \mbox{where} & \multicolumn{2}{l}{\alpha ~ \mbox{ is a fresh skolem}} \\ 
+ && \multicolumn{2}{l}{\mbox{$t$ is not of form $T~\bar{s}$}}
+\eda
+The notation $\alpha := \mathbb{F}[t]$ denotes the extension of the skolem
+substitution $\Sigma$ with $[\mathbb{F}[t]/\alpha]$.
+The substitution $\Sigma$ is simply accumulated until the entire entailment algorithm
+is finished (i.e. both completion and solving); then it can be applied to the solution
+to eliminate the skolems from the result.
+
+If the side condition that $t$ is not of form $T~\bar{a}$ does not hold
+then either \decompRW{} or \decompFail{} will apply, so \skolemOccursRW{} should not.
+
+% \tom{Note, only useful if RHS matches $T~\overline{t}$.}
+% TOM: not true! Also useful in other case because it reorients the equation in a roundabout way:
+%                a ~ F a
+%      becomes
+%               a ~ alpha
+%               alpha ~ F alpha
+%      and FunSwap yields:
+%               a ~ alpha
+%               F alpha ~ alpha
+%       which is a complicated way of saying:
+%               F a ~ a
+%-------------------------------------------------------------------------------
+\subsection{Inconsistency Detection} \label{s:inconsistent}
+
+The local equations can be inconsistent.  For example, suppose the user writes this function:
+\begin{code}
+  f :: (Bool ~ Char) => Bool -> Char
+  f x = x && 'c'
+\end{code}
+This function is perfectly well typed: if @f@ is supplied with
+evidence that @Bool@ and @Char@ are the same type, then it can use
+that evidence to demonstrate the well-typedness of the body.  Of
+course, we know that no such evidence can be produced --- the equation
+$\eqtype{@Bool@}{@Char@}$ is \emph{inconsistent} --- and hence @f@ can
+never be called.  Rejecting such definitions is \emph{desirable} for
+error reporting, but \emph{not essential} for soundness.  Similar
+situations arise when pattern-matching a GADT, where some branches of
+the pattern match may be unreachable because their equality
+constraints are inconsistent.
+
+Inconsistent constraints are not always detectable.  For example:
+\begin{code}
+  f :: (Add a (S Z) ~ a) => a -> a
+\end{code}
+Since we know that $a \not= a+1$, the constraint is inconsistent.  
+In general we can encode arbitrary theorems of arithmetic, so it is clear that
+we cannot \emph{guarantee} to detect inconsistency.  
+
+Nevertheless, where inconsistency is obvious, it is desirable to report it early,
+and we provide two rules to do so:
+\newcommand{\occurscheckRW}{\textbf{OccursCheck}}
+         \[ \failRW ::= \decompFail
+                    ~|~ \occurscheckRW
+        \]
+The first check concerns non-matching DT constructors.
+\begin{description}
+\item[(\decompFail)] Signal inconsistency:
+$$
+\gamma : \eqtype{T_1~t_1~\cdots~t_n}{T_2~s_1~\cdots~s_m} 
+\quad \Longrightarrow \quad
+\textbf{raise}~\textit{error}
+$$
+where $T_1 \neq T_2$ are injective type constructors.
+\end{description}
+
+The second check is known as the {\em occurs-check} in the unification-based
+Hindley-Milner type inference algorithm.
+If the left hand side of an equation appears in its own right-hand side,
+under a data-type constructor, the equation is unsatisfiable, so we fail:
+\bda{rl}
+(\occurscheckRW) &  
+  \gamma   :  \eqname{s}{\mathbb{C}[s]} \quad \Longrightarrow \quad \textbf{raise}~\textit{error} \\
+\eda
+Notice that the occurs check does not fire if the occurrence is under a type function.
+For example, $\eqtype{a}{F~[a]}$ is not necessarily unsatisfiable, because it is possible
+that there is a top-level equation $g~x : \eqtype{F~[x]}{Int}$.
+
+%-------------------------------------------------------------------------------
+% \subsection{Completion Examples}
+% 
+% \begin{example} Illustrates decomposition.
+% \begin{Verbatim}
+% g1 : [a] ~ [b]
+% ==> (Decomp)
+% decomp_[]1 g1 : a ~ b
+% \end{Verbatim}
+% \end{example}
+% 
+% \begin{example} Illustrates function substitution.
+% \begin{Verbatim}
+% g1 : F a ~ [a],
+% g2 : [F a] ~ G b 
+% ==> (FunSubst)
+% g1 : F a ~ [a],
+% sym [g1] * g2 : [[a]] ~ G b 
+% \end{Verbatim}
+% \end{example}
+% 
+% \begin{example} Illustrates occurs check.
+% \begin{Verbatim}
+% g : a ~ [a]
+% ==> (OccursCheck)
+% error
+% \end{Verbatim}
+% \end{example}
+% 
+% \begin{example} Illustrates occurs check.
+% \begin{Verbatim}
+% g : F a ~ [F a]
+% ==> (OccursCheck)
+% error
+% \end{Verbatim}
+% \end{example}
+% 
+% \begin{example} Illustrates Skolem.
+% \begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3}]
+% g : F a ~ G (F a) 
+% ==> (Skolem)
+% g : F a ~ $\alpha$ 
+% sym (G g) : G $\alpha$ ~ $\alpha$
+% \end{Verbatim}
+% \end{example}
+% 
+% \begin{example} Illustrates Skolem.
+% \begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3}]
+% forall x. gt x : F [x] = [F x]
+% 
+% g : F [a] ~ a
+% ==> (Top)
+% sym (gt a) : [F a] ~ a
+% ==> (VarSwap)
+% gt a : a ~ [F a]
+% ==> (Skolem)
+% gt a : a ~ [$\alpha$]
+% sym F (gt a) : F [$\alpha$] ~ $\alpha$
+% ==> (Top)
+% gt a : a ~ [$\alpha$]
+% F (gt $\alpha$) * sym F (gt a) : [F $\alpha$] ~ $\alpha$
+% ==> (OccursCheck) (*)
+% error: $\alpha$ occurs in [F $\alpha$]
+% \end{Verbatim}
+% (*) The derivation does not proceed with substituting $\alpha$, because $\alpha \in $\texttt{[F $\alpha$]}
+% 
+% \end{example}
+
+%==============================================================================%
+\section{Step 2: Solving}\label{sec:solving}
+
+\newcommand{\solveRW}{\textbf{Solve}}
+\newcommand{\topSRW}{\textbf{TopS}}
+\newcommand{\givenSRW}{\textbf{LocalS}}
+\newcommand{\trivialSRW}{\textbf{TrivS}}
+\newcommand{\topSLRW}{\textbf{TopSL}}
+\newcommand{\topSRRW}{\textbf{TopSR}}
+\newcommand{\givenSLRW}{\textbf{LocalSL}}
+\newcommand{\givenSRRW}{\textbf{LocalSR}}
+
+In the solving phase, we attempt to discharge the wanted equations $E_w$ 
+with the help of the top-level equations $E_t$ and the completed local equations
+$E_g'$.   
+In the absence of unification variables (which we defer to Section~\ref{sec:unif})
+solving is straightforward.  We take
+each wanted constraint separately, normalise it by applying the rewrite system
+$E_t \cup E_g'$, and check for syntactic equality.  
+
+The only complication is maintaining evidence.  
+Solving must \emph{construct} evidence for each equation in $E_w$ using
+evidence \emph{provided} by $E_t$ and $E_g'$.  It is convenient to do this by treating $E_w$ as
+a set of constraints of form
+$$\begin{array}{rcl} 
+e_w & ::= & g : \eqtype{s}{t} \\
+E_w &::= & e_{w,1}, \ldots, e_{w,n} 
+\end{array}$$
+In a wanted constraint, the evidence $g$ is an evidence \emph{variable}.
+Now we can treat solving as a rewrite system thus:
+$$E_t \cup E_g' \; \vdash \; E_w, \Theta \Longrightarrow E_w', \Theta'$$
+Here, $\Theta$ is a substitution mapping evidence variables to evidence terms.
+Solving starts with $\Theta$ empty, and proceeds step by step
+until $E_w'$ is empty; then $\Theta'$ gives the proof of $E_w$.
+
+% This convention is already established in the previous section:
+% Each rewrite rule transforms the $(E_w,\Theta)$ pair, although to avoid
+% clutter when writing rules we omit the parts that do not change.
+The solver is just the fixpoint of the rules:
+$$\begin{array}{rcl}
+\solveRW & = & \fix{ \trivialSRW \,|\, \topSRW \,|\, \givenSRW }\\
+\topSRW & = & \topSLRW \,|\, \topSRRW \\
+\givenSRW & = & \givenSLRW \,|\, \givenSRRW 
+\end{array}
+$$
+
+The simplest rewrite rule removes a solved constraint:
+$$ (\trivialSRW) \quad
+g : \eqtype{s}{s} \quad \Longrightarrow \quad g := s
+$$
+Here, the notation $g := s$ means that the ever-growing substitution $\Theta$ is extended
+by a binding for $g$.  In this rule we merely need the identity evidence, which is
+represented by the type $s$ itself.
+
+Next, we can apply a top-level equation anywhere on either side of a wanted 
+constraint. The rules are similar to $\topLRW$ and $\topRRW$ except for the
+inverted evidence construction. Suppose $g~ \bar{x} : \eqtype{F~\tup{c}}{s} \in E_t$; then
+\bda{lrcl}
+\mbox{(\topSLRW)}
+& g :  \eqname{\mathbb{T}[F~\tup{c}[\tup{t}/\tup{x}]]}{v} &
+ \Longrightarrow  &
+\begin{array}{l} 
+   g' : \eqname{\mathbb{T}[s[\tup{t}/\tup{x}]]}{v} \\
+   g := \trans{(\sym{\mathbb{T}[g~\tup{t}]})}{\gamma} 
+  \end{array}
+\\[3mm]
+\mbox{(\topSRRW)}
+& g : \eqname{u}{\mathbb{T}[F~\tup{c}[\tup{t}/\tup{x}]]} 
+& \Longrightarrow &
+ \begin{array}{l}
+  g' : \eqname{u}{\mathbb{T}[s[\tup{t}/\tup{x}]]}\\
+  g := \trans{\gamma}{\mathbb{T}[g~\tup{t}]} 
+\end{array}
+\eda
+where $g'$ is a fresh evidence variable.
+Similarly, we can apply the local equations on both sides.
+Suppose $\gamma : \eqtype{t}{s} \in E_g'$; then
+\bda{lrcl}
+\mbox{(\givenSLRW)}
+&g : \eqname{\mathbb{T}[t]}{v}
+& \Longrightarrow &
+\begin{array}{c}
+g' : \eqname{\mathbb{T}[s]}{v} \\
+g := \trans{\mathbb{T}[\gamma]}{g'}
+\end{array}
+\\[4mm]
+\mbox{(\givenSRRW)}
+&g : \eqname{u}{\mathbb{T}[t]}
+& \Longrightarrow &
+\begin{array}{c}
+g' : \eqname{u}{\mathbb{T}[t]t} \\
+g := \trans{g'}{\sym{\mathbb{T}[\gamma]}}
+\end{array}
+\eda
+where $g'$ is a fresh evidence variable.
+In effect, the full evidence for the original wanted equations is constructed
+gradually during the solving process. At the end, when no wanted equations
+remain, the evidence has been constructed in its entirety.
+
+
+%=============================================================================== 
+\section{Properties} \label{sec:properties}
+
+In this section, we consider various vital properties of our type checking
+algorithm related to soundness, completeness and termination.  First we
+consider the programmer-supplied top-level equations
+(Section~\ref{sec:strong-wb}), then we show that the completion algorithm is
+sound, decidable, and complete (Section~\ref{s:prop:completion}), and finally
+that the solving algorithm also enjoys these properties
+(Section~\ref{s:prop:solving}).
+
+The interested reader may find proofs of the main theorems in an Appendix at 
+\url{http://www.cs.kuleuven.be/~toms/icfp2008/}.
+
+%-------------------------------------------------------------------------------
+\subsection{Strong Normalisation of the Top-Level Equations} \label{sec:strong-wb}
+
+As we have mentioned, the minimum requirement on the top-level equations
+is that they be strongly normalising -- that is, confluent and terminating.
+However, we have tried, and failed, to find a completion algorithm that is 
+sound, decidable, and complete, assuming \emph{only} that the top-level 
+equations are strongly normalising.  Instead, we require that they satisfy
+somewhat more restrictive conditions.
+
+Our first stab at these conditions is inspired by 
+the {\em Terminating Weak Coverage Condition} of \cite{sulzmann-etal:FDs-CHRs}:  
+\begin{definition}[Strong Termination Condition] \label{def:wcc}
+The top-level equations $E_t$ satisfy the Strong Termination Condition iff
+\begin{enumerate}
+\item The equations have non-overlapping left-hand sides. I.e. for any two left-hand sides $s$ and $t$, there is no
+      substitution $\theta$ of schema variables such that $\theta s \equiv \theta t$.
+\item For each equation $g\, \overline{x} : \eqtype{F~\overline{c}}{t} \in E_t$, 
+either $t$ contains no type functions, or $t$ is of form $G~\overline{d}$ (where the $\overline{d}$ are function free),
+and \begin{enumerate}
+        \item the sum of the number of DT constructors and schema variables in 
+               the right-hand side is smaller than the similar sum in the left-hand side, and
+        \item the right-hand side has no more occurrences of any schema variable than the left-hand side.
+        \end{enumerate}
+\end{enumerate}
+\end{definition}
+
+\noindent These conditions are rather restrictive ---  for example, they exclude most of the examples
+in Section~\ref{sec:vappend} --- and we will consider more relaxed conditions in Section~\ref{sec:prop:relaxed}.
+However, they certainly ensure that the top-level equations are strongly normalising
+and, as we shall see in the following sub-sections, are enough to guarantee
+good properties for completion and solving.
+\begin{theorem}[Strong Normalisation 1]\label{th:wellbehavedness}
+Any set of top-level equations $E_t$ that satisfies the Strong Termination Condition
+is strongly normalising.
+\end{theorem}
+
+\begin{proof} (Sketch)
+We show termination by defining a term norm $|t|$ with a well-founded ordering,
+and showing that this norm decreases with each rewrite. 
+Since there are no critical pairs (non-joinable or otherwise) because of the
+non-overlap condition and the rewrite rules terminate, we have confluence.
+\end{proof}
+%-------------------------------------------------------------------------------
+\subsection{Completion Properties}\label{s:prop:completion}
+
+Assuming the strong termination condition, the completion process produces an
+environment that has the same proof strength as the original one. We prove
+this in two steps: soundness and completeness.
+
+Firstly, any equation provable in the completed environment can also be
+proven in the original environment, with exactly the same evidence.
+\begin{lemma}[Soundness]\label{lemma:completion:soundness}
+  Let $E_g'$ with skolem substitution $\Sigma'$ be the completion of $E_g$ with
+  respect to $E_t$. Then, for any $ \gamma, s, t$ that don't contain skolems
+  \[ E_t \cup E_g' \turns \gamma : \eqtype{s}{t}
+  \quad \mbox{implies} \quad
+  E_t \cup E_g \turns \Sigma'(\gamma) : \eqtype{s}{t}
+  \] 
+\end{lemma}
+
+\begin{proof}
+It is straightforward to show that the property is preserved by each
+rewrite step in the completion algorithm.
+\end{proof}
+
+Secondly, any equation provable in the original environment can also be proven
+in the completed environment. Note that we do not demand that the same evidence
+is given. In general, this is not possible. Take for instance the \trivialRW{}
+rewrite step, which forgets certain given evidence. However, the particular
+choice of evidence is not relevant. Any evidence will do, as long as it is
+sound.
+
+\begin{lemma}[Completeness]\label{lemma:completion:completeness}
+  Let $E_g'$ be the completion of $E_g$
+  with respect to $E_t$. Then, for any $ \gamma, s, t$,
+  \[ 
+  E_t \cup E_g \turns \gamma : \eqtype{s}{t}
+  \quad \mbox{implies} \quad \exists \gamma':
+  E_t \cup \turns \gamma' : \eqtype{s}{t}
+  \] 
+\end{lemma}
+
+\begin{proof}
+The proof is similar as for the soundness property.
+\end{proof}
+
+Hence, we may conclude that the original and complete environment have the same
+proof strength.
+\begin{theorem}[Equivalence]
+  Let $E_g'$ with skolem substitution $\Sigma'$ be the completion of $E_g$
+  with respect to $E_t$. Then, for any $s,t$ that don't contain skolems,
+  \[ \exists \gamma : E_t \cup E_g \turns \gamma : \eqtype{s}{t}
+  \quad \mbox{iff} \quad
+  \exists \gamma' : E_t \cup E_g' \turns \gamma' : \eqtype{s}{t}
+  \] 
+\end{theorem}
+
+\begin{proof}
+The theorem follows from
+Lemma \ref{lemma:completion:soundness} and Lemma
+\ref{lemma:completion:completeness}.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The purpose of the completion algorithm is to yield an environment that is
+strongly normalising. In other words, when read from left-to-right as rewrite
+rules by the \topSRW{} and \givenSRW{} steps, the completed environment is {\em
+confluent} and {\em terminating}.
+
+\begin{theorem}[Strong Normalisation 2]\label{th:wellbehavedness2}
+Let $E_g'$ be the completion of $E_g$ with respect to $E_t$. Then we have that
+$E_t \cup E_g'$ is a strongly normalising rewrite system, when the equations
+are read as left-to-right rewrite rules.  
+\end{theorem}
+
+\begin{proof} (summary)
+The proof strategy for termination is similar to that of Theorem \ref{th:wellbehavedness}.
+We show confluence by establishing the joinability of all critical pairs.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Finally, we want the completion process to terminate.
+
+\begin{theorem}[Termination]\label{th:completion:termination}
+Completion terminates.
+\end{theorem}
+
+\begin{proof} (summary)
+The proof consists of defining a suitable norm, with a well-founded order, that
+decreases with each step.
+\end{proof}
+
+%-------------------------------------------------------------------------------\
+\subsection{Solving Properties}\label{s:prop:solving}
+
+Once we have obtained the completed environment, we use it to solve
+the wanted equations. Solving should correspond to proving in the proof system of 
+Figure \ref{f:proof-system}.
+
+\begin{theorem}[Soundness]
+Assume that $E_t \cup E_g'$ is a completed environment. Then, for any $E_w, \Theta$, 
+\[ \mbox{if}\; E_t \cup E_g' \turns E_w, \emptyset \Longrightarrow \emptyset, \Theta \quad \mbox{then} \quad  E_t \cup E_g' \turns \Theta(E_w) \]
+\end{theorem}
+
+\begin{proof}
+It is straightforward to show that the property is preserved
+by each rewrite step in the solving algorithm.
+\end{proof}
+
+The solving process should terminate and be complete.
+\begin{theorem}[Termination]
+Solving terminates.
+\end{theorem}
+
+\begin{proof}
+Termination trivially follows from the fact that $E_t \cup E_g'$ is
+strongly normalising (Theorem \ref{th:wellbehavedness2}).
+\end{proof}
+
+Moreover, the solving algorithm always finds a proof, if there is one.
+\begin{theorem}[Completeness]
+Let $E_g'$ be the completion of $E_g$ with respect to $E_t$.  Then for all $E_w$,
+\[ \mbox{if}\;  E_t \cup E_g \turns E_w \quad \mbox{then} \quad \exists \Theta : E_t \cup E_g' \turns E_w, \emptyset \Longrightarrow \emptyset, \Theta \]
+\end{theorem}
+
+\begin{proof}
+Completeness also follows from the fact that $E_t \cup E_g'$ is strongly normalising. It means
+that all equivalent terms have the same normal form. So $\eqtype{t}{s}$ holds iff the normal forms
+of $t$ and $s$
+are identical.
+\end{proof}
+
+%===============================================================================
+\section{First extension: unification variables} \label{sec:unif}
+
+Thus far we have assumed that the wanted constraints are fully known,
+so that the entailment check is the only problem. In reality, though,
+a type inference system must take account of \emph{unification
+variables}.  For example, consider this program fragment
+\begin{code}
+  insx :: forall c. (Collects c, Elem c ~ Char) 
+       => c -> c
+  isBig :: BitSet -> Bool
+  
+  f c = ...(insx c)...(isBig c)...
+\end{code}
+As discussed in Section~\ref{sec:challenges}, 
+we may regard type inference as a two-step process: first generate constraints
+from the program text, and then solve them \cite{simonet-pottier-hmg-toplas,eadt}. 
+In the case of @f@, the lambda-bound variable @c@ will be given 
+a unification variable $\delta_c$ as its type.
+The call to @insx@ will be instantiated with a unification variable $\delta_a$,
+and give rise to the constraints $(@Collects@\,\delta_a, \eqtype{@Elem@\,\delta_a}{@Char@})$.
+Since @c@ is passed both to @insx@ and to @isBig@ we also generate constraints
+$(\eqtype{\delta_a}{\delta_c}$ and $\eqtype{\delta_c}{@BitSet@}$ respectively. 
+The context of the call to @insx@ may cause $\delta$ to be unified with, say @BitSet@.
+Only at this point can we discharge the constraint $(\eqtype{@Elem@\,\delta}{@Char@})$.
+
+Unification variables arise only in the wanted constraints $E_w$.  The top
+level equations $E_t$ are written directly by the programmer.  The local
+equations $E_g$ that arise from a user type signature are also fully known.
+Lastly, those that arise from GADT matching are also free of unification 
+variables, or else type inference would be intractable --- see \cite{gadt-short,pj+:simple-gadt}.
+
+%-------------------------------------------------------------------------------
+\subsection{Solving with unification variables}
+
+\newcommand{\unifyRW}{\textbf{Unify}}
+\newcommand{\skolemSRW}{\textbf{SkolemS}}
+\newcommand{\funSwapSRW}{\textbf{FunSwapS}}
+\newcommand{\decompSRW}{\textbf{DecompS}}
+\newcommand{\wsubstRW}{\textbf{SubstS}}
+
+Unification variables complicate the solving algorithm described in Section~\ref{sec:solving}.\footnote{Completion is not affected, because unification variables are not involved.}
+In general, we can no longer consider the wanted equations one at a time, but must consider their
+interaction.  We have already seen one example: suppose 
+$E_w = (\eqtype{\delta}{@BitSet@}, \eqtype{@Elem@\,\delta}{@Char@})$.
+
+In terms of rewrites, we must now also carry around a substitution $\phi$
+of unification variables and $\Sigma$ of skolems (see \skolemSRW{}):
+$$E_t \cup E_g' \; \vdash \; E_w, \Theta, \phi, \Sigma \Longrightarrow E_w', \Theta', \phi', \Sigma'$$
+Usually the initial substitutions are empty. If the equations hold, then at
+then end $E_w'$ and $\Sigma'$ are empty. 
+
+\subsection{The new rules}
+
+The extension adds five new rules, four of which are simple variants of
+previously discussed rules. The new one is the unification rule, which fires
+when we learn what type a unification variable stands for:
+\newcommand{\unifyRWLR}{\textbf{Unify-LR}}
+\newcommand{\unifyRWRL}{\textbf{Unify-RL}} 
+\bda{lrcl} (\unifyRW) & \hspace{-3mm}E_w, \Theta, \phi, \Sigma &
+\hspace{-1mm}\Longrightarrow &
+\Sigma(E_w)[t/\delta], \Sigma(\Theta),  \phi \cup \{\delta := t\}, \emptyset \\
+& \multicolumn{3}{l}{ \hspace{-3mm}\mbox{where $g : \eqtype{\delta}{t} \in E_w$ or $g :
+    \eqtype{t}{\delta} \in E_w$, and $\delta \not\in \Sigma(t)$}} \eda 
+Note that the unification step eagerly applies the substitution $[t/\delta]$
+to the entire set of wanted constraints, so that $\delta$ is completely
+eliminated. 
+Each application of \unifyRW{} will produce a wanted constraint 
+$g : \eqtype{t}{t}$, but that is eliminated by \trivialSRW.
+\unifyRW{} also eliminates any skolems introduced by \skolemSRW{},
+by applying $\Sigma$ and continuing with the empty skolem substitution;
+the reason for this is explained when we discuss \skolemSRW.
+
+Next, like any unifier, we must decompose data type applications to expose 
+possible uses of \unifyRW, remembering to maintain evidence:
+\bda{lrcl}
+(\decompSRW)
+&
+g : \eqtype{T~t_1~\cdots~t_n}{T~s_1~\cdots~s_n} 
+ \Rightarrow
+\hspace{-2mm}\begin{array}{c}
+g_1 : \eqtype{t_1}{s_1} \\ 
+\ldots \\ 
+g_n : \eqtype{t_n}{s_n} \\
+g := T~g_1 \cdots g_n
+\end{array}
+\eda
+The \wsubstRW{} step propagates information from one equation to 
+another to uncover further hidden unifications. For example, the unification
+$\eqname{\delta}{\texttt{Int}}$ is uncovered by substituting the wanted equation
+$\eqname{F~\delta}{\texttt{[}\delta\texttt{]}}$ into the other wanted equation
+$\eqname{F~\delta}{\texttt{[Int]}}$.
+\newcommand{\wsubstLRW}{\textbf{SubstSL}}
+\newcommand{\wsubstRRW}{\textbf{SubstSR}}
+\[ \begin{array}{rcl}
+   \wsubstRW & ::= \wsubstLRW ~|~ \wsubstRRW
+   \end{array}
+\]
+Suppose the current set equations is $E \uplus \{g_1 :
+\eqname{\mathbb{F}[\delta]}{s}\}$, where $\uplus$ is disjoint union,
+$\mathbb{F}[\delta] \not\subseteq s$. These rules are applied exhaustively to $E$.
+\bda{lrcl}
+\mbox{(\wsubstLRW)}
+&g_2 : \eqname{\mathbb{T}[\mathbb{F}[\delta]]}{v} 
+& \Longrightarrow &
+\begin{array}{l}
+  g_3 : \eqname{\mathbb{T}[s]}{v} \\
+  g_2 := \trans{(\sym{\mathbb{T}[g_1]})}{g_3} 
+\end{array}
+\\[3mm]
+\mbox{(\wsubstRRW)}
+&g_2 : \eqname{u}{\mathbb{T}[\mathbb{F}[\delta]]}
+& \Longrightarrow &
+\begin{array}{l}
+g_3 : \eqname{u}{\mathbb{T}[s]} \\
+ g_2 := \trans{g_3}{(\sym{\mathbb{T}[g_1]})}
+\end{array}
+\eda
+where $g_3$ is a fresh evidence variable. Note that this rule is similar to
+\substRW{} (Section~\ref{s:subst}), but requires that the substitution involves a unification variable
+$\delta$. The intuition behind this restriction is that solving is stuck
+because of lack of information. All information must be supplied by $E_t \cup
+E_g'$ except information on unification variables. Hence, substitution of
+wanted equations in other wanted equations is only justifiable for unification
+variables. Moreover, the substitution of types without unification variables easily leads to 
+non-terminating interaction with the given local equations.
+
+\begin{example} Assume we have $E_g' = \{ \eqtype{F~[Int]}{F~(G~Int)} \}$ 
+and $E_w = \{ \eqtype{G~Int}{[Int]}, \eqtype{H~(F~[Int])}{Bool}\}$. If we substitute
+the local given equation in the second wanted equation we get $\eqtype{H~(F~(G~Int))}{Bool}$. Now
+we can substitute the first wanted equation. This results in $\eqtype{H~(F~[Int])}{Bool}$, which
+is the original wanted equation. Now the process can repeat itself.
+\end{example}
+
+Such non-termination is avoided with \wsubstRW{} because the local given
+equations do not contain unification variables.
+For exactly the same reason as in the \substRW{}
+rules, we must be sure to apply
+the top-level equations exhaustively before using \wsubstRW.
+
+Because equations are not always oriented properly, we need the \funSwapSRW{} rule, 
+which only differs from \funSwapRW{} in its treatment of evidence.
+
+\bda{lrcl}
+\mbox{(\funSwapSRW)}
+& g_1 : \eqtype{t}{F~\overline{s}} 
+& \Longrightarrow &
+\begin{array}{l}
+  g_2 : \eqtype{F~\overline{s}}{t} \\
+  g_1 := \sym{g_2} 
+\end{array} \\
+& \multicolumn{3}{l}{\mbox{where either $t$ matches $T~\overline{t}$ or $\alpha$, or $t \subseteq F~\overline{s}$}} 
+\eda
+
+Finally, we also need \skolemSRW, the counterpart of \skolemOccursRW, to allow
+safe substitution of wanted equations where the left-hand side occurs in the
+right-hand side. Note that \skolemSRW{} is restricted to left-hand sides that also match the
+\wsubstRW{} rule.
+\bda{lrcl}
+(\skolemSRW) &
+  g_1 : \eqtype{\mathbb{F}_1[\delta]}{\mathbb{C}[\mathbb{F}_2[\mathbb{F}_1[\delta]]]} 
+& \Rightarrow &
+\!\!\! \begin{array}{l}
+  g_1 :  \eqtype{\mathbb{F}_1[\delta]}{\mathbb{C}[\alpha]} \\
+  g_2 :  \eqtype{\alpha}{\mathbb{F}_2[\mathbb{C}[\alpha]]} \\
+  \alpha := \mathbb{F}_2[\mathbb{F}_1[\delta]]
+  \end{array}
+\\
+& \mbox{where} & \multicolumn{2}{l}{\alpha ~ \mbox{ is a fresh skolem}} \\ 
+\eda
+We need to take care if \unifyRW{} binds a unification variable that is
+mentioned inside a skolem binding $\alpha := \mathbb{F}_2[\mathbb{F}_1[\delta]]$.
+When $\delta$ is bound, we might be able to simplify $\mathbb{F}_2[\mathbb{F}_1[\delta]]$,
+but the skolem will prevent that information from being ``seen'' by other constraints.
+To avoid this the \unifyRW{} rule brutally undoes all skolemisation by substitution; 
+the \skolemSRW{} will re-introduce any skolems that are necessary.  (In practice, we could
+be less brutal by substituting only skolems whose bindings involved the unified variable.)
+
+\subsection{The new solving algorithm}
+
+\newcommand{\extensionRW}{\textbf{Extension}}
+\newcommand{\solveU}{\textbf{SolveU}}
+The new solving algorithm, \solveU, is an extension of the previous one \solveRW{} (Section~\ref{sec:solving}):
+$$\begin{array}{rcl}
+\solveU & = & \fix{ \trans{\solveRW}{\extensionRW{}}} \\
+\extensionRW& = & \decompSRW | \unifyRW | \funSwapSRW | \skolemSRW | \wsubstRW\\
+\end{array}
+$$
+Only the fact that $\fix{\topSRW | \givenSRW}$ comes before \skolemSRW{} is
+essential in the ordering imposed by \solveU{}. 
+An implementation is free to otherwise order the rules as it pleases.
+The essential ordering is necessary for completeness' sake; it prevents \skolemSRW{}
+from hiding a redex.
+
+The following example shows most of the rewrite steps in
+action.
+%
+\begin{example}
+For simplicity we omit the evidence.
+Let $E_t = \{ \eqtype{H~[x]}{[Int]} \}$ and 
+    $E_g = \{ \eqtype{F~Int}{[Int]}, 
+              \eqtype{G~[Int]}{Int} \}$. 
+The wanted equations are:
+\[ \eqtype{F~\delta}{[G~(F~\delta)]},\; 
+   \eqtype{H~(F~\delta)}{[\delta]}   
+\]
+We can't substitute the first equation in the second with \wsubstRW{} because
+$F~\delta$ also appears in the right-hand side. We have to apply \skolemSRW{} first.
+\[ \eqtype{F~\delta}{[\alpha]},\;
+   \eqtype{\alpha}{G~(F~[\alpha])},\;
+   \eqtype{H~(F~\delta)}{[\delta]}
+\]
+where $\alpha := G~(F~\delta)$.
+Now we can do the \wsubstRW{} substitution.
+\[ \eqtype{F~\delta}{[\alpha]},\;
+   \eqtype{\alpha}{G~(F~[\alpha])},\;
+   \eqtype{H~[\alpha]}{[\delta]} 
+\]
+This enables us to apply the top-level equation with \topSRW{}.
+\[ \eqtype{F~\delta}{[\alpha]},\;
+   \eqtype{\alpha}{G~(F~[\alpha])},\;
+   \eqtype{[Int]}{[\delta]}
+\]
+After \decompSRW{}, we apply \unifyRW{} on $\eqtype{Int}{\delta}$.
+This unification makes us substitute $\alpha$ again with $G~(F~Int)$.
+\[ \eqtype{F~Int}{[G~(F~Int)]},\;
+   \eqtype{G~(F~Int)}{G~(F~[G~(F~Int)])}
+\]
+The resulting wanted equations can be solved as before, with \givenSRW{}
+and \trivialSRW{}.
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Stable Principal Solutions}\label{sec:prop:unif}
+
+% The solving algorithm now produces both a substitution $\Theta'$ for evidence
+% variables, and a substitution $\phi'$ of unification variables.
+% \[ E_t \cup E_g' \; \vdash \; E_w, \Theta, \phi \Longrightarrow E_w', \Theta', \phi' \]
+% where the initial substitutions $\Theta$ and $\phi$ are usually empty.
+
+If $E_w'$ and $\Sigma'$ are empty, then the resulting pair of substitutions $(\Theta',\phi')$  should make
+the wanted equations hold. If that is the case, we call $(\Theta',\phi')$ a {\em solution}.
+ 
+\begin{definition}[Solution]
+The pair $(\Theta,\phi)$ is a {\em solution} of the wanted equations $E_w$ with respect
+to local equations $E_t \cup E_w$ iff
+\begin{itemize}
+\item $\dom{\phi} \subseteq \uvars{E_w}$,
+\item $\phi$ is an idempotent substitution, i.e. its domain does not appear in its range, and
+\item % the equations hold under the substitution 
+        $E_t \cup E_g \turns \phi(\Theta(E_w))$.
+\end{itemize}
+where $\uvars{t}$ is the unification variables in $t$.
+\end{definition}
+
+However, we don't want just any solution. No, we want the most general or {\em
+principal} solution.  Some wanted equations do not have a unique principal
+solution. These {\em ambiguous} equations should be rejected.
+\begin{example}
+For an example of wanted equations without a principal solution, consider $E_t \cup E_g = \{
+\eqtype{F~Int}{Char}, \eqtype{F~Bool}{Char} \}$ and $E_w = \{
+\eqtype{F~\delta}{Char} \}$.  There are two distinct substitutions that make
+$E_w$ hold: $\phi_1 = [Int/\delta]$ and $\phi_2 = [Bool/\delta]$.
+\end{example}
+
+Because our type functions are open, and we expect that new top-level equations
+are added frequently, we want our principal solutions to be {\em stable}. A
+principal solution is stable when it remains principal when the top-level
+equations are extended. When we have a stable principal solution, we don't have
+to run the type checker again and again with every new top-level equation.
+% Stability also means that the type checker can avoid speculative function evaluation, as in the narrowing
+% evaluation strategy. Because of this we can still guarantee termination and completeness, as we'll see
+% shortly in Section~\ref{sec:unif:properties}.
+
+Not all principal solutions are stable.
+\begin{example}
+Consider $E_t \cup E_g = \{ \eqtype{F~Int}{Char}\}$ and $E_w = \{
+\eqtype{F~\delta}{Char} \}$. The principal solution of $E_w$
+is $\phi_1 = [Int/\delta]$. However, if we extend $E_t \cup E_g$ with
+$\eqtype{F~Bool}{Char}$, then we get a second solution $\phi_2 =
+[Bool/\delta]$, and $\phi_1$ is no longer principal. Hence, it is not stable.
+\end{example}
+
+\begin{definition}[Stable Principal Solution]
+Solution $(\Theta,\phi)$ is a {\em stable principal solution} of
+$E_w$ with respect to $E_t \cup E_g$
+iff it subsumes all solutions $\psi$ of $E_w$ with respect to
+$E_t \cup E_g \cup E$, with $E$ an arbitrary extension of the local equations.
+Subsumption means that there is an auxiliary substitution $\sigma$ such that
+$\sigma$ composed with $\phi$ is equivalent to $\psi$ modulo the equational theory
+\[ \forall \delta \in \uvars{E_w}.\exists \gamma, \sigma :  
+        E_t \cup E_g \cup E
+        \turns 
+        \gamma :
+        \eqtype{\trans{\sigma}{\phi}(\delta)}  
+               {\psi(\delta)}  \]
+\end{definition}
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsection{Properties}\label{sec:unif:properties}
+
+As unification variables do not arise in top-level or local equations, we only
+have to revisit the properties of the solving phase.
+
+It is straightforward to see that the soundness and termination properties of
+solving still hold. For soundness, the unambiguity and stability properties are
+enforced because all unifications are entailed by the wanted equations
+themselves. No search or other form of guessing takes place.  For termination,
+the number of unifications is bounded by the number of unification variables in
+the initial set of wanted equations.
+
+At the moment we conjecture that our algorithm is complete with respect to
+unification variables.
+
+\begin{conjecture}[Completeness wrt. Unification Variables] \label{conjecture} \ \\ 
+The solving algorithm constructs a stable principal solution for any wanted equations $E_w$, if there is one. 
+% Formally,
+% \[ \forall E_t, E_g, E_w. \exists \phi: E_t \cup E_g \turns E_w\phi \Rightarrow \mathit{solve}(E_t \cup E_g', E_w) = \emptyset \]
+% where $E_g'$ is the completed form of $E_g$ under $E_t$, and $(\Theta,\phi)$ is a principal .
+\end{conjecture} 
+We leave the proof as future work.
+
+\subsection{Retrospective}
+
+Solving in Section~\ref{sec:solving} was pretty simple.   Adding unification variables
+has made it much more complicated.  Indeed, it will not have escaped the reader that
+the rules for solving in this section now look extremely similar to the rules for completion 
+(Section~\ref{sec:completion}), apart from
+the different treatment of evidence.  This similarity is directly exploited by
+our implementation, and we are already working on formalising a ``unified'' algorithm.
+
+%-------------------------------------------------------------------------------
+\section{Second extension: relaxed top-level conditions}\label{sec:prop:relaxed}
+
+% \tom{Note: for the example that shows incompleteness. It is solved with
+%            repeated application of Skolem. 
+%            Call ordinary skolem constants level-0 skolems,
+%            and level-$i$ skolems result of skolemizing loops with level-$i-1$
+%            skolems. Currently our algorithm goes up to level-0 skolems.
+%            It would terminate for any fixed level $k$. 
+%            The notion of these levels shows that our algorithm
+%            has a somewhat arbitrary termination condition.
+% 
+%            I conjecture that for each set of equations that hold,
+%            there is a $k$ such that no skolems of level greater than $k$
+%            are needed to solve the equations. 
+%            For the example we need a level-1 skolem.
+%     }
+
+
+The Strong Termination Condition (Definition \ref{def:wcc}) greatly restricts the expressive
+power of type functions. For example, even the \texttt{Add}
+example is not covered. 
+In this section we explore a much more relaxed condition, with more expressive power.
+
+\begin{definition}[Relaxed Condition]
+The set of equations $E_t$ is \emph{strongly well behaved} iff equations in
+$E_t$ are of the form $g\, \overline{x} : \eqtype{F~\tup{c}}{s}$ and
+\begin{enumerate}
+\item No two left-hand sides overlap.
+\item For each subterm $G~\tup{t} \subseteq s$
+      \begin{enumerate}
+      \item there is no subterm $H~\tup{u} \subseteq G~\tup{t}$,
+      \item the sum of the number of DT constructors and schema variables 
+	is smaller than	the similar number in $\tup{c}$, and
+      \item there are not more occurrences of any schema variable $x$ than in $\tup{c}$. 
+      \end{enumerate} 
+\end{enumerate}
+\end{definition}
+All of the examples in Section~\ref{sec:examples} satisfy this definition.
+Here are some smaller examples to illustrate:
+% \simon{@F x = (x,x)@ didn't use to be OK, but it is now, right?}
+% \tom{That is correct.}
+\par{\small
+\begin{code}
+-- These ones are ok
+type instance F x      = x
+type instance F [Bool] = F Char
+type instance F (a,b)  = (F a,F b)
+type instance F x      = (x,x) 
+
+-- These ones are not ok
+type instance F [Char] = F (F Char)  -- Nested fn
+type instance F [x]    = F [x]       -- Too many DT 
+type instance F Bool   = F [Char]    --   constructors
+\end{code}
+}\par
+
+%-------------------------------------------------------------------------------
+
+\begin{theorem}
+  The Relaxed Condition ensures that the equations $E_t$ are strongly
+  normalising.
+\end{theorem}
+
+\begin{proof}
+Condition (1) ensures confluence.
+Conditions (2) ensure termination. Define the level-mapping of a
+ground function call as the sum of DT constructors and function applications in
+arguments of that term. Let the norm of a term be the multiset of
+level-mappings of all its function applications.  Let the order of norms be the
+usual multiset order: the greatest multiset is the one with the greatest
+cardinality of the greatest element; if the cardinality is the same, we look at
+the second greatest element and so on. The Relaxed Condition
+ensures that the norm of the term decreases under rewriting.
+\end{proof}
+
+Unfortunately, greater expressiveness comes at a cost. Under the Relaxed 
+Condition we must choose between two alternatives:
+\begin{enumerate}[(a)]
+\item {\bf either} guaranteed completeness and termination of solving, 
+but (potential) non-termination of completion,
+\item {\bf or} guaranteed termination of completion and solving, 
+but (potential) incompleteness of solving.
+\end{enumerate}
+
+%-------------------------------------------------------------------------------
+\subsection{Completeness without Termination}
+
+To see (a), assume the Relaxed Condition, and the
+completion algorithm of Section~\ref{sec:completion}.  Then completion may diverge.
+\begin{example}
+Consider the completion of $E_g = \{ \eqtype{a}{[F~a]} \}$ with respect to $E_t
+= \{ \eqtype{F~[x]}{[F~x]} \}$. We apply the \skolemOccursRW{} step to get
+$E_g' = \{ \eqtype{a}{[\alpha_1]}, \eqtype{F~[\alpha_1]}{\alpha_1} \}$. Now we
+can apply \topRW{} on the second equation to get
+$\eqtype{[F~\alpha_1]}{\alpha_1}$. After \alphaSwapRW{} we end up with a
+variant of the initial equation, and the process can repeat itself
+indefinitely. Hence, completion does not terminate.
+\end{example}
+However, if completion \emph{does} terminate, all the properties of solving remain
+valid: soundness, completeness and termination.  
+% \simon{Tom has proved this,
+% but only with SWB. If we only had strongly-normalising, completion too might diverge.
+% Example.}
+
+%-------------------------------------------------------------------------------
+\subsection{Termination without Completeness}
+ 
+The non-termination of the completion algorithm is caused by equations of form
+$\eqtype{\alpha}{\mathbb{C}[\mathbb{F}[\alpha]]}$ in $E_g'$; we call them
+\emph{loopy equations}.  Termination can be recovered in a simple but brutal
+manner: (i) during completion, do not apply \skolemOccursRW{} to a loopy
+equation; and (ii) at the end of completion, discard all loopy equations.
+This change leads to alternative (b).  Both completion and solving are
+guaranteed to terminate, but since we have thrown away some of the provided
+evidence, solving may no longer be complete.  For example, suppose \bda{rcl}
+E_t & = & g_1~x : \eqtype{F~[x]}{Int},\,
+g_2~x : \eqtype{F~(T~x)}{[F~x]} \\
+E_g & = & g_3   : \eqtype{a}{T~(F~a)} \\
+\eda Then it is possible to show $E_t \cup E_g \turns \gamma :
+\eqtype{F~a}{@[Int]@}$ where
+$$\gamma = \trans{\trans{F~g_3}{g_2~(F~a)}}{
+    @[@\trans{F~(\trans{F~g_3}{g_2~(F~a)})}{g_1~(F~(F~a))}@]@}$$
+% \simon{Example simplified slightly}
+% \tom{Can we find a smaller example (smaller evidence)?}
+The completion algorithm on $E_g$ 
+yields first $\{ \eqtype{a}{T~\beta}, \eqtype{\beta}{[F~\beta]} \}$, and then, by discarding
+the loopy equation, to $\{ \eqtype{a}{T~\beta} \}$.
+Now if we attempt to solve the wanted equation, we first substitute $a$ for
+$T~\beta$, obtaining $\eqtype{T~\beta}{T~[Int]}$. After decomposing, we get
+stuck at $\eqtype{\beta}{[Int]}$. In other words, we are unable to discharge a
+wanted equation, even though there is a valid proof.
+
+% \begin{Verbatim}
+% E_t : { g2 t : F [t] = Int
+%       , g1 t : F (T t) = [F t] }
+% 
+% E_g : { a ~ T (F a) }
+% 
+% ===> SKOLEMOCCURS
+%         a ~ T alpha
+%         F (T alpha) ~ alpha
+% ===> TOP g1 alpha
+%         a ~ T alpha
+%         [F alpha] ~ alpha
+% ===> SWAP
+%         g3 : a ~ T alpha
+%         g4 : alpha ~ [F alpha]
+% = E_G'
+% 
+% E_w = { a ~ T [Int] }
+% ===> VARGIVEN g3
+%         T alpha ~ T [Int]
+% ===> DECOMP
+%         alpha ~ [Int] (*)
+% !!! STUCK !!!
+% 
+% Yet, there exists a valid proof:
+% 
+%                 alpha ~ [Int]
+%         ===> substitute g4:
+%                 [F alpha] ~ [Int]
+%         ===> substitute g4:
+%                 [F [F alpha]] ~ [Int]
+%         ===> Top g1 F alpha:
+%                 [Int] ~  [Int]
+%         ===> Trivial:
+% \end{Verbatim}
+
+It is bad for a compiler to mysteriously loop, so we prefer alternative (b),
+especially since it enjoys the following property:
+\begin{theorem}[Partial Completeness]
+If completion does not discard any loopy equations, 
+solving is complete.
+\end{theorem}
+
+Even in the presence of loopy equations can we identify certain equations that
+are definitely inconsistent: these are the equations subject to \failRW{}.
+Hence, by including \failRW{} in the solving algorithm, we further reduce the
+class of undecidable wanted equations. 
+
+Another possible refinement of the approach would be to apply \skolemOccursRW{} up to a
+nesting depth of $k$ (by equipping each skolem with a level number), before
+discarding a level-$k$ loopy equation. This would provide a knob for programmers
+to turn to say ``work harder to typecheck this program''.
+
+%-------------------------------------------------------------------------------
+\subsection{Summary}
+
+The Relaxed Condition lacks the crisp completeness 
+result that language designers crave, but in practice the extra expressiveness
+is very significant, and we believe that the loss of completeness in
+in alternative (b) is rarely felt.
+The loss of completeness manifests in the following way:
+if the compiler fails to prove an equality, \emph{and} it has discarded a loopy equation,
+it may report that it cannot be certain whether or not the wanted equality is justified.
+We believe these cases are rare because a loopy equation must
+have started in a form at least as complicated as
+$\eqtype{G\,t}{T\,(F\,(G\,t))}$.
+Programmers are unlikely to write such equations in a type signature!
+
+Does the special treatment of loopy equations permit even more liberal
+conditions on top-level equations, such as requiring only strong normalisation?  
+No, it does not.  Consider Example~\ref{ex:non-compositional} in
+Section~\ref{sec:tricky}: both completion and solving diverge on the term
+$F~[\mathit{Int}]$, without loopy equations ever arising.
+
+\ignore{
+%%MS: omit, moved together with related work
+%===============================================================================
+\section{Relationship to functional dependencies}\label{sec:toplevel:fd}
+
+\ms{Here's what I think we should say: There are some clear connections between fds and tfs,
+tfs are the better notation for writing "functions" on the level of types, just try and recast
+the cps example with fds, we can borrow some of the fds completeness and termination results}
+
+Functional Dependencies are related to top-level equations. A type function
+\texttt{F} with arity $n$ (also denoted $F/n$) can be encoded as a type class:
+\[
+\texttt{class FC x$_1$ \ldots x$_n$ x$_{n+1}$ | x$_1$ \ldots x$_n$ -> x$_{n+1}$}
+\]
+Top-level equations $\forall x. \eqtype{F~\tup{s}[x]}{t[x]}$ may subsequently be encoded as
+instances of this type class:
+\[
+\texttt{instance FC $\tup{s}[x]$ $t[x]$}
+\]
+
+For type classes arbitrary local and wanted constraints may arise from program
+text. Hence, conditions have been developed for instances of type classes (with
+functional dependencies) to behave well with local type equations (even
+without any pre-processing). 
+
+It is natural to ask, therefore, how the conditions developed for functional
+dependencies relate to the Relaxed Condition of Section~\ref{sec:strong-wb}.
+We study the connection by translating various popular conditions on
+functional dependencies into corresponding conditions on top-level equations.
+We use the terminology of \citet{sulzmann-etal:FDs-CHRs} throughout.
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{The Coverage Condition}
+
+The translation of the FD \emph{coverage condition} \cite{sulzmann-etal:FDs-CHRs}
+to top-level equations is:
+\begin{definition}[Coverage Condition]
+For any evidential equation $\gamma : \forall \tup{x} . \eqtype{F~\tup{s}}{t}$
+we require that $t$ does not contain any type function $G$.
+\end{definition}
+
+Examples that DO satisfy the condition are:
+\begin{Verbatim}
+F1 Bool = Int
+F2 [a]  = Tree a
+F3 (a,b) = (b,a)
+\end{Verbatim}
+
+Examples that DO NOT satisfy the condition are:
+\begin{Verbatim}
+F4 Bool = F4 Int          -- type function in RHS
+F5 [a]  = [F5 a]          -- type function in RHS
+F6 [a]  = F6 a            -- type function in RHS
+F7 (a,b) = (F1 Bool,a)    -- type function in RHS
+\end{Verbatim}
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{The Terminating Weak Coverage Condition}
+
+The translation of the FD terminating weak coverage condition to top-level equations is:
+\begin{definition}[Weak Coverage Condition]
+Where the coverage condition is broken, we must have that the RHS is
+a type function application $F~\tup{c}$. There are no other function applications in the RHS.
+\end{definition}
+
+It has to be taken together with the Basic Condition
+or the Paterson Conditions.
+
+\begin{definition}[Basic Condition]
+In the RHS, all arguments of type function applications are distinct and
+free of DT type constructors.
+\end{definition}
+
+An example that DOES satisfy the conditions is:
+\begin{Verbatim}
+F [x] = F x
+\end{Verbatim}
+
+Examples that DO NOT satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = [F x]           -- not a top-level type function
+F [x]   = F Int           -- argument is DT constructor
+G (x,x) = F x x           -- arguments are not distinct
+\end{Verbatim}
+
+\begin{definition}[Paterson Conditions]
+\begin{itemize}
+\item If there is a type function application on the RHS, it is at the top, i.e.
+      either the RHS is of the form $c$ or of the form $F~\tup{c}$.
+\item 
+If the RHS is of the form $F~\tup{c}$, no schema variable $x$ occurs more often
+in $\tup{c}$than in the LHS. If we do not allow repeated schema variables in
+the LHS, then this is at most one.
+\item 
+If the RHS is of the form $F~\tup{c}$, then $c$ has fewer DT constructors and
+schema variables $x$ than the LHS.
+\end{itemize}
+\end{definition}
+The first of these conditions is covered by the Strong Termination Condition and the others
+by the Relaxed Condition.
+
+Examples that DO satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = F x
+G (x,x) = F x x
+F [x]   = F Int
+\end{Verbatim}
+
+Examples that DO NOT satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = [F x]           -- not a top-level type function
+\end{Verbatim}
+%------------------------------------------------------------------------------%
+ \subsection{The Relaxed Condition}\label{sec:toplevel:tom}
+ 
+The above conditions, derived from those on functional dependencies, are stronger than necessary.
+The reason is that the functional dependency setting is more complex than ours:
+\begin{itemize}
+\item Recall that the functional dependency conditions are concerned with arbitrary type
+class constraints, that are not preprocessed first.
+\item Multiple functional dependencies may exist per type class.
+\end{itemize}
+The Relaxed Condition (Section~\ref{sec:strong-wb}) 
+is strictly more liberal than any of the previous functional-dependency-inspired ones.
+}
+
+%===============================================================================
+\section{Related Work} \label{sec:related}
+
+\paragraph{Languages with type function support.}
+
+Existing languages with type functions differ on various accounts from ours.
+They support closed type functions (e.g. ATS
+\cite{prog-theom}, Cayenne
+\cite{augustsson98cayenne}, Epigram \cite{epigram}, Omega
+\cite{1028711}) whereas we consider open, extensible type functions.
+%%Dependently typed languages generally impose fewer restrictions
+%%on the type functions the user can write.
+%%Type checking for such languages
+%%is therefore undecidable in general \cite{augustsson98cayenne}
+%%or requires some form of user interaction \cite{DBLP:conf/sfp/ChapmanAM05} to recover decidability.
+Automatic type checking for closed type functions typically relies
+on narrowing to solve equations.
+This leads to a very different type checking approach \cite{fl-overloading,narrowing-omega}.
+We are not aware of any formal decidability and completeness results which
+match the results stated in this paper.
+The alternative is to give up on automatic type checking
+and demand that the programmer has to construct the proofs himself
+(e.g. LH \cite{lh05dmlproofs-tr}).
+
+More closely related to our work %%(automatic type checking for open type functions)
+is the Chameleon
+system described in~\cite{eadt}. Chameleon makes use of the Constraint
+Handling Rules (CHR)~\cite{fruehwirth:CHRs:jlp} formalism for the specification
+of type class and type improvement relations. CHR is a committed-choice
+language consisting of constraint rewrite rules. 
+Via CHR rewrite rules we can model open type functions.
+The CHR type inference strategies~\cite{theory-of-overloading-journal} 
+is different from the type function setting in that it mixes completion and solving.
+We keep both steps separate mainly because evidence generation is then fairly
+straightforward. The issue of evidence generation has not been
+fully addressed for CHR yet. 
+
+%%\tom{The verb ``hope'' seems more appropriate for Future Work than Related Work.}
+\ignore{
+%%MS: omit
+ The hard part so far has been modelling the
+treatment of evidence in CHR, which is reasonably straightforward in our
+current TRS formalism.
+}
+
+
+
+\paragraph{Functional dependencies.}
+
+Functional dependencies~\cite{jones:fundeps} provide the programmer
+with a relational notation for specifying type-level computations.
+Functional dependencies and type functions have similar expressive power,
+and it is mainly a matter of taste whether to write type-level programs
+in functional or relational style.
+For example, Neubauer et al. \citet{neubauer} and Diatchki \citet{iavor} propose a functional
+notation for type classes with a functional dependencies which
+is essentially syntactical sugar for the conventional relational
+notation of type classes.  
+
+This correspondence enables a fruitful
+and mutually beneficial transfer of results.
+For example, the Strong Termination Condition (Definition \ref{def:wcc}) is inspired
+by the Terminating Weak Coverage Condition for functional dependencies \cite{sulzmann-etal:FDs-CHRs}.
+In the other direction, our work naturally integrates type functions and GADTs, and the
+generation of evidence is reasonably straightforward. Neither of these
+issues has been studied for functional dependencies,
+but our results provide some strong clues how to achieve
+similar results for functional dependencies.
+Similarly, the relaxed conditions in Section~\ref{sec:prop:relaxed} 
+improves on existing type checking results for functional
+dependencies, but again might be transferable to that setting.
+We refer to \cite{ifl2007,restore-fd-confluence} for more details
+on the  connection and the translation schemes between
+functional dependencies and type functions.
+
+
+\paragraph{Completion and congruence closure.}
+
+For entailment checking we critically rely on completion.
+There are close connections between completion and building the congruence closure.
+Indeed, our Skolem rule can be found in similar form in \cite{kapur} and
+our rule application strategies are close to the ones proposed in~\cite{DBLP:conf/cade/BachmairT00}.
+However, we are much more parsimonious than Kapur in our use of skolemisation,
+aiming to use it only where it is truly necessary.
+
+Solving is considered in \cite{DBLP:conf/cade/TiwariBR00} but the assumptions differ from ours.
+We only allow the unification of variables in wanted equations whereas 
+the approach in \cite{DBLP:conf/cade/TiwariBR00} also unifies variables in local equations.
+None of the above works consider the treatment of (universally quantified) top-level equations.
+This topic is studied in \cite{beckert:cade94}.
+Again, we consider a more specialised setting where we only complete local equations
+and leave top-level equations unchanged.
+We also need to construct evidence to justify wanted equations.
+The closest work we are aware of \cite{DBLP:conf/rta/NieuwenhuisO05} employs
+a different notion of proof (evidence).
+%%\ms{todo: discuss \cite{DBLP:conf/cade/BachmairT00,DBLP:conf/cade/TiwariBR00,DBLP:conf/rta/NieuwenhuisO05,kapur}}
+
+%===============================================================================
+\section{Conclusion \& Future Work}
+
+We presented a type checking algorithm for open type functions and equational
+constraints. 
+Our implementation is available in the GHC HEAD branch,
+and is documented at
+\url{http://haskell.org/haskellwiki/GHC/Type_families}.
+It provides opportunities for many extensions that we plan to study,
+such as overlapping top-level equations,
+closed functions, and a unified type checking algorithm for equational and
+class constraints, to name just three.
+
+%===============================================================================
+
+\bibliography{main}
+
+%===============================================================================
+
+\end{document}

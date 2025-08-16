@@ -1,0 +1,413 @@
+We now return to the issue of completeness and we introduce yet another problem inherent in 
+most constraint-based type systems, that of {\em ambiguity}. In the type-system community it is traditional to supply 
+\begin{itemize}
+\item A (relatively simple) \emph{declarative specification} of the type system that nails down exactly
+which programs are well-typed and which are not.
+\item A (more complicated) \emph{type inference algorithm} that decides whether
+a given program is well-typed or not.
+\item A proof that the algorithm is \emph{sound} (if it succeeds, then the program is well-typed
+according to the specification) and \emph{complete} (if a program is well-typed according to the
+specification then the inference algorithm succeeds).
+\end{itemize}
+
+The soundness and principality conditions that we have presented so far do not guarantee 
+completeness. Some of the problems have to do with the algorithm accepting {\em too few 
+programs}, and some with the type system accepting {\em too many} programs. 
+In this section we explain how the problems with completeness arise, 
+why we do not believe that the traditional approach can succeed,
+and our approach to resolving the difficulty.
+
+\subsection{Incompleteness due to ambiguity}\label{s:incomp-amb}
+
+%% \subsubsection{Completeness and principal types}\label{s:constraints:completeness}
+
+%% \simon{The first part of this seems to concern ambiguity; whereas the second concerns algorithmic vs type-system 
+%% constraints.  We should clarify this.}
+%% %% \simon{This section has the right flavour, but I'd like to discuss some details with you.}
+%% What about completeness? When is every program typeable in the specification accepted by the algorithm? 
+%% It turns out that in many cases this need not (or even cannot) be the case! By observing rules \rulename{ABind} of 
+%% Figure~\ref{fig:vanilla-hmx-top} and Figure~\ref{fig:alg-toplevel} we see that in the case of type signatures, for completeness, 
+%% the algorithm has to {\em fully discharge} the wanted constraint returning an empty $Q_{residual}$. For example 
+%% consider the following code that uses type classes: 
+%% \begin{code} 
+%%   foo :: forall a. Eq a => [a] -> Bool
+%%   f :: forall a. Eq a => a -> Bool 
+%%   f x = foo [] 
+%% \end{code}
+%% The wanted constraint arising from the body of @f@ is $@Eq@\;\alpha$ for some unification variable $\alpha$ from the 
+%% instantiation of @foo@. Neverheless a search-free algorithm cannot discharge the constraint by deducing that $\alpha \mapsto a$, even though we 
+%% are given a constraint $@Eq@\;a$ from the type signature. After all, it could have equally well guessed that $\alpha \mapsto @Int@$ or $\alpha \mapsto @Bool@$ 
+%% by searching in the top-level axioms as well for an instance of @Eq Int@ or @Eq Bool@. 
+%% %% guesses 
+%% %% As we shall see in Section~\ref{s:completeness}, requiring the simplifier to make such guesses is 
+%% %% too strong a requirement: to be complete the simplifier would necessarily have to implement some 
+%% %% expensive search procedure; futhermore, 
+%% %% As we will see
+%% %% in Section~\ref{s:completeness} this is too strong a requirement for a search-free algorithm and
+%% %% and we do not axiomatize any solver requirements for completeness in this paper. 
+
+%% What about principal types? In our setting, the principal types property would mean that whenever we 
+%% can assign types $\sigma_1$ and $\sigma_2$ to an unannotated top-level binding, there always exists a $\sigma$, which we can 
+%% also assign to the binding and moreover $\QQ \vdash \sigma \preceq \sigma_1$ and $\QQ \vdash \sigma \preceq \sigma_2$. In our case, since the 
+%% algorithmic constraint is the most general possible, and can be quantified over in its entirety,
+%% one can probably prove that the type system presented {\em does enjoy} the principal types property 
+%% for unannotated bindings. Again, however, we do not emphasize on this property either, as it will easily 
+%% be lost as soon as GADTs and local assumptions enter the picture. 
+
+
+
+The simplifier soundness and principality conditions are unfortunately not sufficient to guarantee 
+completeness for {\em annotated} top-level bindings (even in the absence of local constraints), as 
+the type class example below demonstrates.
+\begin{example}[Type class incompleteness, due to ambiguity]\label{ex:class-amb} \ \\ 
+\begin{code}
+  show :: forall a. Show a => a -> String 
+  read :: forall a. Show a => String -> a 
+
+  flop :: String -> String
+  flop s = show (read s)
+\end{code}
+\end{example} 
+When type checking the top-level binding @flop@, the constraint solver would be left with a type class 
+constraint $@Show@\;\alpha$ that it cannot discharge, where $\alpha$ is otherwise unconstrained. However @flop@ is typeable in 
+the specification, which simply guesses $\alpha$ to be @Int@ or @Bool@ -- either will do if there exist instance declarations 
+@Show Int@ and @Show Bool@. Example~\ref{ex:class-amb} demonstrates incompleteness associated with the celebrated 
+{\em ambiguity} problem~\cite{jones:thesis}. 
+
+%% We have already observed in Section~\ref{s:properties-principality} the lack of completeness
+%% due to the problem of ambiguity, typically illustrated with the @read@/@show@ 
+%% Example~\ref{ex:class-amb}. 
+%% %% \begin{code}
+%% %%   show :: forall a. Show a => a -> String 
+%% %%   read :: forall a. Show a => String -> a 
+
+%% %%   flop :: String -> String
+%% %%   flop s = show (read s)
+%% %% \end{code}
+
+Such programs must be rejected, because ambiguity possibly implies that the meaning of a program may 
+be affected by the arbitrary choices the type checker makes, and indeed every type
+inference algorithm for Haskell does reject such programs.
+However, the program is accepted by the ``natural'' type system of Section~\ref{s:constraints}.
+This is a bug in the type system, but it is not an easy one to fix:
+we know of no elegant type system that excludes such typings
+(but see Section~\ref{s:ambiguity-discuss}). 
+
+Furthermore, even if we were to allow 
+ambiguity, a complete algorithm would have to {\em search} in the top-level axiom scheme environment 
+for @instance@ declarations matching unsolved constraints. 
+Search is undesirable as it may be (i)~prohibitively expensive (there may
+be many interacting choices to be made, so backtracking seems unavoidable), 
+%  (ii)~fragile in the order of instance declarations, 
+and (ii)~contradictory to Haskell's {\em open world} assumption where the set of declared 
+instances is considered open to extension (from different modules, introduced at link time). 
+
+%% \dv{Point (ii) is a bit awkward.} 
+%% \ms{searching meas we unify (like Prolog) instead of just matching (like type classes and CHR), so it's possible
+%% better to refer to Haskell's open world solving assumption (as opposed to closed-world solving in Prolog.}
+%% \end{itemize}
+
+It is worth noting that ambiguity-like problems also arise with equalities involving type families. 
+Suppose there is a wanted constraint $F\;\beta \sim @Int@$ with the top-level 
+axioms $F\;@Int@ \sim @Int@$ and $F\;@Bool@ \sim @Int@$; then the constraint could be
+solved with $[\beta \mapsto @Int@]$ or $[\beta \mapsto @Bool@]$, but doing so involves a search.
+Even if there is only one declared axiom for $F$, for
+example $F\;@Int@ \sim @Int@$, we should not expect the algorithm to deduce that $[\beta\mapsto @Int@]$. 
+Under an open world assumption new axioms could later (at link time) be introduced that no longer 
+justify our choice to make $\beta$ equal to @Int@. Even more worryingly for completeness, such ambiguous 
+constraints may additionally appear nested inside implication constraints, for example $\exists\beta @.@ (Q \supset \ldots \land F\;\beta \sim @Int@ \land \ldots)$. 
+
+
+
+\subsection{Incompleteness due to inconsistency}\label{s:inconsistent}
+
+Consider the following GADT example.
+\begin{code} 
+data R a where 
+ R1 :: (a ~ Int) => a -> R a 
+ R2 :: (a ~ Bool) => a -> R a 
+
+foo :: R Int -> Int  
+foo x = case x of 
+          R1 y -> y 
+          R2 y -> False
+\end{code} 
+Notice that local assumption introduced in the second branch, matching constructor @R2@ amounts to 
+the equality $@Int@ \sim @Bool@$, which is inconsistent. However, nothing prevents the typing rules of 
+Figure~\ref{fig:natural} to accept this program, if the entailment relation is allowed to use 
+inconsistent assumptions. Inconsistent assumptions like this, operationally, imply that the branch @R2@ is 
+unreachable, since it will be impossible to construct evidence of the equality $@Int@ \sim @Bool@$. 
+Hence, the right-hand side of the @R2@ branch is dead code. It is therefore type-safe to accept the 
+program, even without requiring that the right-hand side of the @R2@ branch is well-typed. 
+
+From a software engineering point of view, however, rejecting the program is more desirable than accepting 
+it, for early detection of dead code, and hence an algorithm that exhibits this behavior would necessarily be
+incomplete. 
+
+We could attempt to remedy this situation by requiring in the specification 
+that {\em every} local assumption introduced is consistent when combined with 
+the top-level axiom schemes. To express this, we extend our definition of top-level 
+consistency from Section~\ref{s:type-soundness} to deal with local assumptions. 
+
+\begin{definition}[Consistency with local assumptions]\label{def:local-consistent}
+A constraint $Q$ is consistent with respect to $\QQ$ iff there exists a ground substitution $\theta$ 
+for all the free variables of $Q$ such that whenever $\QQ \land \theta Q \Vdash @T@_1\;\taus_1 \sim @T@_2\;\taus_2$ it is $@T@_1 = @T@_2$ and 
+$\QQ \land \theta Q \Vdash \taus_1 \sim \taus_2$. 
+\end{definition}
+
+However, in the presence of type family axioms, a simplifier would generally have to perform
+theorem proving to detect inconsistencies. Consider a function 
+@foo@ with signature @Add a (S Z) ~ a => a -> a@, where @Add@ is a type family encoding addition. It 
+is clear that the local assumption $@Add a (S Z)@ \sim @a@$ is inconsistent (for example consider the
+ground substitution $[@a@ \mapsto @Z@]$), but an algorithm 
+can only detect this by employing theorem proving techniques. %% such as {\em narrowing}~\cite{narrowing-omega}. 
+%% \tom{Actually, for open type families like @Add@ there is usually (always?) a consistent extension of the world
+%%     to satisfy the constraint. Narrowing would only be valid for closes families.}
+%% \dv{Hmm I am not sure that adding any axiom here could make it consistent.} 
+What this means is that, were we to require that the local assumptions be consistent in our
+specification, the algorithm, unable to always detect inconsistency, would be {\em unsound} with 
+respect to the specification (i.e. it would accept programs which the specification would reject, 
+such as the definition of @foo@) typing rules.
+ 
+Our conclusion is this: the specification remain as it stands, accepting some programs with
+unreachable branches, because we'd rather have an algorithm that is incomplete, rather 
+than an algorithm that is neither complete nor sound with respect to the specification.
+
+\subsection{Incompleteness of the \OutsideIn{X} strategy}\label{s:classification}
+\begin{figure}
+\includegraphics{classification.pdf}
+\caption{The space of programs}\label{f:classification}
+\end{figure}
+%% \dv{Can soneone change the figure please?: All expressions $\to$ All programs. 
+%% Well-typed in Figure~\ref{fig:natural}. Having principal types in Figure~\ref{fig:natural}. 
+%% Well-typed in \OutsideIn{X}.} \tom{Updated.}
+Even if we disregard the incompleteness due to ambiguity and inconsistency, there is {\em still}
+a completeness gap between the \OutsideIn{X} algorithm and the specification of Figure~\ref{fig:natural}.
+Although the \OutsideIn{X} algorithm accepts only programs with principal types in the 
+specification of Figure~\ref{fig:natural} (Theorem~\ref{thm:principal-outsidein}), it does not 
+accept {\em all} of them:
+
+\begin{example}[\OutsideIn{X} incompleteness]\label{ex:incompleteness} 
+Consider the following GADT program: 
+\begin{code}
+  data R a where 
+    RBool :: (a ~ Bool) => R a 
+
+  foo rx = case rx of 
+             RBool -> 42
+\end{code}
+\end{example} 
+The return type of @foo@ can only be @Int@ and the program has a principal type, 
+nevertheless the \OutsideIn{X} strategy will reject it, because the 
+return type of the branch is not fixed from outside (although it can only be @Int@). 
+In terms of constraints, the constraint arising from the definitionf of @foo@ is precisely the 
+one described in Example~\ref{ex:conservativity}, so one might argue that, despite the 
+incompleteness, rejecting the program is more robust in an open world than accepting it. 
+
+Overall, the space of typeable programs looks like Figure~\ref{f:classification},
+with a big completeness gap between the programs typed by the algorithm and those
+accepted by the specification (which accepts {\em too many} programs). 
+
+
+\subsection{Guess-free completeness}\label{s:guess-free}
+
+Finally, there is yet another potential threat to completeness: perhaps the constraint
+simplifier does not try hard enough. In particular, the no-op simplifier, 
+which merely returns $Q_{residual} = Q_{wanted}$ and $\theta = \epsilon$, satisfies the conditions 
+of Figure~\ref{fig:simp-conditions-outsidein}. Instantiating our algorithm with the 
+no-op simplifier would be terrible: almost every top-level annotated binding would 
+be rejected! For example: 
+\begin{code}
+  f :: Eq a => a -> Bool 
+  f x = (x == x)
+\end{code} 
+We get a $Q_{wanted} = Eq\;a$ and our given constraint is $Q_{given} = Eq\;a$, but 
+the no-op simplifier does not discharge $Q_{wanted}$! 
+
+Happily, in this case we can express an intuitive completeness property:
+given a consistent set of assumptions, if a constraint can be solved without 
+guessing then the algorithm should solve it.
+It is easy to formalise what we mean by ``guessing'':
+
+\begin{definition}[Guess-free completeness requirement]\label{def:guess-free-completeness} 
+A simplifier is guess-free complete iff the following holds for any $Q_{wanted}$, $Q_{given}$ and $\QQ$: 
+If $(\epsilon,\theta)$ is a guess-free solution of $Q_{wanted}$ under $Q_{given}$, $Q_{given}$ is consistent with respect to 
+$\QQ$, and $\QQ$ and $dom(\theta) \subseteq \alphas_{tch}$, then the simplifier will return a guess-free solution of the 
+form $(\epsilon,\phi)$, where $dom(\phi) \subseteq \alphas_{tch}$. 
+\end{definition}
+To see what restrictions this condition imposes on the simplifier, consider first
+the wanted constraint $@Eq@\;\alpha$. This constraint does not imply that $[\alpha \mapsto @Int@]$, 
+and hence a guess-free complete solver is allowed to fail on it (in fact, it {\em must} fail on it, 
+to satisfy the simplifier principality condition). On the other hand, the constraint $@Eq@\;\alpha \land [\alpha] \sim [@Int@]$ 
+is solvable by $[\alpha \mapsto @Int@]$ and a guess-free complete simplifier {\em must} be able to solve it. The consistency assumption 
+in Definition~\ref{def:guess-free-completeness} is only making our requirements more realistic, 
+since inconsistent assumptions often can lead solvers to non-termination 
+(we will see how this may happen in Section~\ref{s:termination}), and are extremely difficult or
+impossible to detect without arbitrarily complex theorem proving (we have seen this already 
+with the @Add@ example in Section~\ref{s:inconsistent}).
+
+Unfortunately, Definition~\ref{def:guess-free-completeness} characterizes algorithms, not 
+type systems. But at the very least, a guess-free complete algorithm clearly rejects all ambiguous programs. 
+Moreover, guess-free completeness can, under some circumstances, give us some completeness guarantees with
+respect to the natural type system of Figure~\ref{fig:natural}. Assume that a program $prog$ is well typed 
+in the type system of Figure~\ref{fig:natural}, and we had a way to add enough annotations on the program 
+that fix all unification variables (for instance, we would need ways to bind the existential variables of 
+constructors, and open type annotations). Let us call the annotated program $prog'$. Moreover, assume that 
+in the typing derivation of $prog'$, all the constraints appearing in the left of $\vdash$ are 
+consistent with respect to $\QQ$. If all these conditions are met, and the algorithm satisfies the guess-free 
+completeness requirement then it follows that the annotated program $prog'$ will be accepted by the algorithm.
+
+
+%% The ambiguity problem reveals a mis-match between the requirements from the simplifier specification (which does the Right Thing) 
+%% and the type system specification (which wrongly admits some ambiguous programs). This problem is quite orthogonal
+%% to the contributions of this paper: every type system for Haskell shares the same difficulty. 
+
+%% certainly we have not seen one.  \dv{Must state this carefully because of Stuckey and Sulzmann's work, which 
+%% requires every subexpression to have a principal unambiguous type (I think!)}
+%% \ms{correct}
+
+%% Deriving ``more complete'' algorithms is desirable as soon as their specification satisfy our 
+%% simple requirements. 
+
+
+%%  this can be proved by first showing that the implementation is complete. 
+%% Hence for every typeable program, the implementation will infer a type, which by our previous 
+%% result will be more general than the type that the specification used. 
+
+%% However, as soon one considers top-level type signatures and equational top-level axioms, 
+%% such as those arising from type families, completeness is lost (Section~\ref{s:completeness}). 
+%% Therefore we refrain from giving a characterization on the solver that will achieve completeness,
+%% since our final algorithm is not going to be complete anyway. 
+
+%% Now, assume that $\QQ;\Gamma \gen e : \forall bs @.@ Q_1 \Rightarrow \tau_1$, which means
+%% \begin{eqnarray} 
+%%   Q_2;\Gamma \vdash e : \tau_1     \label{gta4} \\ 
+%%   \QQ\land Q_1 \Vdash Q_2  \label{gta5} \\ 
+%%   \bs = ftv(Q_1,\tau_1)  \label{gta6} 
+%% \end{eqnarray} 
+%% We need to find a substitution $\phi = [\ol{a \mapsto \upsilon}]$ such that: 
+%% \begin{eqnarray} 
+%%   \QQ\land Q_1 \Vdash \phi[\ol{\alpha \mapsto a}]Q  \\ 
+%%   \QQ\land Q_1 \Vdash (\phi[\ol{\alpha \mapsto a}]\theta\tau) \sim \tau_1
+%% \end{eqnarray}
+%% From (\ref{gta1}) and (\ref{gta2}) we know that there exists a $\phi$ such that 
+%%   $Q_2 \Vdash \phi C$ and $Q_2 \Vdash \phi\tau \sim \tau_1$ 
+%% hence
+%%   $Q_2 \land E_\phi \Vdash C$ and $Q_2 \land E_\phi \Vdash \tau \sim \tau_1$. 
+%% From (\ref{gta5}) we get: 
+%%   $\QQ\land Q_1\land E_\phi \Vdash C$ and $\QQ\land Q_1\land E_\phi \Vdash \tau \sim \tau_1$
+%% Now, $\QQ\land C \Vdash Q \land E_\theta$, hence: 
+%% Hence, 
+%%   $\QQ\land Q_1\land E_\phi \Vdash Q \land E_\theta$ and $\QQ\land Q_1\land E_\phi \Vdash \tau \sim \tau_1$
+
+%% hence: 
+
+
+%% \end{proof} 
+
+
+%% Assume now that $\QQ;\Gamma \gen e : \sigma$. Then for all $\sigma'$ such that $\QQ;\Gamma \gen e : \sigma'$, 
+%% there exists a $\sigma_0$ such that $\QQ;\Gamma \gen : \sigma_0$ and 
+
+%% Assume that $Q_1;\Gamma \vdash e : \tau$ and $\QQ\land Q \Vdash Q_1$ and $\as = ftv(Q,\tau)$. 
+%% Then there exists a $\forall\bs @.@ Q_0 \Rightarrow \tau_0$ such that 
+%% $\QQ\landyyyy Q_0 \Vdash 
+
+%% \dv{It would be nice to state here some theorems, conditionally on the solver properties \ldots let's return here after most of the 
+%% paper is written.} 
+
+%% \subsection{Expressiveness and completeness}
+
+
+
+
+% One could think that this can be fixed, by explicitly requiring in the typing 
+% rules of Figure~\ref{fig:natural} that every unannotated top-level bindings has a principal type. 
+% Sadly, even such a heavy condition would not work; we do know that the gray space in Figure~\ref{f:classification} 
+% is non-empty\footnote{Even entirely setting aside the issue of ambiguity}; there exist 
+% programs with principal types, which are nevertheless rejected even when the 
+% simplifier satisfies the soundness and principality conditions. 
+
+%% Hence, the \OutsideIn{X} approach is {\em incomplete} with respect to the natural type
+%% system specification. 
+
+%% \subsubsection{Completeness and the original \OutsideIn{X} presentation}\label{s:original}
+%% %% \dv{Added here some stuff about the original spec but I am not sure its the right place.} 
+%% What are possible ways then to restrict Figure~\ref{fig:natural} to reject programs such 
+%% as the one in Example~\ref{ex:incompleteness}? One way to remedy this is to follow the idea of the type system in the original \OutsideIn{X} 
+%% presentation~\cite{schrijvers+:outsidein}. There, in accordance to the \OutsideIn{X} algorithm, 
+%% the main typing judgement included a set of deferred typing problems and 
+%% took the form $Q;\Gamma \vdash e : \tau\;\btr\; <\ol{Q_i;\Gamma_i;e_i;\tau_i}>$. The role of the 
+%% $<\ol{Q_i;\Gamma_i;e_i;\tau_i}>$ component was to record all right-hand sides of GADT pattern match 
+%% branches. In the top-level typing rules, it would be required that, {\em for each}
+%% possible way to type check a program (the ``outside'') while {\em completely ignoring} the 
+%% typing of right-hand sides of GADT branches, those deferred branches would have to be typeable every time. 
+%% Hence, the \OutsideIn{X} algorithmic strategy would be enforced in the typing rules as well. 
+
+%% It turns out that such a specification could be made restrictive enough so that the 
+%% \OutsideIn{X} algorithmic strategy was sound {\em and} complete, just for the case of
+%% GADTs, and Example~\ref{ex:incompleteness} would be rejected by the typing rules as well. 
+%% Furthermore, it turned out that in the case of GADTs {\bf only}, the {\bf NoQual}
+%% approach also worked without losing soundness and completeness of type inference, due to 
+%% the fact that type equalities can always be discharged by substitutions if no type families
+%% or type classes are involved. 
+
+%% However, our ability to easily generalize local @let@ definitions is lost as 
+%% soon as we allow quantification over constraints and local assumptions (Section~\ref{s:lmng}). 
+%% Furtheremore, the problem of ambiguity, already present in type systems without local assumptions (Section~\ref{s:ambiguity}), 
+%% hinders our ability to obtain a complete algorithm (or rather, a restricted enough specification) in the presence
+%% of type classes or type family equalities. Hence, we do not attempt to give in this paper a type system specification
+%% of the Outside-In flavour, since that would be incomplete anyway. 
+
+\subsection{Our position on incompleteness and ambiguity}
+
+To sum up, our specification accepts some ``bad'' programs (ones that
+are ambiguous, or lack a principal type), and the \OutsideIn{X} algorithm 
+rejects some ``good'' ones.
+
+The latter is no great surprise.  For example, the Hindley-Milner algorithm accepts
+only $\lambda$-abstractions whose binder has a monotype.  We accept that a tractable
+algorithm cannot work magic, so instead we tighten the specification so that
+it matches what the algorithm can achieve.
+
+The obvious way to restore completeness is
+is to tighten up the specification, so that
+it rejects both (a) bad programs and (b) programs that the inference algorithm cannot type.
+\emph{The trouble is that the cure is worse than the disease}:
+the specification becomes as complicated and hard to understand as the algorithm.
+For one such attempt the reader is encouraged to read our earlier version of the
+\OutsideIn{X} algorithm, which had a fairly complicated specification, 
+and one that worked only for the special case of GADTs in \cite{schrijvers+:outsidein}, and
+neglected ambiguity entirely.  For the general case of arbitrary constraint domains
+and local constraints, we are not optimistic about this approach.
+
+In this paper we have taken a different tack:
+\begin{itemize}
+\item We give a specification that is simple, general, and comprehensible, but
+which types too many programs (Section~\ref{s:local}).  
+For example, it regards the @read@/@show@ example as
+well typed.
+\item We give an inference algorithm that is sound, but not complete,
+with respect to this specification (Section~\ref{s:outsidein}).  
+That is, if the algorithm accepts the program,
+then the program is indeed well-typed according to the specification, but not vice
+versa. The absence of completeness is by design: for example, we positively
+want to reject the @read@/@show@ example, and the examples 
+from Section~\ref{s:challenge} that lack principal types.
+\item Although the algorithm is incomplete, we 
+can still offer the following guarantee: if the algorithm 
+accepts a definition, then that definition has a principal type, and that
+type is what the algorithm finds (Theorem~\ref{thm:principal-outsidein} 
+in Section~\ref{s:outsidein:expr}).
+\end{itemize}
+
+A consequence is this: the precise details of which programs
+are accepted by the specification but rejected by the algorithm is given only by
+the algorithm itself.  While this is unsatisfying in principle, we are willing
+to live with it for two reasons.  First, we know of no better alternative.
+Second, by explaining that the inference algorithm does not ``guess''
+types, or ``search'' among possible substitutions, we have found that programmers
+can, after some experience, accurately predict what should and should not type-check.
+We offer the whole question as a challenge to others for further work.
+
+%% \clearpage

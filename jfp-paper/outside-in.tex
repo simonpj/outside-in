@@ -1,0 +1,793 @@
+\newcommand{\rwf}{\vdash^{\fiddle{\mathsf{\tiny R}}}}
+
+We seek a tractable and efficient type inference algorithm that 
+accepts only programs with principal types in the natural type system 
+of Figure~\ref{fig:natural}.  We describe such an algorithm in this section. 
+%% although we have to compromise somewhat on completeness, as we discuss in Section~\ref{what?}.
+
+%% In this section we describe the \OutsideIn{X} approach to type inference for 
+%% local assumptions. Type system designers often develop a type inference algorithm
+%% hand-in-hand with the specification of the type system: there is no
+%% point in a specification that we cannot implement, or an
+%% implementation whose specification is incomprehensible. We begin with
+%% the inference algorithm.
+%% %% \subsection{Type inference using constraint solving}
+%% \subsection{GADTs and implication constraints} \label{s:implics}
+
+\subsection{Type inference, informally}
+
+Let us consider what happens in terms of constraint generation and solving when 
+local assumptions from GADTs enter the picture. Here is an example term:
+$$@\x -> case x of { T1 n -> n > 0 }@$$
+recalling the type of @T1@:
+$$@T1@ : \forall a. (\eqtype{@Bool@}{a}) \Rightarrow @Int@ \to @T@\;a$$
+Again we make up fresh unification variables for any unknown types:
+$$\begin{array}{rl}
+\alpha & \mbox{type of the entire body of the function} \\
+\beta_x & \mbox{type of @x@} \\
+\end{array}$$
+Matching $x$ against a constructor from type @T@ imposes the constraint
+$\beta_x \sim @T@\;\gamma$, for some new unification variable $\gamma$.
+From the term @n > 0@ we get the constraint $\eqtype{\alpha}{@Bool@}$,
+but that arises inside the branch of a @case@ that brings into scope the
+constraint $\eqtype{\gamma}{@Bool@}$.  We combine these two into a 
+new sort of constraint, called an 
+\emph{implication constraint}:
+$$
+\eqtype{\gamma}{@Bool@} \supset \eqtype{\alpha}{@Bool@}
+$$
+Now our difficulty becomes clear: there is no most-general unifier for
+implication constraints.  The substitutions
+$$[\alpha \mapsto @Bool@] \quad \mbox{and} \quad [\alpha \mapsto \gamma]$$
+are both solutions, but neither is more general than the other. Each solution
+leads to a distinct incomparable type for the expression. 
+
+On the other hand, sometimes there obviously \emph{is} a unique solution.
+Consider @test2@ from Section~\ref{s:challenge}:
+$$@\x -> case x of { T1 n -> n > 0; T2 -> True }@$$
+From the two alternatives of the @case@ we get two constraints,
+respectively:
+\[\begin{array}{lcl} 
+  (\eqtype{\gamma}{@Bool@} \supset \eqtype{\alpha}{@Bool@}) & \land & (\alpha \sim @Bool@)
+\end{array}\] 
+
+Since the second constraint can be solved only by $[\alpha \mapsto @Bool@]$,
+there is a unique most-general unifier to this system of constraints.
+
+In general, multiple pattern clauses give rise to a conjunction of implication constraints
+and the task of type inference is to find a substitution that solves each of the conjunctions. 
+%% Unfortunately, the problem of simultaneously solving implication constraints is 
+%% undecidable~\cite{DBLP:conf/csl/DegtyarevV95}. However, that does not mean that we cannot
+%% make progress: 
+In the next section we sketch our idea of how to get a decidable algorithm that 
+infers most general solutions (and, ultimately, principal types), by considering 
+a restricted implication solver. 
+
+\subsection{Overview of the \OutsideIn{X} solving algorithm }\label{s:outsidein-overview} 
+
+Our idea is a simple one: \emph{we must refrain from unifying a global unification
+variable under a local equality constraint}.  By ``global'' we mean ``free
+in the type environment\footnote{We must treat the
+result type or the type of the expression we are pattern matching against as part 
+of the type environment.}''. In the example
+$$
+(\eqtype{\gamma}{@Bool@} \supset \eqtype{\alpha}{@Bool@})
+$$
+both $\alpha$ and $\gamma$ are global unification variables and we must refrain from unifying them
+when solving the constraint. Hence, the constraint by itself is insoluble.  It can be 
+solved only if there is some \emph{other} constraint that fixes $\alpha$.
+
+On the other hand, some of the unification variables in an implication may be entirely local
+to this implication. Consider the following variation: 
+$$@\x -> case x of { T3 n -> null n }@$$
+where @T3@ is yet another data constructor of type: 
+$$@T3@ : \forall a. (\eqtype{@Bool@}{a}) \Rightarrow @[Int]@ \to @T@\;a$$
+Via the same reasoning as before we'd get that from the given assumption $\gamma \sim @Bool@$,
+it must follow that $\alpha \sim @Bool@$ where $\alpha$ is the return type of the branch. However 
+from the instantiation of the @null@ function of type $\forall d.[d] \to @Bool@$ with a fresh 
+unification variable $\delta$ and the application @null n@ we get an additional constraint $\delta \sim @Int@$.
+In total, we have\footnote{We will treat $\supset$ as a very low precedence operator, so 
+the parentheses are redundant}: 
+$$
+ \eqtype{\gamma}{@Bool@} \supset (\eqtype{\alpha}{@Bool@} \land \eqtype{\delta}{@Int@})
+$$
+Now $\delta$ is an entirely local variable to this implication constraint, and hence 
+(unlike $\alpha$ and $\gamma$) it does not matter what type we unify it with. 
+We record this information in the syntax of implications, using an existential 
+quantifier that binds these local unification variables:
+$$
+\exists\delta @.@ (\eqtype{\gamma}{@Bool@} \supset \eqtype{\alpha}{@Bool@} \land \eqtype{\delta}{@Int@})
+$$
+When solving this constraint, we are free to unify $[\delta \mapsto @Int@]$ but {\em not} $\alpha$ nor $\gamma$.
+
+\begin{figure}
+\[\begin{array}{llcl} 
+  \text{Unification variables}   & \alpha,\beta,\gamma,\ldots \\ 
+  \text{Unification or skolem variables} & tv & ::= & \alpha \mid a \\ 
+  \text{Algorithm-generated constraints} & C & ::= & Q \mid C_1{\land}C_2 \mid \highlight{\exists\alphas @.@ (Q{\supset}C)} \\ 
+  \text{Free unification variables} & fuv(\cdot) \\ \\ 
+                                 & \simple{Q} & = & Q \\ 
+                                 & \simple{C_1{\land}C_2} & = & \simple{C_1}{\land}\simple{C_2} \\ 
+                                 & \simple{\exists\alphas @.@ (Q{\supset}C)} & = & \epsilon  \\ \\ 
+
+                                 & \proper{Q} & = & \epsilon \\ 
+                                 & \proper{C_1{\land}C_2} & = & \proper{C_1}{\land}\proper{C_2} \\
+                                 & \proper{\exists\alphas @.@ (Q{\supset}C)} & = & \exists\alphas @.@ (Q{\supset}C) 
+\end{array}\] 
+\caption{Syntax extensions for \OutsideIn{X}}\label{fig:syntax-extensions-outsidein}
+\end{figure} 
+
+The formal syntax of the constraints generated by the algorithm, $C$, is now given in Figure~\ref{fig:syntax-extensions-outsidein}, 
+which is identical to Figure~\ref{fig:syntax-extensions}, except for the new highlighted form 
+of {\em implication constraint}. 
+An implication constraint is of the form $\exists\alphas @.@ (Q \supset C)$ where we call
+the $\alphas$ variables the {\em touchables} of the constraint. These are the variables 
+that we are allowed to unify when solving the implication constraint. Notice that the 
+assumption of the implication constraint is always a $Q$ constraint, as an implication
+enters life by a pattern match against a constructor or a type signature -- which both
+introduce $Q$-constraints (not $C$-constraints). As a convenience, we will often omit
+the $\exists\alphas$ part of an implication if it $\alphas$ is empty. The function $\simple{C}$ returns 
+the simple (that is, non-implication) constraints of $C$, whereas $\proper{C}$ returns the 
+implications, so that $C = \simple{C} \land \proper{C}$.
+
+To solve a constraint $C$, we may proceed as follows:
+\begin{enumerate*}
+\item Split $C$ into the implications of $C$, $\proper{C}$, and the rest, $\simple{C}$.
+
+\item We solve the simple constraints by using some solver for X, which takes care of the $Q$ constraints.
+
+\item We use the information generated by solving the simple constraints (such as a substitution for unification variables) 
+      to solve each implication, one at a time, taking care to allow only unification of its touchable variables. 
+\end{enumerate*} 
+
+This algorithm is conservative: there may exist constraints that admit a unique solution, 
+which it may fail to solve.  
+
+\begin{example}[\OutsideIn{X} conservativity]\label{ex:conservativity}
+The algorithm fails to solve the constraint
+%% if it finds a unifier, that solution will be most general, but 
+%% the converse is not true.  \dv{A bit vague at this point.} For example, the algorithm fails to solve the constraint
+$$
+  (\eqtype{\gamma}{@Bool@} \supset \eqtype{\alpha}{@Int@})
+$$
+because $\alpha$ is not a touchable variable, but the constraint actually has a
+unique solution, namely $[\alpha \mapsto @Int@]$. 
+\end{example} 
+However, we argue that failing to solve Example~\ref{ex:conservativity} 
+is really not so bad. For, in the presence of
+a top-level axiom $F\;@Bool@ \sim @Int@$, the constraint would be ambiguous
+after all: there would exist an incomparable solution, $[\alpha \mapsto
+F\;\gamma]$. Hence, our design decision to not unify global variables under a
+local constraint in fact makes the algorithm \textit{robust with respect to an open
+world} where new axioms can be added at any time. Any unique principal solution
+obtained by our algorithm remains a unique principal solution with respect to any 
+consistent extension of the axiom set.
+
+\noindent Does the design decision make sense for a constraint like 
+$$
+  (@Eq@\;\gamma \supset \eqtype{\alpha}{@Int@})
+$$
+where the local constraint is not an equality constraint? Surely $@Eq@\;\gamma$ cannot contribute to
+solving $\eqtype{\alpha}{@Int@}$, and the only sensible solution is $[\alpha \mapsto @Int@]$?
+Indeed, this is the case for all choices of the constraint language X that have been extensively studied
+in the literature. However, $\textsc{OutsideIn}(X)$ is parameteric in the particular choice of X
+and thus prepared for all possible shapes of axioms, even less obvious ones. In the current example, for instance,
+the unusually-shaped axiom $\forall x. @Eq@\;x \Rightarrow \eqtype{F\;x}{@Int@}$ would give rise to an alternate solution
+$[\alpha \mapsto F\;\gamma]$. Besides, Schrijvers et al.~\shortcite{Schrijvers:2009:TIH:1481848.1481855} have
+already shown the merits of this shape of axiom and argued for their adoption. $\textsc{OutsideIn}(X)$ already comes
+perpared for this and other, as of yet unanticipated, extensions of the constraint language.
+
+% \footnote{To be precise, in the presence of a top-level axiom $F\;@Char@ \sim @Int@$ there would exist yet another syntactically 
+% distinct solution, $[\alpha \mapsto @F@\;@Char@]$, but under that axiom both solutions would be equal.} 
+
+%% \ms{For axiom $F~Char = Int$, $[\alpha \mapsto @F~Char@]$, would be another syntactically distinct solution
+%% which is semantically equivalent.}
+
+\subsection{Top-level algorithmic rules} 
+
+\begin{figure}
+\[\begin{array}{c} 
+\ruleform{\QQ;\Gamma \alg prog } \\ \\ 
+\prooftree
+   \begin{array}{c} \\ \ \\ \ 
+   \end{array} 
+  ---------------------------------{empty} 
+   \QQ;\Gamma \alg \epsilon 
+  ~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \tau ~~> C \quad  
+   \highlight{\XSolve{\epsilon;fuv(\tau,C)}{C}{Q}{\theta}} \\
+   \fresh{\as} \quad \alphas = fuv(\theta\tau,Q) \\
+   \QQ;\Gamma,(f{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg prog
+   \end{array} 
+  ---------------------------------{Bind} 
+   \QQ; \Gamma \alg f = e,prog
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \upsilon ~~> C \\ 
+   \highlight{\XSolve{Q;fuv(\upsilon,C)}{C \land \upsilon \sim \tau}{\epsilon}{\theta}} \\ 
+   \QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \alg prog
+   \end{array} 
+   ---------------------------------------------{BindA}
+   \QQ;\Gamma \alg f\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,prog
+\endprooftree \\ \\ 
+   \ruleform{\XSolve{Q_{given};\alphas_{tch}}{C_{wanted}}{Q_{residual}}{\theta}} \\  \\ 
+       \text{(see Figure~\ref{fig:alg-solver-infrastructure})} 
+\end{array}\] 
+\caption{Top-level algorithmic rules}\label{fig:alg-toplevel-outsidein}
+\end{figure}
+
+As in the vanilla language of Section~\ref{s:constraints}, 
+our approach relies on constraint generation and solving, 
+for expressions and top-level bindings, with 
+the judgements 
+\[     \Gamma \alg e : \tau ~~> C  \qquad\qquad \QQ;\Gamma \alg prog \] 
+
+The top-level algorithmic rules are given in Figure~\ref{fig:alg-toplevel-outsidein}. 
+The judgement $\QQ;\Gamma \alg prog$ looks very much like the vanilla judgement in Figure~\ref{fig:alg-toplevel}, 
+but notice the highlighted differences -- since \OutsideIn{X} has to deal with implication
+constraints and untouchable variables, it is natural to rely on a different, more elaborate, 
+solver, which we present in Section~\ref{s:outsidein:solver}.
+
+\subsection{Generating constraints} \label{s:generating}
+
+
+\begin{figure*}
+\[\begin{array}{c}
+%   \begin{array}{llrl} 
+%   \text{Unification variables} & \alpha,\beta & \\ 
+%   \text{Monotypes}
+%                      & \tau,\upsilon & ::= & \ldots \mid \alpha  \\ 
+%   \text{Free unification variables}  & fuv(\cdot) \\
+%   \text{Algorithm constraints} & C   & ::= & Q \mid [\alphas](Q \supset C) \mid C_1,C_2 
+% \end{array} \\ \\ 
+\ruleform{\Gamma \alg e : \tau ~~> C} \\ \\ 
+  \ldots \\ \\ 
+\prooftree
+  \begin{array}{c} \
+  \Gamma \alg e_1 : \tau_1 ~~> C_1 \quad 
+  \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{Let} 
+  \Gamma \alg @let@\;x = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 \land C_2
+  ~~~~~
+  \begin{array}{c} 
+   \Gamma \alg e_1 : \tau ~~> C_1 \quad
+   \Gamma,(x{:} \tau_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{LetA} 
+  \Gamma \alg @let@\;x\;@::@\; \tau_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 \land C_2 \land \tau \sim \tau_1
+  ~~~~~
+  \begin{array}{c} 
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \quad Q_1 \neq \epsilon \text{ or } \as \neq \epsilon \quad 
+    \Gamma \alg e_1 : \tau ~~> C  \quad \betas = fuv(\tau,C){-}fuv(\Gamma) \\
+    C_1 = \exists\betas @.@ (Q_1 \supset C \land \tau \sim \tau_1) \quad
+    \Gamma,(x{:}\sigma_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{GLetA} 
+    \Gamma \alg @let@\;x\;@::@ \sigma_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1\land C_2
+  ~~~~~
+  \begin{array}{c} 
+    \Gamma \alg e : \tau ~~> C \quad \fresh{\beta,\gammas}   \\ 
+    \begin{array}{l} 
+      K_i{:}\forall\as\bs_i @.@ Q_i \Rightarrow \upss_i \to @T@\;\as    \quad  \fresh{\bs_i} \\
+      \Gamma,(\ol{x_i{:}[\ol{a \mapsto \gamma}]\upsilon_i}) \alg e_i : \tau_i ~~> C_i 
+ \quad \deltas_i = fuv(\tau_i,C_i){-}fuv(\Gamma, \gammas) \\
+      C_i' = \left\{ \begin{array}{ll}
+              C_i\land\tau_i \sim \beta & \text{if}\; \bs_i = \epsilon \; \text{and}\;  Q_i = \epsilon \\
+              \exists\deltas_i @.@ ([\ol{a \mapsto \gamma}]Q_i \supset C_i\land \tau_i \sim \beta) & \text{otherwise} \\ 
+             \end{array} \right.
+    \end{array}
+  \end{array} 
+  --------------------------------------------------------------------------{Case} 
+  \begin{array}{l} 
+    \Gamma \alg @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \beta ~~> 
+         C \land (@T@\;\gammas \sim \tau) \land (\bigwedge{C_i'})
+  \end{array} 
+\endprooftree\end{array}\] 
+\caption{Constraint generation}\label{fig:constraint-generation-outsidein} 
+\end{figure*} 
+
+Constraint generation is the same as Figure~\ref{fig:constraint-generation}, with extensions
+for the new syntax forms and modifications shown in Figure~\ref{fig:constraint-generation-outsidein}. 
+
+Note that \rulename{Let} does not generalize the binding, according to the discussion 
+in Section~\ref{s:lmng}. For annotated @let@-bound definitions we consider two cases:
+\begin{itemize} 
+   \item  The first case (rule \rulename{LetA}) triggers when the annotation is monomorphic. 
+          In that case we have to gather the constraints but also record the fact that 
+          the inferred type for the @let@-bound definition, $\tau$, is equal to the required type $\tau_1$, 
+          with the constraint $\tau \sim \tau_1$. 
+  \item In the case where the annotation is polymorphic (rule \rulename{GLetA}) and hence introduces 
+        some quantified variables $\as$ and potentially some constraint $Q_1$ we 
+        must first infer a type $\tau$ and constraint $C$ for $e_1$. At this point the constraint $C$ must
+        be provable by the local assumption $Q_1$ introduced by the type annotation and hence we 
+        emit an implication constraint $\exists\betas @.@ (Q_1 \supset C \land \tau \sim \tau_1)$, where $\betas$ are the variables 
+        that we are allowed to unify. We then proceed to check $e_2$ 
+        using the annotation signature for the @let@-bound definition. 
+\end{itemize} 
+The reader may be surprised to see that the quantified variables $\as$ do not explicitly appear in the emitted constraints 
+in rule \rulename{GLetA}. After all, for type safety we should be preventing any variable from the environment to 
+be unified with those quantified variables. But note that we are {\em only} allowed to unify the local variables 
+of the implication, $\betas$. Hence hence it is plainly impossible to unify some variable from the environment 
+to {\em any type} at all, including $\as$! This behavior is more strict than the current Haskell implementations of 
+polymorphic signatures, an issue that we return to in Section~\ref{s:skolems}. 
+
+Rule \rulename{Case} deals with pattern matching. First, we generate a type $\tau$ 
+and constraint $C$ for the scrutinee of the case expression $e$.
+Now we generate a constraint $(@T@\;\gammas \sim \tau)$, for fresh unification variables $\gammas$,
+to reflect the fact that the scrutinee's must match the return type constructor $T$ of
+the patterns.
+Now, contrary to the 
+vanilla rule of Figure~\ref{fig:constraint-generation}, the modified rule considers two cases:
+\begin{itemize*} 
+  \item If constructor $K_i$ brings no existential variables or constraints into scope ($\bs = \epsilon$ and $Q_i = \epsilon$) then 
+        all is straightforward, as in rule \rulename{Case} of Figure~\ref{fig:constraint-generation}. 
+  \item However, if the data constructor $K$ does bring some constraints or existential variables in scope ($Q_i \neq \epsilon$  or $\bs \neq \epsilon$) 
+        then we may treat this branch as a GADT branch, by introducing an implication constraint that
+        records the touchable variables of the branch, $\deltas_i$, and the local assumptions
+        $[\ol{a \mapsto \gamma}]Q_i$.
+\end{itemize*} 
+Once again, the careful reader may be surprised to see that the existential variables $\bs$ are not mentioned explicitly
+somewhere in the resulting constraint. For type safety we must make sure that they do not escape in the return type of 
+the branch or the environment. But, as in the case of rule \rulename{GLetA}, any environment variable is entirely untouchable, 
+which prevents their unification from inside the implication constraint with any type at all, including $\bs$. 
+Once again, this behavior is more strict than the current Haskell implementations of 
+pattern matching against constructors with existential variables, an issue that we return to in Section~\ref{s:skolems}.
+
+
+\subsection{Solving constraints} \label{s:outsidein:solver}
+
+\begin{figure}
+\[\begin{array}{c} 
+   \ruleform{\XSolve{Q_{given};\alphas_{tch}}{C_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+   \prooftree
+        \begin{array}{l} 
+            \XSimpl{Q_g;\alphas}{\simple{C}}{Q_r}{\theta} \\ 
+            \forall (\exists\alphas_i @.@ (Q_i \supset C_i) \in \proper{\theta C}), \\ 
+            \quad \XSolve{Q_g\land Q_r\land Q_i;\alphas_i}{C_i}{\epsilon}{\theta_i}
+        \end{array} 
+        ----------------------------------------------------{solve} 
+            \XSolve{Q_g;\alphas}{C}{Q_r}{\theta}
+   \endprooftree  \\ \\ 
+   \ruleform{\XSimpl{Q_{given};\alphas_{tch}}{Q_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+         \text{(solver for $\Vdash$) } 
+\end{array}\] 
+\caption{Solver infrastructure}\label{fig:alg-solver-infrastructure}
+\end{figure}
+
+We now turn to the internals of the main solver judgement, which has signature
+\[  \XSolve{Q_{given};\alphas_{tch}}{C_{wanted}}{Q_{residual}}{\theta} \] 
+In this signature, the {\em inputs} are: 
+\begin{itemize*} 
+  \item The top-level axiom set $\QQ$, 
+  \item the given (simple) constraints $Q_{given}$ that arise from type annotations (or pattern matching), 
+  \item the {\em touchable} unification variables $\alphas_{tch}$ that the solver is allowed to unify, and
+  \item the constraint $C_{wanted}$ that the solver is requested to solve.
+\end{itemize*} 
+The {\em outputs} are: 
+\begin{itemize*} 
+  \item A set of (simple) constraints $Q_{residual}$ that the solver did not solve, and 
+  \item a substitution $\theta$, with $dom(\theta) \subseteq \alphas_{tch}$.
+\end{itemize*}
+
+As before, notice that the solver is not required to always fully discharge $C_{wanted}$ via a 
+substitution for the touchable unification variables; but it may instead return a residual $Q_{residual}$. 
+Notice though that $Q_{residual}$ is a $Q$-constraint, which means that, at the very least we 
+must have discharged all the implication constraints in $C_{wanted}$. 
+On the other hand, in the case of annotated bindings (rule \rulename{BindA}) we have to 
+fully solve the wanted constraint, producing no residual constraints whatsoever. 
+
+As before, we assume a constraint simplifier for the underlying constraint domain $X$.
+However our constraints $C$ are richer than $X$: they include implications.  Our algorithm
+provides a single simplifier for $C$-constraints; this simplifier deals with the implications,
+and in turn relies on a provided solver for flat $X$-constraints.
+This algorithm is given by rule \rulename{solve} in Figure~\ref{fig:alg-solver-infrastructure}. 
+The judgement first appeals to the domain-specific simplifier for the simple part of the constraint 
+$\simple{C}$, producing a residual constraint $Q_r$ and a substitution $\theta$. Subsequently, it applies $\theta$ to each 
+of the implication constraints in $C$. This operation may be simply defined as:
+\[  \theta(\exists\alphas @.@ (Q \supset C) \equiv \exists\alphas @.@ (\theta Q \supset \theta C) \quad\quad \text{ where } \alphas \# fuv(\theta) \]
+The side-condition is not significant algorithmically. The reason is that algorithmically, there is no need for 
+renaming of $\alphas$, since $\alphas$ cannot possibly appear inside $\theta$ (they were generated after all the 
+variables of $\theta$ have been generated). Finally we may recursively solve each of the implications having 
+updated the given constraints. 
+
+Each constraint $C_i$ in a recursive call to $solve$ must be completely solved (which is 
+ensured with the condition $\XSolve{Q_g\land Q_r\land Q_i;\alphas_i}{C_i}{\highlight{\epsilon}}{\theta_i}$ in rule \rulename{solve}).
+The reason is that the residual constraint returned from $solve$ may only be a simple (non-implication) 
+constraint since we are not allowed to quantify over implication constraints. Moreover, the domain of each $\theta_i$ 
+only involves internal touchable variables of the implication constraint we are solving, and hence there is no 
+point in returning those $\theta_i$ substitutions along with $\theta$ in the conclusion of rule \rulename{solve}.
+Finally, notice the invariant that in all the calls to the solver it is  $\alphas_{tch} \# fuv(Q_{given})$. 
+
+The main solver appeals to a domain-specific simplifier for the X theory, with the following signature:
+\[ \XSimpl{Q_{given};\alphas_{tch}}{Q_{wanted}}{Q_{residual}}{\theta} \] 
+Its signature is the same as the signature of the simplifier from Figure~\ref{fig:alg-toplevel},
+except for the extra input $\alphas_{tch}$ which records the touchable variables -- those 
+that may appear in the domain of $\theta$.
+
+To describe the desired interface, we may extend the conditions of 
+Figure~\ref{fig:simp-conditions}, to the touchable-aware simplifier,
+highlighting the differences in Figure~\ref{fig:simp-conditions-outsidein}. The 
+conditions are almost unchanged, except for a new highlighted soundness condition
+which only allows touchables $\alphas_{tch}$ in the domain of $\theta$. 
+\begin{figure}
+\[\begin{array}{c} 
+    \ruleform{\XSimpl{Q_{given};\highlight{\alphas_{tch}}}{Q_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+    \begin{array}{lll} 
+    \text{Simplifier soundness} \\
+         \quad (Q_{residual},\theta) \text{ is a sound solution for } Q_{wanted} \text{ under } Q_{given}\text{ and } \QQ, \\ 
+         \quad \text{and } \highlight{ dom(\theta) \subseteq \alphas_{tch}}                         \\ \\ 
+    \text{Simplifier principality} \\
+         \quad (Q_{residual},\theta) \text{ is a guess-free solution for } Q_{wanted} \text{ under } Q_{given} \text{ and } \QQ
+    \end{array} 
+\end{array}\] 
+\caption{Touchable-aware simplifier conditions}\label{fig:simp-conditions-outsidein}
+\end{figure} 
+
+
+%% The only extra bit of Definition~\ref{def:main-simplifier-conditions-outsidein} compared to 
+%% Defintion~\ref{def:main-simplifier-conditions} is the condition that requires that $\alphas_{untch}$ 
+%% are not affected by $\theta$. This ensures that we have not accidentally unified any of the untouchable variables. 
+%% The first condition ensures that the substitution is already applied to the residual constraint returned 
+%% and respects the untouchable variables. The second condition ensures that the returned substitution does
+%% not invalidate the skolem escape checks in $C_{wanted}$. The third condition states that indeed
+%% all the X theory constraints can be solved from the givens and the residual constraints. 
+%% the $Q_{wanted}$ is {\em equivalent} 
+%% to $Q_{residual} \land {\cal E}_\theta$. For example, when $Q_{residual} = \epsilon$ then $Q_{wanted}$ is dischargeable by $\theta$ 
+%% (and additionally $Q_{wanted}$ implies ${\cal E}_\theta$ and $Q_{residual}$, a point that we return 
+%% to in Section~\ref{sect:discussion-ambiguity}). 
+
+\subsection{Variations on the design}
+
+\subsubsection{Design choice: skolem escape checks}\label{s:skolems}
+
+Consider the program: 
+\begin{code} 
+  data Ex where 
+   Ex :: forall b. b -> Ex 
+
+  f = case (Ex 3) of Ex _ -> False  
+\end{code} 
+Since there is an existential variable introduced by the constructor @Ex@, we would create a (degenerate)
+implication 
+constraint $(\epsilon \supset \alpha \sim @Bool@)$ where $\alpha$ is the return type of the branch. Using \OutsideIn{X}, since $\alpha$ is an untouchable 
+variable, the constraint is not solvable, and hence the only way to make this program type check is by adding a type signature to @f :: Bool@. 
+This is somewhat unsatisfactory, since the constructor does not bring any constraints in scope, and hence there is ``obviously'' only 
+one solution for the right-hand side, namely that $\alpha \mapsto @Bool@$. Furthermore, one can then easily check this
+solution to make sure that the existential variable @b@ did not escape in the type of the scrutinee nor in the return type of the branch. 
+
+A possible extension is this: when the ``given'' constraints of an implication do
+not entail any equalities, 
+any ``wanted'' equalities that do not mention the existential variables 
+can be floated outside the implication.
+In the example above, we could float out the wanted equality $\alpha \sim @Bool@$, thereby
+moving it into the outer scope, where $\alpha$ is touchable.
+(This strategy is a slight generalisation of the 
+original \OutsideIn{X} presentation~\cite{schrijvers+:outsidein}, which defined
+{\em simple implications} whose given constraints are $\epsilon$.)
+
+Although this extension seems important in practice, and it forms part of our
+released implementation, it also seems somewhat \emph{ad hoc}, so we have refrained
+from formalizing it here, instead leaving it as future work.
+% However, things become more complicated once one adds type classes, type families or other forms of 
+% constraints that are allowed to {\em interact} with each other. That is, when we do 
+% not solve $Q$ in one go, 
+% via a substitution, enforcing the escape check condition no longer becomes straightforward. For example, assume 
+% that the constraint arising from one branch with an existential variable is $(\forall b @.@ \exists\gamma @.@ (@C@\;\gamma) \land (F\;\gamma \sim [b]))$. 
+% Assume the presence of a top-level axiom for the type family $F$, $F\;\tau \sim \tau$. Should we ``float out'' 
+% $@C@\;\gamma$ to allow it to interact with other constraints? At a first look the answer is yes since it does not mention the existential variable $b$. 
+% However, after some more simplification, $F\;\gamma \sim [b]$ will be transformed to $\gamma \sim [b]$, which can then transform $@C@\;\gamma$ to $@C@\;[b]$. 
+% A potential solution would be to float out all constraints that do not mention the existential variables, {\em extending}
+% the set of environment variables to the unification variables they mention (in this case $\gamma$). But, as the particular example 
+% shows, if we {\em did not float} $@C@\;\gamma$ out in this way, we'd be better off as $@C@\;[b]$ could be solvable, for example 
+% by using a top-level class instance declaration. 
+% 
+% In conclusion, dealing in a satisfactory way with existential
+% variables, even without local assumptions, is an important open
+% question to be addressed in future work. For this paper we simply
+% treat existentials using implication constraints, thereby requiring
+% a type signature for some programs (such as that given above) 
+% that the programmer might expect would be accepted without annotation.
+
+
+%% We have to prevent constraints that mention existentials
+%% bound in different scopes from interacting with each other because allowing such interactions may result in ill-scoped 
+%% evidence translation. 
+
+%%  Perhaps the easiest way to describe the problem is to 
+%% consider the following code that uses {\em functional dependencies}: 
+%% \begin{code} 
+%% class C u a | a -> u where 
+%%   c :: u -> a -> Bool 
+
+%% instance C u [a] => C [a] (Maybe e) where 
+%%   c x y = True 
+
+%% test x1 x2 x 
+%%  = ((case x1 of Ex y1 -> c (Just y1) [x]),
+%%     (case x2 of Ex y2 -> c [x] (Just y2))
+%%    )
+%% \end{code}
+%% Class @C@ is a class with a functional dependency: there is yet one more form of interaction 
+%% between constraints of the form $@C@\;\tau_1\;\upsilon$ and $@C@\;\tau_2\;\upsilon$, to deduce that $\tau_1 \sim \tau_2$. Consider
+%% what happens at the body of @test@, letting the type of @x@ be $\alpha$. In the first subexpression 
+%% we get a wanted constraint $@C@\;(@Maybe@\;e_1)\;[\alpha]$, where $e_1$ is the existential variable hidden inside @x1@. 
+%% In the second subexpression we get another constraint $@C@\;[\alpha]\;(@Maybe@\;e_2)$, where $e_2$ is the existential 
+%% variable hidden inside @x2@. Notice that no ``obvious'' escape check violation has happened. But now, we may
+%% use the instance declaration to simplify the latter constraint to $@C@\;\beta\;[\alpha]$, for some entirely unconstrained 
+%% variable $\beta$. Next, the functional dependency kicks in to set $\beta \mapsto @Maybe@\;e_1$. But that smells funny: The 
+%% variable $e_1$ scopes only over the right-hand side of the first @case@ expression and we've now used it to 
+%% discharge a goal in the right-hand side of the {\em second} expression, where it is out of scope! GHC (6.12) 
+%% will succeed to type-check this program, using a similar strategy, translating it though to an ill-typed core language 
+%% program.\footnote{This can be checked with the {\tt ghc -dcore-lint} option.}
+%% The type GHC will give to this program is: 
+%% \[ @ (C (Maybe b) [t]) => Ex -> Ex -> t -> (Bool, Bool)@ \] 
+
+%% It is unclear whether this scope problem can ever possibly affect type soundness and the operational semantics. After 
+%% all, (i)~the instance declaration contains an entirely unbound variable @u@, which does not escape as the type of any
+%% term variable in the environment, and (ii)~we could in principle reject such top-level definitions with unbound 
+%% skolem variables right before generalizing. But it is far from obvious that doing so suffices from a type 
+%% safety point of view. 
+
+%% The matter of the fact is that constraint solving has to be made skolem-variable-aware in order to allow this extra 
+%% flexibility and having type inference translate source-level programs to {\em well-scoped}, {\em well-typed} core language 
+%% programs. What is the best way to achieve this is an important direction for future work. For this paper we have dispensed 
+%% with the draconian treatment of constraints with skolem variables as proper implications that disallow {\em any} 
+%% unification of the environent variables. 
+
+%% \subsection{Towards addressing ambiguity} 
+
+%% From our discussion, it is not to be anticipated that any reasonable algorithm 
+%% will achieve completeness with respect to the specification of Figure~\ref{fig:natural}. 
+
+%% In the rest of this section we sketch a modification of the typing rules that excludes 
+%% programs that algorithmically would demonstrate these problems. 
+
+%% %% -- read (show a) 
+%% %% -- * most general 
+%% %% -- * most general must follow from Q_0 via a \theta
+%% %% -- * most general must follow *unambiguously* from Q_0
+
+%% Our starting point is Example~\ref{ex:class-amb}. 
+%% %% \begin{code}
+%% %%   flop :: String -> String
+%% %%   flop s = show (read s)
+%% %% \end{code} 
+%% The specification may instantiate the quantified variable of @show@ to @Int@ or @Bool@, which both could 
+%% make the program typeable. However, the $Q;\Gamma \vdash @show (read s)@ : \tau \btr \emptyset$ judgement does not use any of 
+%% the axioms of $Q_0$ (such as @Show Int@ or @Show Bool@) and there exists a most general constraint $Q$  
+%% for the expression @show (read s)@. That constraint is simply $@Show@\;a$ for some type variable $a$.
+
+%% In the specification, it is possible to detect whether a constraint and a type are the 
+%% most general possible for an expression: 
+%% \[\begin{array}{c}\small
+%% \prooftree
+%%       \begin{array}{c} 
+%%          Q;\Gamma \vdash e : \tau \btr P \quad dom(\theta) \# \Gamma \\ 
+%%          \forall Q_1, \tau_1, P_1, Q_1;\Gamma \vdash e : \tau_1 \btr P_1 \Longrightarrow Q_1 \Vdash \theta Q \land \theta\tau \sim \tau_1 
+%%       \end{array} 
+%%         -----------------------------{max} 
+%%          Q;\Gamma \vdash^{max} e : \tau \btr P
+%% \endprooftree
+%% \end{array}\]  
+%% The \rulename{max} rule ensures that that $Q$ and $\tau$ are the most general constraint and type 
+%% for the expression $e$ in the environment $\Gamma$. 
+
+%% Having gotten ``hold'' of the most general constraint and type in the typing rules,
+%% the $\rwf$ judgement can be modified to require that the most general constraint
+%% inferred for an expression should be solvable by {\em some} substitution for the 
+%% free variables of the constraint. Formally, there must exist a substitution $\theta$ 
+%% such that $Q_0Q_g \Vdash \theta Q_{max}$, where $Q_{max}$ is the most general constraint and $Q_g$ is
+%% the given constraint. For example, for the expression @show (read s)@ we would have 
+%% either $Q_0 \Vdash [a \mapsto @Int@](@Show@\;a)$ or $Q_0 \Vdash [a \mapsto @Bool@](@Show@\;a)$.
+
+%% So far we have not achieved much -- how could we reject the program if we knew the most 
+%% general constraint that it can be typed with? The next step is to observe that neither 
+%% $a \sim @Int@$ nor $a \sim @Bool@$ follow from the constraint $@Show@\;a$. In other words, the 
+%% constraint $@Show@\;a$ is {\em solvable} but not {\em unambiguously solvable}. 
+%% This idea is in the heart of the definition below. 
+
+%% \begin{definition}[Unambiguously solvable constraints]\label{def:usc} 
+%% A constraint $Q$ is {\em solvable} in $Q_0$ with given constraints $Q_g$ iff there exists 
+%% a $\theta$ with $dom(\theta) \# ftv(Q_g)$ and such that $Q_0Q_g \Vdash \theta Q$. The constraint $Q$ is 
+%% {\em unambiguously} solvable if additionally $Q_0Q_gQ \Vdash {\cal E}_\theta$. 
+%% \end{definition} 
+
+%% Hence, a constraint $Q$ is unambiguously solvable in a set of given constraints and an 
+%% axiom set whenever it is equivalent to a substitution for a set of variables that do 
+%% not belong in the given constraints. A reasonable solver (such as the one
+%% described with the conditions in Definition~\ref{def:main-simplifier-conditions}) fully 
+%% solves a constraint only if it is unambiguously solvable. As a reasonable completeness
+%% requirement we could ask for the inverse property, so that: a sound and complete solver 
+%% solves a constraint iff it is unambiguously solvable. 
+
+%% In terms of typing rules, we may then modify the $\rwf$ judgement to require that: 
+%% \begin{quote} 
+%%   the principal constraint of the expression be unambiguously solvable in the current
+%%   given constraints and axiom set. 
+%% \end{quote} 
+
+%% As the issue of ambiguity is orthogonal to the subject of this paper, 
+%% we leave the task of formally specifying those modifications as future work. 
+
+\subsubsection{Design choice: which constraints are really implications}
+ 
+If an implication has originally been generated 
+as $(\alpha \sim @Bool@ \supset \beta \sim @Int@)$, it will still be treated as an implication {\em even} in the presence of 
+another constraint $\alpha \sim @Bool@$. However, if we had used that information to simplify the givens of the 
+implication constraint, we'd see that we could treat it as a simple constraint $\beta \sim @Int@$, which would allow 
+the unification of $\beta \mapsto @Int@$. Here is a concrete example:
+\begin{code}
+bar :: forall a. T a -> [a] -> () 
+f t xs z = let z1 = bar t xs  -- forces t :: T a, xs :: [a]
+               z2 = True:xs   -- generates (a ~ Bool) 
+               z3 = case t of -- generates (a ~ Bool => b ~ Int) 
+                     T1 _ -> z + 1 
+           in ()
+\end{code}
+The code in the definition of @z1@ forces @t@ to get type $@T@\;\alpha$ and @xs@ to get type $[\alpha]$, where @T@ is 
+the GADT from the introduction. The definition of @z2@ generates $\alpha \sim @Bool@$. The case expression generates 
+a constraint $\alpha \sim @Bool@ \supset \beta \sim @Int@$ where $\beta$ is the type of @z@. However, $\beta$ is not touchable for this implication 
+and hence we can't unify it to anything. If instead we had used the fact that the outer constraint is solvable 
+with $\theta = [\alpha \mapsto @Bool@]$ we could transform the implication to a simple constraint $\beta \sim @Int@$, which we could solve. 
+
+Such a modification is conceivable. We did not follow this path because our current story gives the programmer a purely 
+syntactic understanding of which parts of their programs are treated as implications and which not. Allowing 
+simplifications on the givens to determine which constraints are ``really'' implications and which not, would make 
+this reasoning potentially more complicated (still, entirely possible).
+
+\dv{Added this paragraph in response to one reviewer's comment.} 
+
+
+\subsection{Soundness and principality of type inference}\label{s:outsidein:expr} 
+
+We now return to the properties shown in Section~\ref{s:properties-constraints} for the 
+simpler version of our system that did not include local assumptions, and show that the same
+results are true for the \OutsideIn{X} algorithm with respect to the natural type system for 
+local assumptions. 
+
+We will assume in this section that the entailment satisfies the conditions of Figure~\ref{fig:entail-reqs} and the simplifier satisfies
+the conditions of Figure~\ref{fig:simp-conditions-outsidein}. 
+We start with soundness of the \OutsideIn{X} algorithm (in analogy 
+with Theorem~\ref{thm:alg-sound-vanilla}).
+
+\begin{theorem}[Algorithm soundness]\label{thm:outsidein-sound}
+If $\QQ;\Gamma \alg prog$ then $\QQ;\Gamma \vdash prog$ in a closed top-level $\Gamma$.
+\end{theorem}
+\begin{proof} Straightforward induction relying on Lemma~\ref{lem:outsidein-sound}.\end{proof}
+
+This theorem relies on the following auxiliary lemma. 
+
+\begin{lemma}\label{lem:outsidein-sound} 
+Assume that $\Gamma \alg e : \tau ~~> C$. Then,  for all $C_{ext}$, if $\XSolve{Q_g;\betas}{C\land C_{ext}}{Q_r}{\theta}$ then 
+there exists $Q$ such that $Q;\theta\Gamma \vdash e : \theta\tau$ and $\QQ\land Q_g\land Q_r \Vdash Q$. 
+%% \ms{Where does $C_{ext}$ come from?}\dv{It is quantified over, it's a slightly more general statement to make the induction go through. I've restated 
+%% the statement of the lemma to make this explicit.} 
+\end{lemma} 
+\begin{proof} 
+By induction on the size of the term $e$. We consider cases corresponding to 
+which rule was used to derive $\Gamma\alg e : \tau ~~> C$. 
+\begin{itemize*}
+
+  \item Case \rulename{VarCon}. We have in this case that 
+  $\Gamma \alg \nu : [\ol{a \mapsto \alpha}]\tau_1 ~~> [\ol{a \mapsto \alpha}]Q_1$ given that $\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1 \in \Gamma$. Moreover, 
+  $\XSolve{Q_g;\betas}{[\ol{a \mapsto \alpha}]Q_1\land C_{ext}}{Q_r}{\theta}$. Hence, 
+  $\nu{:}\forall\as @.@ \theta Q_1 \Rightarrow \theta\tau_1 \in \theta\Gamma $ (without loss of generality assume that $\as$ do not appear 
+  in the domain or range of $\theta$). Consider the substitution $[\ol{a \mapsto \theta\alpha}]$. Then, using 
+  rule \rulename{VarCon} and reflexivity of entailment we get 
+  $[\ol{a \mapsto \theta\alpha}]\theta Q_1;\theta\Gamma \vdash \nu : [\ol{a \mapsto \theta\alpha}]\theta\tau_1$, or, equivalently: 
+  $[\ol{a \mapsto \theta\alpha}]\theta Q_1;\theta\Gamma \vdash \nu : \theta([\ol{a \mapsto \alpha}]Q_1)$. By soundness of the simplifier we 
+  additionally get $\QQ\land Q_g\land Q_r \Vdash \theta([\ol{a \mapsto \alpha}]Q_1)$ as required. 
+
+  \item Case \rulename{App}. We have that $\Gamma \alg e_1\;e_2 : \alpha ~~> C_1\land C_2\land(\tau_1\sim \tau_2 \to \alpha)$ 
+  given that $\Gamma \alg e_1 : \tau_1 ~~> C_1$ and $\Gamma \alg e_2 : \tau_2 ~~> C_2$. Moreover we know that 
+  $\XSolve{Q_g;\betas}{C_1\land C_2\land(\tau_1\sim \tau_2 \to \alpha)\land C_{ext}}{Q_r}{\theta}$. Hence, by induction 
+  hypothesis there exist $Q_1$ and $Q_2$ such that $Q_1;\theta\Gamma \vdash e_1 : \theta\tau_1$ and $Q_2;\theta\Gamma \vdash e_2 : \theta\tau_2$, 
+  and $\QQ\land Q_g\land Q_r \Vdash Q_1\land Q_2$. 
+  By the soundness of the simplifier we additionally have $\QQ\land Q_g\land Q_r \Vdash \theta\tau_1\sim \theta\tau_2 \to \theta\alpha$. 
+  Let $Q = Q_1\land Q_2\land \theta\tau_1\sim \theta\tau_2 \to \theta\alpha$. It follows that $\QQ\land Q_g\land Q_r \Vdash Q$. 
+  Furthermore, it must be that $Q;\theta\Gamma \vdash e_1 : \theta\tau_1$ and  $Q;\theta\Gamma \vdash e_2 : \theta\tau_2$, which by 
+  rule \rulename{Eq} gives $Q;\theta\Gamma \vdash e_2 : \theta\tau_1 \to \theta\alpha$. Applying rule \rulename{App} gives that $Q;\theta\Gamma \vdash e_1\;e_2 : \theta\alpha$ as required. 
+
+  \item Case \rulename{Abs}. We have that $\Gamma \alg \lambda x @.@ e : \alpha \to \tau ~~> C$, given that $\Gamma,(x{:}\alpha) \alg e : \tau ~~> C$. 
+        Moreover $\XSolve{Q_g;\betas}{C\land C_{ext}}{Q_r}{\theta}$. By induction hypothesis there exists a $Q_1$ such that
+        $\QQ\land Q_g\land Q_r \Vdash Q_1$ and $Q_1;\theta\Gamma,(x{:}\theta\alpha) \vdash e : \theta\tau$. Applying rule \rulename{Abs} gives 
+        $Q_1;\theta\Gamma \vdash \lambda x @.@ e : \theta(\alpha \to \tau)$ which finishes this case. 
+
+  \item Case \rulename{Let}. Similar to the cases \rulename{App} and \rulename{Abs}.
+  \item Case \rulename{LetA}. Similar to the cases \rulename{App} and \rulename{Abs}. 
+  \item Case \rulename{Case}. We have in this case that 
+    $\Gamma \alg @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \beta ~~> C'\land(\bigwedge{C_i'})$ given that
+    \begin{eqnarray} 
+        \Gamma \alg e : \tau ~~> C                \label{eqois1} \\ 
+    \end{eqnarray} 
+    Moreover, for each branch $K_i\;\xs_i \to e_i$ we have that: 
+    \begin{eqnarray} 
+      K_i{:}\forall\as\bs @.@ Q_i \Rightarrow \upss_i \to @T@\;\as          \label{eqois3} \\ 
+      \Gamma,(\ol{x_i{:}[\ol{a \mapsto \gamma}]\upsilon_i}) \alg e_i : \tau_i ~~> C_i    \label{eqois4} \\ 
+      \text{if } Q_i \neq \epsilon \text{ or } \bs \neq \epsilon \text{ then } C_i'  = \exists\deltas_i @.@ ([\ol{a \mapsto \gamma}]Q_i \supset C_i\land \tau_i \sim \beta) \label{eqois5} \\ 
+      \text{else } C_i' = C_i\land\tau_i \sim \beta \nonumber 
+    \end{eqnarray}
+    Finally, from the assumptions we have that: 
+    \begin{eqnarray} 
+       \XSolve{Q_g;\betas}{C\land(@T@\;\gammas \sim \tau)\land(\bigwedge C_i')\land C_{ext}}{Q_r}{\theta}  \label{eqois6} 
+    \end{eqnarray} 
+    Using (\ref{eqois1}), (\ref{eqois6}), and the induction hypothesis we get that there exists a $Q_e$ such that 
+    \begin{eqnarray} 
+      Q_e;\theta\Gamma \vdash e : \theta\tau   \label{eqois7} \\ 
+      \QQ\land Q_g\land Q_r \Vdash Q_e \label{eqois8} 
+    \end{eqnarray} 
+    By the soundness of the simplifier it follows that
+    \begin{eqnarray} 
+      \QQ\land Q_g\land Q_r \Vdash @T@\;\theta\gammas \sim \theta\tau \label{eqois9} 
+    \end{eqnarray} 
+    Let $Q_e^\star$ be $Q_g\land Q_r\land Q_{inst}$ where $Q_{inst}$ is the finite set of instances from $\QQ$ used in the derivations of (\ref{eqois7}) and (\ref{eqois9}). 
+    It must be that $Q_e^\star;\theta\Gamma \vdash e : \theta\tau$ and $Q_e^\star \Vdash @T@\;\theta\gammas \sim \theta\tau$, and hence by rule \rulename{Eq} also
+    \begin{eqnarray} 
+      Q_e^\star;\theta\Gamma \vdash e : @T@\;\theta\gammas \label{eqois10} 
+    \end{eqnarray} 
+
+    We now need to consider each branch. Branches with both $\bs = \epsilon$ and $Q_i = \epsilon$ are easy and we omit showing the 
+    case for those (they are treated essentially as in \rulename{Abs}). Assume now that either $\bs \neq \epsilon$ or $Q_i \neq \epsilon$. 
+    By an easy substitutivity lemma for the algorithm and (\ref{eqois4}) we get that 
+    \begin{eqnarray} 
+        \theta\Gamma,(\ol{x_i{:}[\ol{a \mapsto \theta\gamma}]\upsilon_i}) \alg e_i : \theta\tau_i ~~> \theta C_i   \label{eqois11} 
+    \end{eqnarray}
+    In this case, $C_i'$ is an implication constraint, and by the definition of the solver it must be that
+    \begin{eqnarray} 
+       \XSolve{Q_g{\land}[\ol{a{\mapsto}\theta\gamma}]Q_i{\land}Q_r;\deltas_i}{\theta C_i\land\theta\tau_i \sim \theta\beta}{\epsilon}{\theta_i}  \label{eqois12}
+    \end{eqnarray}
+    By (\ref{eqois11}) and (\ref{eqois12}) and the induction hypothesis there exists a $Q_i'$ such that 
+    $Q_i';\theta_i(\theta\Gamma,(\ol{x{:}[\ol{a \mapsto \theta\gamma}]\upsilon})) \vdash e_i : \theta_i\theta\tau_i$. By using (\ref{eqois12}) and the fact that the simplifier
+    only unifies from $\deltas_i$, we rewrite this as: $Q_i';\theta\Gamma,(\ol{x_i{:}[\ol{a \mapsto \theta\gamma}]\upsilon_i}) \vdash e_i : \theta_i\theta\tau_i$. Moreover, 
+    from the induction hypothesis we learn that $\QQ\land Q_g\land Q_r\land[\ol{a \mapsto \theta\Gamma}]Q_i \Vdash Q_i'$, which in turn 
+    means that $Q_e^\star\land[\ol{a \mapsto \theta\gamma}]Q_i \Vdash Q_i'$. Hence 
+    \begin{eqnarray} 
+        Q_e^\star\land [\ol{a \mapsto\theta\gamma}]Q_i;\theta\Gamma ,(\ol{x_i{:}[\ol{a \mapsto \theta\gamma}]\upsilon_i}) \vdash e_i : \theta_i\theta\tau_i \label{eqois13} 
+    \end{eqnarray}
+    By (\ref{eqois12}) we have that $\QQ\land Q_g\land Q_r\land[\ol{a \mapsto \theta\gamma}]Q_i \Vdash \theta_i\theta\tau_i \sim \theta_i\theta\beta$, and using
+    the fact that the simplifier only unifies from $\deltas_i$ we have that
+    $Q_e^\star \land [\ol{a\mapsto\theta\gamma}]Q_i \Vdash \theta_i\theta\tau \sim \theta\beta$. From this, (\ref{eqois13}), and rule \rulename{Eq} we 
+    have that $Q_e^\star \land [\ol{a\mapsto\theta\gamma}]Q_i;\theta\Gamma,(\ol{x_i{:}[\ol{a \mapsto \theta\gamma}]\upsilon_i}) \vdash e_i : \theta\beta$.
+    Likewise we can show that each branch (implication or not) is well typed. Hence,
+    with (\ref{eqois10}) \rulename{Case} becomes applicable and the case is finished. 
+  \item Case \rulename{GLetA}. This case is similar (only simpler) than the case for rule \rulename{Case}. 
+\end{itemize*}
+\end{proof}
+
+We have seen that the natural type system for local assumptions in Figure~\ref{fig:natural}
+lacks principal types -- nevertheless the next theorem asserts that our algorithm accepts only programs
+with principal types. 
+%% \ms{how can we complete without a solver completeness assumption?}\dv{we are not complete. but all the 
+%% top-level bindings we infer, have principal types, and we given them those types, see section~\ref{s:constraints:completeness}} 
+
+\begin{lemma}[Principality of inferred constraint]\label{lem:principal-outsidein} 
+If $Q;\Gamma \vdash e : \tau$ then $\Gamma \alg e : \upsilon ~~> C$, and there exists a $\theta$ with $dom(\theta) \# fuv(\Gamma)$ 
+such that $Q \Vdash \simple{\theta C}$ and $Q \Vdash \theta\upsilon \sim \tau$. 
+\end{lemma} 
+\begin{proof} Easy induction. \end{proof} 
+
+Using this property, the corresponding versions of Lemma~\ref{lem:constraint-most-general} 
+and Theorem~\ref{thm:principal} are proved similarly to the vanilla constraint-based system
+in Section~\ref{s:constraints}. We repeat the statement of the final theorem. 
+
+\begin{theorem}[Algorithm infers principal types]\label{thm:principal-outsidein} 
+If $fuv(\Gamma) = \emptyset$ and $\QQ;\Gamma \genalg e : \sigma_0$ then for all $\sigma$ such that $\QQ;\Gamma \gen e : \sigma$ it is the case that $\QQ \vdash \sigma_0 \preceq \sigma$
+\footnote{Where $\genalg$ refers to the generalization step of rule \rulename{Bind} in Figure~\ref{fig:alg-toplevel-outsidein}.}.
+\end{theorem} 
+\begin{proof} Similar to the proof of Theorem~\ref{thm:principal} appealing 
+to Lemma~\ref{lem:principal-outsidein}. 
+\end{proof} 
+
+
+
+
+
+
+
+%% \dv{TODO -- Principality theorem wrt unrestricted type system, basically redo the soundness and 
+%% principality proofs from Section~\ref{s:constraints}. Show the nice picture with principal types. 
+%% }
+%% \dv{Stopping here for the night: \today} 
+

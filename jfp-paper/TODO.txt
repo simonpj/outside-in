@@ -1,0 +1,6 @@
+Extra TODOs (other than the wiki ones): 
+========================================
+
+(1) Clarify that substitutions map unification variables, not skolems
+    (after Thomas Schilling's note) 
+

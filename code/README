@@ -1,0 +1,25 @@
+This is a Prototype Implementation for: 
+
+  Complete and Decidable Type Inference for GADTs
+  [Tom Schrijvers, Simon Peyton Jones, Martin Sulzmann, Dimitrios Vytiniotis]
+  March 2009
+
+Contact: 
+  dimitris@microsoft.com 
+for any questions or problems. 
+
+-----------------------------------------------------------------------------
+
+To make the prototype (you must have GHC installed: 
+   ./make 
+
+To run with an example file: 
+
+   ./Main test.hs
+
+Example files are located in tests/. 
+Source syntax is Haskell-like, consult tests/*hs for sample programs. 
+Extra features include:
+      * bidirectional type checking
+      * open type annotations via lexically scoped type variables
+      * polymorphic annotations that may involve constraints 

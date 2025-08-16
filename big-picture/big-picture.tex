@@ -1,0 +1,2600 @@
+
+%% %% \usepackage{fullpage} 
+
+%% \documentclass[nocopyrightspace,preprint,onecolumn,10pt]{sigplanconf}  % Horrible one-column style
+\documentclass[preprint,blockstyle]{sigplanconf}                          % Two-column style
+%% \documentclass[draft]{article} 
+
+%% \usepackage{hyperref} 
+%% graphics package 
+
+\usepackage{enumerate}
+\usepackage{abbrev}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{pstricks}
+\usepackage{latexsym} 
+%% less space consuming enumerates and itemizes
+\usepackage{mdwlist} 
+%% \usepackage{stmaryrd} 
+\usepackage{amsfonts} 
+\usepackage{amssymb} 
+\usepackage{amsthm} 
+% Local packages
+\usepackage{code}
+
+\usepackage{url} 
+\usepackage{pgf}
+
+\newcommand{\text}[1]{\mbox{#1}}
+\usepackage{color} 
+
+\renewcommand{\phi}{\varphi} 
+
+\theoremstyle{remark}
+\newtheorem{example}{Example}[section]
+
+\theoremstyle{definition} 
+\newtheorem{definition}{Definition}[section]
+
+% \newcommand{\scf}{\sigma^\dagger}
+% \newcommand{\rcf}{\rho^\dagger}
+% \newcommand{\tcf}{\tau^\dagger}
+
+\theoremstyle{plain} 
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\fuv}[1]{\textit{fuv}(#1)}
+\newcommand{\tv}[1]{\textit{tv}(#1)}
+\newcommand{\sconst}[1]{\widehat{#1}} 
+
+\newcommand{\MetaTv}{\text{MetaTv}}
+\newcommand{\TyVar}{\text{TyVar}}
+\newcommand{\Type}{\text{Type}}
+
+\setlength{\parskip}{0.35\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+\setlength{\parsep}{\parskip}
+\setlength{\topsep}{0cm}
+\setlength{\parindent}{0cm}
+
+
+\newcommand{\at}{@}
+
+\newcommand{\dleft}[1]{{\mathtt{left}}\;{#1}} 
+\newcommand{\dright}[1]{{\mathtt{right}}\;{#1}}
+\newcommand{\sym}[1]{{\mathtt{sym}}\;{#1}}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+
+\newcommand{\liftable}[1]{\Gamma \vdash #1\;{\tt liftable}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Floats
+
+% \renewcommand{\textfraction}{0.1}
+% \renewcommand{\topfraction}{0.95}
+% \renewcommand{\dbltopfraction}{0.95}
+% \renewcommand{\floatpagefraction}{0.8}
+% \renewcommand{\dblfloatpagefraction}{0.8}
+
+%% \setlength{\floatsep}{16pt plus 4pt minus 4pt}
+%% \setlength{\textfloatsep}{16pt plus 4pt minus 4pt}
+
+% Figures should be boxed
+%    *** Uncomment the next two lines to box the floats *** 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+% Keep footnotes on one page
+\interfootnotelinepenalty=10000 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Indentation -- attention: works ok for ACM formatting
+%% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{defs}
+\input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.5ex}\raisebox{0.4ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\vdash^{\fiddle{\mathrm{poly}}}}
+\def\wtt{}  % Empty for now.  
+\def\wtp{\fiddle{pat}}
+\def\subs{\fiddle{sub\sigma}}
+\def\subr{\fiddle{sub\rho}}
+
+%% dimitris: unboxing relation
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\algs}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright^{\mathrm{poly}}$}}}\;}
+
+
+%% dimitris: stuff used in the proofs.tex
+\newcommand{\trans}[3]{[\![#1]\!]_{#2}^{#3}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+
+%% super-unification symbol, fills the whole
+\newcommand{\fills}{\ensuremath{<-}}
+
+
+% ``\returns{x}'' generate ``=> x;''
+% It's used in an algorithmic judgement like
+%    (S1,A1) |- t \returns{result} (S2,A2)
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+%%% different classes of meta-variables
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+
+\newcommand{\vbar}{\; | \;}
+
+\def\Laufer{L{\"a}ufer\xspace}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\xspace\triangleright\xspace} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\xs}{\ol{x}}
+\newcommand{\ys}{\ol{y}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\kappas}{\ol{\kappa}} 
+\newcommand{\iotas}{\ol{\iota}} 
+
+\newcommand{\xis}{\ol{\xi}}
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\rhos}{\ol{\rho}}
+\newcommand{\sigmas}{\ol{\sigma}}
+\newcommand{\bindany}[2]{#1{:}#2}
+\newcommand{\sid}{\forall a. a \to a} 
+\newcommand{\sall}{\forall a b. a \to b} 
+\newcommand{\hlist}[1]{[#1]} 
+\newcommand{\cbox}{\triangleleft}     %% controlled boxing 
+\newcommand{\ubox}{\blacktriangleright} %% uncontrolled uboxing 
+\newcommand{\nbox}{\succ}        %% box perhaps negative parts and skolemise perhaps positie parts  
+\newcommand{\disjoint}{ \# } 
+\newcommand{\tdtrans}[1]{ \leadsto #1} 
+\newcommand{\tctrans}{ \rightsquigarrow } 
+
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+
+
+\newcommand{\unif}{\doteq} 
+\newcommand{\ienv}{\mathrm{I}}
+
+
+\newcommand{\soplus}{{\tiny \circ}}
+
+
+\newcommand{\anysubs}{|-^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{|-^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{|-^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{|-^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{|-^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{|-^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\dsksubsnew}{|-^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{|-^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+%% Weak Prenex conversion 
+%% (for strong prenex conversion I have just inlined pr(...) 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\prnew}[1]{pr(#1)}
+
+%% old \pr to mean full prenex conversion, only still 
+%% used by some lemmas in the appendix.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\pr}{\mathfrak{pr}}
+
+%% Typing relations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\wts{\fiddle{\mathsf{poly}}}
+\def\wtt{}
+\def\wtp{\fiddle{\mathsf{pat}}}
+\def\inst{\fiddle{\mathsf{inst}}}
+\def\instrho{\fiddle{\mathsf{inst\rho}}}
+\def\dsk{\fiddle{\mathsf{dsk}}}
+
+\newcommand{\wttnsd}{|-^{\wtt}_{\fiddle{\mathsf{nsd}}}}      % OL non syntax-dir
+\newcommand{\wttsd}{|-^{\wtt}_{\fiddle{\mathsf{sd}}}}        % OL syntax-dir
+\newcommand{\wtssd}{|-^{\wts}_{\fiddle{\mathsf{sd}}}}        % OL poly, syntax-dir 
+\newcommand{\wtthm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttdm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttsddm}{|-^{\fiddle{\mathsf{HM}}}_{\fiddle{\mathsf{sd}}}}       % DM syntax-dir 
+\newcommand{\wtssddm}{|-^{\fiddle{\mathsf{DM}}_{\fiddle{\mathsf{poly}}}}_{\fiddle{\mathsf{sd}}}} % DM poly syntax-dir 
+%% bidir system 
+\newcommand{\wttbdup}{|-^{\wtt}_{|^|}}
+\newcommand{\wttbddown}{|-^{\wtt}_{|v|}}
+\newcommand{\wttbddelta}{|-^{\wtt}_{\delta}}
+\newcommand{\wtsbdup}{|-^{\wts}_{|^|}}
+\newcommand{\wtsbddown}{|-^{\wts}_{|v|}}
+\newcommand{\wtsbddelta}{|-^{\wts}_{\delta}}
+
+\newcommand{\lti}{\textsc{lti}\xspace}
+
+\newcommand{\oln}[2]{\ol{#1}^{#2}}
+
+\newcommand{\FG}{F^{\mathsf{G}}}              % flat givens
+\newcommand{\FGs}{\ol{F}^{\mathsf{G}}} 
+\newcommand{\CG}{C^{\mathsf{G}}}              % canonical givens 
+\newcommand{\CGs}{\ol{C}^{\mathsf{G}}}
+\newcommand{\SW}{S^{\mathsf{W}}}              % source wanteds
+\newcommand{\SWs}{\ol{S}^{\mathsf{W}}} 
+\newcommand{\FW}{F^{\mathsf{W}}}              % flat wanteds
+\newcommand{\FWs}{\ol{F}^{\mathsf{W}}} 
+\newcommand{\CW}{C^{\mathsf{W}}}              % canonical wanteds
+\newcommand{\CWs}{\ol{C}^{\mathsf{W}}} 
+\newcommand{\PW}{P^{\mathsf{W}}}              % proper implication wanteds
+\newcommand{\PWs}{\ol{P}^{\mathsf{W}}} 
+\newcommand{\C}{C}              % canonical constraints
+\newcommand{\Cs}{\ol{C}} 
+
+\newcommand{\cgen}{\vdash_{\hspace{-3pt}g}}    % constraint generation
+\newcommand{\msolv}{\vdash_{\hspace{-3pt}m}}   % main solver
+\newcommand{\lsolv}{\vdash_{\hspace{-3pt}\tt simpl}}   % single level solver
+\newcommand{\precan}{\vdash_{\hspace{-3pt}\tt pre}}  % pre-canonicalizer
+\newcommand{\splitproper}{\vdash_{\hspace{-3pt}\tt split}}  % pre-canonicalizer
+\newcommand{\canon}{\vdash_{\hspace{-3pt}\tt can}}  % canonicalizer
+\newcommand{\isolv}{\vdash_{\hspace{-3pt}i}}   % interaction solver
+
+\newcommand{\precanarrow}{\rightsquigarrow}
+\newcommand{\canonarrow}{\rightsquigarrow}
+
+
+%% \subtitle{Doctoral Dissertation Proposal} 
+%% \department{Microsoft Research}
+%% \reportmonth{March}
+%% \reportyear{2009}
+
+% Just in case you have more then 3 committee members
+% \committeememberfour{Member4 Name}
+% \committeememberfive{Member5 Name}
+% \committeemembersix{Member6 Name}
+
+
+%
+% PDF Setup -- You should not need to change this
+%
+%% \hypersetup{
+%%     colorlinks,
+%%     linkcolor={blue},
+%%     citecolor={blue},
+%%     filecolor={black},
+%%     urlcolor={black},
+%%     pdftitle={\thetitle},
+%%     pdfauthor={\theauthor},
+%%     pdfsubject={Dissertation Proposal},
+%%     pdfkeywords={\theauthor},
+%%     pdfstartpage={1}
+%% }
+
+\usepackage{xspace} 
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.8}
+
+
+\newcommand{\authornote}[3]{\marginpar{\sc\color{#2} #1}\textbf{\textcolor{#2}{#3}}}
+\newcommand\tom[1]{\authornote{tom}{red}{#1}}
+\newcommand\ms[1]{\authornote{martin}{blue}{#1}}
+\newcommand\simon[1]{\authornote{simon}{red}{#1}}
+\newcommand\dv[1]{\authornote{dv}{blue}{#1}}
+
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}\xspace}
+
+
+\newcommand{\cast}[2]{{#1}\blacktriangleright{#2}}    % Term casting
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+\newcommand{\eqtype}[2]{{#1}\mathbin{\!\sim\!}{#2}}
+
+\newcommand{\len}[1]{\mid\!{#1}\!\mid}
+
+\newcommand{\turnst}{\mathrel{\vdash_{\hspace{-2pt}\tiny \tykind}}}
+\newcommand{\turnsc}[1]{\mathrel{\vdash_{\hspace{-2pt}\tiny \cokind}^{\hspace{-2pt}\tiny #1}}}
+
+\newcommand{\phis}{\ol{\phi}}
+\newcommand{\SND}{\textsc{snd}\xspace}
+\newcommand{\ANY}{\textsc{any}\xspace}
+
+\newcommand{\de}{d}
+\authorinfo{ }{ }{ } 
+%% \authorinfo{Dimitrios Vytiniotis}{Microsoft Reserach Cambridge, UK}{{\tt dimitris@microsoft.com}}
+%% \authorinfo{Simon Peyton Jones}{Microsoft Reserach Cambridge, UK}{{\tt simonpj@microsoft.com}}
+
+
+
+\begin{document} 
+\makeatactive 
+
+
+\conferenceinfo{ICFP'09,} {August 31 -- September 2, 2009, Edinburg, Scotland.}
+\CopyrightYear{2009}
+
+\title{Type Checking for Haskell'09}
+
+\maketitle
+
+
+\begin{abstract}
+This paper gives an overview of type checking for Haskell
+with all major type system extensions: type classes, type families,
+impredicative polymorphism and GADTs.
+\end{abstract}
+
+\category{D.3.2}{Programming Languages}   
+                {Language Classifications}
+                [Functional Languages]
+\category{F.3.3}{Logics and Meanings of Programs}   
+                {Studies of Program Constructs}
+                [Type Structure]
+
+\terms
+Algorithms, Languages
+
+\keywords
+Haskell, type checking, type families, type classes, impredicative polymorphism, GADTs
+
+%===============================================================================
+\section{Introduction}
+
+We extend here the paper on ``Complete and Decidable Type Inference for GADTs'' to deal 
+with all the major type system extensions in GHC: type classes, type families, and GADTs.
+
+Our contributions are: 
+\begin{itemize} 
+  \item We give the detailed engineering of a solver that extends the OutsideIn approach 
+        for type classes and type families. 
+  \item We give the first formal presentation of GHCs evidence generation as part of the solving process. 
+  \item The OutsideIn solver incorporates an improved solver for equalities arising from GADT constructors and type
+        families, compared to the ICFP 08 proposal. 
+  \item We make surprising discovery that local, inferred, let-bound polymorphism is incompatible 
+        with simple (to implement) and practical (for programmers) type inference in the presence 
+        of the above advanced type system features. We make our claim precise. 
+  \item We present the first sound and complete type system specification that includes 
+        type classes, type families, and GADTs. 
+  \item We offer a simple solution for impredicative polymorphism via explicit type instantiations, 
+        effectively reducing the type inference problem to type inference for predicative higher-rank types. 
+\end{itemize} 
+
+\dv{ 
+Notes:
+\begin{itemize*}
+\item what about kinds?
+\item recursive vs. compositional context notation?
+\item extended syntax of polymorphic types (quantifiers insides datastructures)
+\item polymorphic types insides type class constraints?
+\item polymorphic types inside type family applications
+\end{itemize*}
+}
+
+\section{The OutsideIn approach for GADTs} 
+
+\dv{In this section we will describe informally / semi-formally proper implication 
+constraints, and the OutsideIn approach. Also a description of what we do at @let@-generalization
+points, deferring of constraints etc.} 
+
+\section{Introducing more forms of constraints: type classes, type families} 
+
+\dv{In this section we give an overview of type classes and type families. Not 
+their solving, just what they are.} 
+
+
+\section{Applying OutsideIn: Design Decisions}\label{s:decision} 
+%===============================================================================
+
+We outline here several design decisions, related to solving the generated constraints. 
+
+%-------------------------------------------------------------------------------
+\subsection{Quantification design choices} 
+
+When inferring types for @let@-bound expresssions, in Haskell we are 
+allowed to quantify over type class constraints (but not equality constraints). 
+
+In our system we have the possibility of: 
+\begin{itemize} 
+  \item Quantify over all inferred constraints. This option is not acceptable
+        because GHC type inference target language does not support evidence 
+        for proper implication constraints and the types become too complex. 
+
+  \item Quantify over all non-proper-implication constraints, such as classes 
+        and equality constraints. 
+
+        The problem with quantifying over equality constraints is the fact 
+        that in order to obtain principal types in the presence of GADTs and 
+        type functions we must quantify over {\em all} (or almost all) equalities, 
+        {\em even equalities that would be unified away in ordinary 
+        Hindley-Milner}. Consider:
+\begin{example}[Quantifying over wanted equalities]\label{ex:less-general-type} \ 
+\begin{code} 
+  data T a where 
+    MkT1 :: (a ~ Bool) => T a 
+    MkT2 :: (a ~ Int)  => T a 
+
+  h :: forall a. a -> T a 
+
+  foo = \x -> let f = not x 
+              in case (h x) of 
+                   MkT1 -> f 
+                   MkT2 -> (x > 0) 
+\end{code} 
+\end{example} 
+        In this example @f@ is an ordinary Hindley-Milner function. 
+        The constraint that we get out of typing the definition of @f@ is 
+        that $(\alpha \sim @Bool@)$ where $\alpha$ is the unification variable that stands for the type of 
+        @x@. The question is: do we unify away the constraint and make $\alpha \mapsto @Bool@$ or do 
+        we give @f@ a constrained type: 
+        \[   (\alpha \sim @Bool@) \Rightarrow @Bool@ \] 
+        If we do as Hindley-Milner would do and unify away, we would reject the program. 
+        But in the latter case, we type the program because @MkT2@ brings in scope the equality 
+        that $\alpha \sim @Int@$. 
+  
+        But this means that, if we allow quantifying over equalities, we have to give up on 
+        most unifications -- even ``obvious'' ones such as the one in the example. 
+        We do not want to do this. 
+
+  \item The next step to examine is to allow quantification over type classes only. However, 
+        in the presence of type functions and equalities, type classes may hide equalities, and 
+        hence it would seem a little fragile to not quantify over equalities, but quantify over 
+        classes that may bring equalities in scope. 
+
+  \item The next step, is to consider allowing quantification only over classes that {\em do not} bring any 
+        equalities in scope (via superclasses) just as Haskell does. Then we are again facing problems. 
+        Suppose that we are inferring a type for: 
+        \[ @let x = e in u@ \] 
+        Assume that: 
+        \begin{itemize} 
+          \item The type inferred for @e@ is $\beta \to \beta$ 
+          \item Constraint arising is $C$
+        \end{itemize} 
+        If we are allowed to quantify over the class constraint of $C$, what happens with the rest? 
+        Suppose that $C = F\;\alpha\;\beta \sim @Int@$ where $\alpha$ belongs in the environment. Presumably we have to give
+        $x$ the quantified type $\forall b @.@ b \to b$ and produce the deferred constraint 
+        $[\Gamma]\forall b. F\;\alpha\;b \sim @Int@$. We are facing two problems now: 
+        \begin{itemize} 
+            \item We do not have constraint language syntax for skolem escape checks and hence we would 
+                  convert this constraint to a proper implication: $[\alpha]\epsilon \supset F\;\alpha\;b \sim @Int@$. This means
+                  that we would make $\alpha$ untouchable and hence we could not learn anything more about it
+                  from solving the constraint. For example it may be the case that $F\;\alpha\;\beta = \alpha$ in the 
+                  top-level axioms, which in turn could tell us that $\alpha \mapsto @Int@$ which could be used 
+                  to solve some other deferred proper implication! Hence we would not be complete. 
+            \item Even if we added skolem escape checks we would be in trouble in cases where  
+                  the constraint that arises from @e@ is $Eq\;\beta, F\;\alpha \beta \sim Int $ and the type is $\beta \to \beta$. 
+                  ($\alpha$ in the environment, $\beta$ not in the environment). Hence we create 
+                  quantified type $\forall b. Eq\;b \Rightarrow b \to b$ and defer $[\alpha] \forall b. Eq\;b \supset (F\;\alpha\;b \sim @Int@)$ 
+                  which effectively makes $\alpha$ untouchable again! 
+                  The reason that we have to create an implication constraint is that there may be another constraint 
+                  as well such as $C\;\alpha\;\beta$ which is non-quantifiable, for which there is an instance 
+                  $Eq \beta \Rightarrow C\;@Int@\;\beta$ which really requires the context to be solvable. 
+        \end{itemize} 
+        So in theses cases we do not know of a complete specification that would be order independent. Rejecting
+        the program would not be reasonable either because we don't know how to specify this in the specification. 
+
+        Moreover, deferring constraints can cause problems with polymorphism -- suppose again that we have: 
+        \[  @\x -> ... let y = e in (x::3,...)@ \] 
+        where 
+           \begin{itemize} 
+               \item @x@ gets unification variable $\alpha$ (in the environment)
+               \item @e@ gets type $\beta \to \beta$ with $\beta$ not in the environment 
+               \item constraint arising is $F\;\alpha\;\beta \sim @Int@$. 
+           \end{itemize} 
+        At the point where we generate the deferrred constraint, we may only give type $\forall b.b \to b$ to the function
+        and defer $\forall b. F\;\alpha\;b ~ @Int@$. But suppose that there exists only the following axiom: 
+        \[ F\;@Int@\;\beta = \beta \] 
+        This means that the deferred constraint is insoluble. On the other hand; if we had fist learnt that 
+        $\alpha \sim @Int@$, we could be able to say that $F\;\alpha\;\beta \sim @Int@$ and hence $\beta \mapsto @Int@$ and hence give type 
+        $@Int@ \to @Int@$ to @y@ in the body of the definition! 
+
+        So somehow we may have to use non-local information to a @let@-expression! If we simply defer all the 
+        constraints we may solve, we may make the @let@-binding too polymorphic and the deferred constraint unsoluble! 
+\end{itemize} 
+
+Our conclusion is that: 
+
+\begin{quote} 
+  If we do not quantify over {\em all} constraints, in the presence of type families it is 
+  impossible to know over which variables to quantify, and over which fragment of the constraint
+  we should quantify. 
+\end{quote} 
+
+That said, all of our problems appear if we are generalizing in a non-empty environment. If we 
+are generalizing in an empty type environment, then there is no possibility of gaining any 
+more knowledge about some unification variables later on; and hence we may simply reject the 
+program if a top-level @let@-bound definition has a non-quantifiable equality or 
+proper implication constraint. 
+
+Hence, we arrive at a proposed solution: 
+\begin{quote} 
+   We do not generalize in all {\em local} @let@-bound definitions!!!!! 
+   (but the programmer may add annotations to make them polymorphic). 
+   Top-level @let@-bound definitions are OK to generalize 
+   (modulo the monomorphism restriction which brings unification variables in top-level scope). 
+\end{quote} 
+
+Drastic as is, this solves all the problems about quantification. It remains to see whether there 
+exists a significant number of programs with local @let@-bound definitions that are indeed used 
+polymorphically. We conjecture not! \dv{We will verify with a GHC run over Hackage}. 
+
+
+\subsubsection{Which constraints to defer}
+
+Pottier suggests quantification over all generated constraints~\cite{}. Since ML is 
+call by value, this means that even if we have $@let@\;x = e\;@in@\;u$ where $x$ is not 
+mentioned in $u$, $e$ is typically going to be evaluated. Therefore, the constraint arising
+from type checking $e$ is also {\em existentially deferred} to ensure that it is satisfiable. 
+For example if we infer constraint $C$ and type $\tau$ for $e$, and $\bs$ are the free variables
+of $C,\tau$ not mentioned in the environment, we would bind $x$ with type $\forall\bs @.@ C \Rightarrow \tau$ and 
+defer $\exists\bs @.@ C$ to ensure $C$ is satisfiable. This amounts in our setting to putting one
+trivial use site of the definition $x$ with no arguments in the body $u$. Incidentally this
+would reject (as we want!) the program in Example~\ref{ex:less-general-type}, so we might 
+consider it as a viable option. 
+
+However, a solver for type functions cannot be complete, and hence this approach does not
+seem to work. For example, if the deferred constraint is $\exists\alpha \beta. F\;\alpha\;\beta \sim @Int@$ 
+our solver does not have a way to determine satisfiability, even in the presence of 
+a top-level axiom $F\;@Int@\;\beta \sim \beta$. One would be tempted to say that such a constraint is 
+{\em always} satisfiable in an open world -- but that is not true if we want to be consistent. 
+Furthermore, even if we had a complete satisfiability checker under a consistent, open world 
+assumption, this would not mean that we would have unique solutions and hence it would 
+be very hard to achieve completeness of a type system specification.
+
+\subsubsection{Top-level definitions} 
+
+How do we generalize top-level definitions? First, for a top-level definition, if after 
+solving we encounter a proper implication, the definition must be rejected. 
+The reason is that, because the environment is closed, there is no more ``outside'' knowledge 
+that will help solve the proper implication. 
+
+On the other hand, if a top-level definition gives rise to a set of simple constraints
+we must quantify over all of them. For example, the option of {\em not quantifying over unsolved
+equalities and deferring them} is out of the question. For example assume a top-level definition 
+that is given the type $\beta \to \beta$ and the inferred constraint is $F\;\beta \sim @Int@$. If we are not allowed to quantify 
+over the equality we will either 
+\begin{itemize} 
+  \item Reject the program (which we do not want), 
+  \item Keep the program monomorphic (which is incomplete as a more polymorphic type may be required), or
+  \item Infer type $\forall b @.@ b \to b$ and defer $\forall b. F\;b \sim @Int@$, which is also not what we want as there is 
+        no more knowledge to solve the deferred constraint in general. By contrast, if there existed an equation
+        $F\;@Char@ \sim @Int@$ at the top-level, the specification would simply give type $@Char@ \to @Char@$ to the 
+        definition and succeed.
+\end{itemize} 
+All three alternatives are bad. Hence we choose the following option:
+\begin{quote}
+  In a top-level unannotated definition, we quantify over all simple constraints that the solver returns. 
+  If there are some proper implications, reject the definition.
+\end{quote} 
+
+Finally, for top-level definitions it is always safe to eagerly apply any substitution arising from the solver
+without the danger of losing principal types (as in Example~\ref{ex:less-general-type}).
+To see this, assume that we are inferring a type for a top-level unannotated definition. Assume furthermore that 
+our solver outputs (i) a substitution $\theta$ and (ii) a set of remaining simple constraints $C$. 
+Because the environment is empty for a top-level definition it is always ok to eagerly apply the substitution
+$\theta$ to types and constraints (actually the substitution will have no effect on $C$ as an invariant of our solver) 
+without any danger of losing principal types. By contrast, if we performed solving for @let@-definitions under 
+non-empty environments, we could only apply such a substitution if we were entirely certain that the variable
+we are substituting for did not appear (and would not appear in the future!) in the environment variables. This 
+would be more complicated to achieve. 
+
+\subsubsection{Ambiguity and top-level definitions}
+
+There is one final issue with the generalization of 
+top-level definitions; that of ambiguity. Consider a top level definition which:
+\begin{itemize} 
+  \item has type @Int@ 
+  \item give rise to the constraint $F\;\beta \sim @Int@$ 
+\end{itemize} 
+Somehow we would like to reject this program as ambiguous. However a specification could guess $\beta \mapsto @Char@$ and
+in the presence of a top-level axiom $F\;@Char@ \sim @Int@$ the constraint is solvable. The question is how to specify
+and how to implement this ambiguity checking. 
+
+Formally, we will say that an expression has an ambiguous type 
+when $\Gamma \vdash e : \forall\as @.@ C \Rightarrow \tau$ but  $\Gamma \vdash (e\;@::@\;\forall\as @.@ C \Rightarrow \tau) : \tau$. To specify and implement this, we 
+need to give a rule for {\em checking} terms against types. In the OutsideIn approach we write: 
+\[\begin{array}{c}\prooftree 
+          P = \{ <C\cup D;\Gamma;e;\tau> \} 
+     -----------------------------------------------------{ann}
+      (C \land[\ol{a \mapsto \upsilon}]D),\Gamma \vdash (e\;@::@\;\forall\as @.@ D \Rightarrow \tau) : [\ol{a \mapsto \upsilon}]\tau , P
+     ~~~~~ 
+     \begin{array}{c} 
+      C,\Gamma,(x{:}\sigma) \vdash (e\;@::@\;\sigma) : \tau,P_1 \\ 
+      C,\Gamma,(x{:}\sigma) \vdash u : \upsilon,P_2
+     \end{array} 
+     -----------------------------------------------------{ann-let} 
+      C,\Gamma \vdash @let@ (x::\sigma) = e\;@in@\;u : \upsilon , P_1\cup P_2
+\endprooftree\end{array}\] 
+Hence, from an implementation point of view, annotations with polymorphic types 
+(the same is true for annotated @let@-definitions) give rise to implication constraints. The assumption of these constraints is the context of the polymorphic
+type, and the conclusion is the equality between the inferred and checked 
+(non-polymorphic) type in conjunction with the inferret constraint for the 
+term. 
+
+Now, ambiguity checking for top-level definitions can be detected in the specification with the following rule. 
+\[\begin{array}{c}\prooftree 
+     \begin{array}{c}
+      C;\epsilon \vdash e : \tau \quad \vdash (e\;@::@\;\forall\as @.@ C \Rightarrow \tau) : \tau
+     \end{array}
+     -----------------------------------------------------{let-top}
+      \vdash^{\fiddle{\star}} f = e : \forall\as @.@ C \Rightarrow \tau 
+\endprooftree\end{array}\] 
+Notice in particular the second premise, which is used to eliminate ambiguity. 
+From an implementation point of view, we detect ambiguity by following what 
+the specification rule does: Deferring a problem arising from checking amounts 
+to deferring immediately an implication constraint. 
+For our example we would create the implication constraint:
+\[ F\;b \sim @Int@ \supset F\;\beta \sim @Int@ \land (@Int@ \sim @Int@) \]
+which would fail, since $\beta$ belongs in the untouchable variables.
+
+Notice that this approach also works for type classes. If for example we infer a constraint
+$Show\;\beta$ but the type of a definition does not mention $\beta$ at all, then an implication constraint
+must be formed of the form: 
+\[  Show\;b \supset Show\;\beta \] 
+which cannot be solved.
+
+Finally, for a type that is unambiguous there is no problem. For example, assume that 
+the type that arises is not @Int@ but $\beta \to \beta$. Then we would generate the implication 
+constraint:
+\[  F\;b \sim @Int@ \supset (\beta \to \beta \sim b \to b) \land F\;\beta \sim @Int@ \] 
+which is perfectly solvable! Hence we have a sound and complete ambiguity check for
+top-level definitions. 
+
+%-------------------------------------------------------------------------------
+\subsection{Existential-variables-only given constraints}
+
+\dv{We need to reconsider this section. This section discusses {\bf one} possibility
+of adding skolem escape checks: Defer the skolem escape checks to the end and let the 
+solver use any strategy he wants and finally do the escape check. But that is not going
+to yield sound evidence. However, there is {\bf another} possibility. Push all skolems in 
+scope, inside the canonical constraints and restrict their interactions in ways that respect
+the scopes of the skolems. Finally at the end do the global skolem check for types. That 
+should work. So the {\bf only real reason} for not having skolems is that it seems a little
+un-natural to consider propers if they bring into scope some constraint, but not if they 
+bring some existential. Just that. I propose:
+\begin{itemize*} 
+  \item Restrict this section to the above argument (and have the next section also here 
+           which tells why in the absense of skolems we need explicit type instantiations)    
+  \item Have a big discussion section at the end of the paper about how 
+        to re-introduce the skolem escape checks where we present the material that is mostly
+        in this section now. 
+\end{itemize*}
+} 
+
+We consider the implication constraints of the form $[\alphas]\forall \as. \FGs
+\subset \SWs$ where the givens $\FGs$ mention only the existential type variables
+$\as$, i.e. $\tv{\FGs} \subseteq \as \land \fuv{\FGs} = \epsilon$. This situation
+arises frequently, e.g. for typical existential variable uses.
+
+\begin{example}
+Consider:
+\begin{code}
+data Showable where
+  Box :: forall a . Show a => a -> Showable
+
+toString (Box x) = show x
+\end{code}
+We get the constraint 
+\[ [\alpha] \forall a. @Show@\;a \supset @Show@\;a, \eqtype{\alpha}{@String@} \]
+where $\alpha$ is the return type of the function @toString@. This function is rejected
+by our algorithm because we would have to globally unify $\alpha$ under the local constraint
+$@Show@~a$.
+\end{example}
+
+One may be inclinded to treat this situation as a special case, where the
+wanted constraint becomes $\alphas\#\as,\SWs$ and $\FGs$ is added to the (global)
+given constraints. 
+\begin{example}
+For the example at hand, we would get $\alpha \# a, @Show@\;a,
+\eqtype{\alpha}{@String@}$, while $@Show@\;a$ becomes globally given.  Now, the
+global unification is possible and the function type checks with signature
+@toString :: Showable -> String@. The resulting System F$_C$ is sound too. Everything
+is fine and dandy.
+\end{example}
+
+However, it is dangerous to generalize from simple examples where everything
+works out fine. In general, not all is as easy as it seems.  Below are several
+scenario's illustrating complicating factors:
+\begin{itemize}
+\item Consider the wanted constraint $D\;@Int@, [\alpha] \forall a. C\;a\;@Int@ \supset \ldots$
+      and type class declaration @class D b => C a b@. Now adding, $C\;a\;@Int@$ to the globally given
+      constraints is unsound. We may use it together with the class declaration to derive given $D\;@Int@$.
+      This given $D\;@Int@$ may erroneously be used to discharge the globally wanted $D\;@Int@$.
+      This would be erroneous because it yields unsounded intermediate code, where the a given dictionary @x@
+      escapes its scope:
+      \begin{code}
+      ... superOfC x ... case ... of 
+                          K ... x -> ... 
+      \end{code}
+\item Similiar scope extrusion is possible through interaction of constraints.
+      Consider the wanted constraint $D\;\alpha, [\alpha]\forall a_1,a_2.
+      \eqtype{a_1}{[a_2]} \supset C\;a_1\;[\alpha]$, and 
+      @instance D c => C b [c]@.
+
+      Now, using the locally given equality, we may rewrite $C\;a_1\;[\alpha]$
+      to $C\;[a_2]\;[\alpha$, and, using the instance, to $D\;\alpha$. Now
+      we have two identical wanted type class constraints, and may discharge the ``global''
+      one in favor of the ``local'' one. However, this results again in scope extrusion.
+      \begin{code}
+      ... superOfC (x `cast` co) ... case ... of 
+                          K ... co -> ... 
+      \end{code}
+      If we'd done the discharging the other way around, things would have
+      worked out fine. However, this would haved to introduce a bias in the algortihm.
+\end{itemize}
+
+We conclude that the story is not as simple as rewriting the implication to
+$\alphas\#\as,\SWs$. Hence, it seems best for now not to introduce any form of
+complication to allow for special treatment.
+
+\subsubsection{Explicit type instantiations} 
+
+Recently, we decided to remove skolem escape checks entirely. This is OK if 
+there are no higher-rank types (and no impredicativity), in the sense that there 
+is always a type annotation we can provide to write any explicitly typed program we want. 
+
+On the other hand, if we don't have skolem escape checks, but only proper implication constraints
+the same is not true (\dv{I think!!}) for higher-rank types. Consider: 
+\begin{code} 
+  runST :: forall a. (forall s. ST s a) -> a 
+  
+  foo = runST (return 0) 
+\end{code} 
+
+The problem is that there is an instance constraint arising: 
+\[    \forall s. ST\;s\;@Int@ \preceq \forall s. ST\;s\;\alpha \] 
+Currently, our language of constraints allows us to convert this only to a {\em proper} 
+implication constraint, which will prevent any unification of $\alpha$ and hence the program 
+will be untypeable. 
+
+Luckily, in this case we can provide an annotation around @foo@ to fix this. 
+\begin{code} 
+  foo :: Int 
+  foo = runST (return 0) 
+\end{code}
+But that will not always be the case. If @runST@ had a different type, we'd be in trouble: 
+\begin{code} 
+  runSTfoo :: forall a. (forall s. ST s a) -> Bool 
+  
+  foo = runSTfoo (return 0) 
+\end{code} 
+Now, we have {\em absolutely no way} to specify what that $\alpha$ gets instantiated to. 
+One may think that we can annotate the use site of @runSTfoo@ but that will not work, as 
+it will give rise to a wanted constraint
+\[  \forall s.ST\;s\;\alpha \sim \forall s.ST\;s\;@Int@ \] 
+which may soundly be decomposed either to a proper implication (which unfortunately will
+prevent the instantiation of $\alpha$) or to a skolem escape check plus a simpler equality. 
+It is not type sound in general to just ignore the $\forall s$ and decompose this 
+to $ST\;s\;\alpha \sim ST\;s\;@Int@$.
+
+In the absense of skolem escape checks, we may introduce {\em explicit} type instantiations
+that tell us the types of unknown instantiations. For example:
+\begin{code} 
+  foo = runSTfoo {Bool} (return 0) 
+\end{code} 
+should work. Alternatively we may work harder to re-introduce skolem escape checks.
+(See Discussion section). 
+
+An advantage of adding explicit type instantiations on variables is that we get 
+impredicative polymorphism for very cheap. All impredicative instantiations can be 
+determined at constraint generation time, and the unifier has to only deal with unification
+variables ranging over monomorphic types (thus effectively transforming the impredicative
+type system to a higher-rank predicative one). 
+
+
+%% \dv{So, I am afraid we have to re-introduce the skolem escape checks, at the very 
+%% least for decomposing soundly instance and equality constraints when polymorhism is involved.
+%% A proposed plan for this paper however is: 
+%% \begin{itemize} 
+%%   \item Remove all higher-rank and impredicative polymorphism from the rules as a first 
+%%         approximations. Keep $\rho ::= \tau$ (like we did in our old JFP paper). Present the 
+%%         whole infrastructure of the solver with these restrictions. 
+%%   \item Then, proceed to add higher-rank {\em and} impredicative polymorphism, 
+%%         introducing the skolem escape checks for decomposing polymorphic instances, equalities, 
+%%         etc. 
+%% \end{itemize} 
+%% Thoughts?} 
+
+
+\section{The type-system, formally}
+
+In order to support higher-rank and impredicative polymorphism 
+without having to generalize function arguments it is convenient to present the type 
+system specification as a bidirectional judgement. This judgement is given in 
+Figure~\ref{fig:type-system} and uses the ``deferred typing problem'' formulation as the 
+OutsideIn specification.
+\begin{figure*}
+\[\begin{array}{c}
+  \ruleform{Q;\Gamma \vdash_R^\delta e : \rho} \\ \\ 
+  \prooftree 
+     \begin{array}{c} 
+        consistent(Q) \quad Q;\Gamma \vdash^\delta e : \rho \btr P  \\ 
+        \forall\rho', P', (Q;\Gamma \vdash^\delta : \rho' \btr P') \Rightarrow 
+                  \forall<Q_i;\Gamma_i;e_i;\rho_i> \in P', Q_i;\Gamma_i \vdash_R^\downarrow e_i : \rho_i
+     \end{array} 
+     -------------------------------------------------{RMain} 
+        Q;\Gamma \vdash_R^\delta e : \rho  
+  \endprooftree \\ \\ 
+  \ruleform{Q;\Gamma \vdash^\delta e : \rho \btr P} \\ \\ 
+   \prooftree
+         (\nu{:}\sigma) \in \Gamma \quad  Q \vdash \sigma \preceq \rho 
+       ----------------------------------{RVarCon} 
+         Q;\Gamma \vdash^\delta \nu : \rho \btr \emptyset 
+       ~~~~ 
+         (\nu{:}\forall\as_1\as_2.Q_1 \Rightarrow \rho_1) \in \Gamma \quad  Q \vdash [\ol{a_1 \mapsto \sigma}]\forall\as_2.Q_1 \Rightarrow \rho_1 \preceq \rho
+       ----------------------------------{RVarConExpl} 
+         Q;\Gamma \vdash^\delta \nu\{\sigmas\} : \rho \btr \emptyset 
+       ~~~~~ 
+         Q;\Gamma \vdash^\delta e : \rho_1 \btr P \quad Q \models \rho_1 \sim \rho_2
+       ----------------------------------{REq} 
+         Q;\Gamma \vdash^\delta e : \rho_2 \btr P
+       ~~~~ 
+        Q;\Gamma \vdash^\uparrow e_1 : \sigma_1 \to \sigma_2 \btr P_1 \quad 
+        Q;\Gamma \vdash^\downarrow_{poly} e_2 : \sigma_1 \btr P_2 \quad Q \vdash \sigma_2 \preceq \rho
+       ---------------------------------------------{RApp} 
+        Q;\Gamma \vdash^\delta e_1\;e_2 : \rho \btr P_1\cup P_2 
+       ~~~~~
+        Q;\Gamma,(x{:}\sigma_1) \vdash^\downarrow_{poly} e : \sigma_2 \btr P 
+       -------------------------------------------{RAbsChk} 
+        Q;\Gamma \vdash^\downarrow \lambda x @.@ e : \sigma_1 \to \sigma_2 \btr P 
+       ~~~~ 
+        Q;\Gamma,(x{:}\tau) \vdash^\uparrow e : \rho \btr P 
+       -------------------------------------------{RAbsInf} 
+        Q;\Gamma \vdash^\uparrow \lambda x @.@ e : \tau \to \rho \btr P 
+       ~~~~~ 
+        Q;\Gamma \vdash^\uparrow u : \rho_1 \btr P_1 \quad 
+        Q;\Gamma,(x{:}\rho_1) \vdash e : \rho_2 \btr P_2
+       ---------------------------------------------{RLet} 
+        Q;\Gamma \vdash^\delta @let@\;x = u\;@in@\;e : \rho_2 \btr P_1\cup P_2
+       ~~~~~ 
+        \begin{array}{c}
+        Q;\Gamma \vdash^\downarrow_{poly} u : \sigma \btr P_1 \quad 
+        Q;\Gamma,(x{:}\sigma) \vdash e : \rho \btr P_2 \\
+        \sigma = \forall\as @.@ Q \Rightarrow \rho' \quad \bs \# ftv(\sigma,\Gamma) \quad ([\ol{a \mapsto b}]Q) \land ([\ol{a \mapsto b}]\rho' = \rho') \vdash Q
+        \end{array} 
+       ---------------------------------------------{RLetAnn} 
+        Q;\Gamma \vdash^\delta @let@\;x@::@\sigma = u\;@in@\;e : \rho\btr P_1\cup P_2
+       ~~~~~ 
+        Q;\Gamma \vdash^\uparrow e : \rho_1 \btr P \quad 
+        Q;\Gamma \vdash^\delta p_i \to e_i : \rho_1 \to \rho \btr P_i
+       ------------------------------------------------{RCase} 
+        Q;\Gamma \vdash^\delta @case@\;e\;@of@\;\ol{p \to u} : \rho \btr P\cup (\bigcup_i{P_i})
+   \endprooftree \\ \\ 
+  \ruleform{Q;\Gamma \vdash^\delta p \to e : \rho_1 \to \rho_2} \\ \\ 
+  \prooftree
+     \begin{array}{c} \ \\ 
+        K{:}\forall\as @.@ \epsilon \Rightarrow \ol{\upsilon} \to @T@\;\as \\
+        \theta = [\ol{a \mapsto \sigma}] \quad 
+        Q;\Gamma,(\ol{x{:}\theta\upsilon}) \vdash^\downarrow e : \rho \btr P
+     \end{array} 
+     ---------------------------------------------{RVPatChk} 
+      Q;\Gamma \vdash^\downarrow K\;\xs \to e : @T@\;\sigmas \to \rho \btr P 
+     ~~~~
+     \begin{array}{c} \ \\ 
+        K{:}\forall\as @.@ \epsilon \Rightarrow \ol{\upsilon} \to @T@\;\as \\
+        \theta = [\ol{a \mapsto \sigma}] \quad 
+        Q;\Gamma,(\ol{x{:}\theta\upsilon}) \vdash^\uparrow e : \tau \btr P
+     \end{array} 
+     ---------------------------------------------{RVPatInf} 
+      Q;\Gamma \vdash^\uparrow K\;\xs \to e : @T@\;\sigmas \to \tau \btr P 
+     ~~~~~
+     \begin{array}{c} 
+        K{:}\forall\as\bs @.@ Q_1 \Rightarrow \ol{\upsilon} \to @T@\;\as \quad \bs \neq \epsilon \lor Q \neq \epsilon \\ 
+        ftv(Q,\Gamma,\sigmas,\rho) \cap \bs = \emptyset \quad \theta = [\ol{a \mapsto \sigma}] \\ 
+        P = \{<Q \land \theta Q_1;\Gamma,(\ol{x{:}\theta\upsilon});e;\rho>\}
+     \end{array} 
+     ---------------------------------------------{RGPatChk} 
+      Q;\Gamma \vdash^\downarrow K\;\xs \to e : @T@\;\sigmas \to \rho \btr P 
+     ~~~~
+     \begin{array}{c} 
+        K{:}\forall\as\bs @.@ Q_1 \Rightarrow \ol{\upsilon} \to @T@\;\as \quad \bs \neq \epsilon \lor Q \neq \epsilon \\ 
+        ftv(Q,\Gamma,\sigmas,\tau) \cap \bs = \emptyset \quad \theta = [\ol{a \mapsto \sigma}] \\ 
+        P = \{<Q \land \theta Q_1;\Gamma,(\ol{x{:}\theta\upsilon});e;\tau>\}
+     \end{array} 
+     ---------------------------------------------{RGPatInf} 
+      Q;\Gamma \vdash^\delta K\;\xs \to e : @T@\;\sigmas \to \tau \btr P 
+  \endprooftree  \\ \\ 
+  \begin{array}{cc} 
+    \begin{array}{c}
+      \ruleform{Q;\Gamma \vdash^\downarrow_{poly} e : \sigma; P} \\ \\ 
+      \prooftree 
+        Q;\Gamma \vdash^\downarrow e : \rho ; P
+        ----------------{ChkNoCtx} 
+        Q;\Gamma \vdash^\downarrow_{poly} e : \rho ; P 
+        ~~~~ 
+        (\as \neq \epsilon \lor Q_i \neq \epsilon) \quad P = <QQ_1;\Gamma;e;\rho> 
+        -----------------------------------{ChkCtx}
+        Q;\Gamma \vdash^\downarrow_{poly} e : \forall\as @.@ Q_1 \Rightarrow \rho ; P 
+      \endprooftree 
+    \end{array} & 
+   \begin{array}{c}
+   \ruleform{Q \vdash \sigma \preceq \rho} \\ \\ 
+   \prooftree
+        \theta = [\ol{a \mapsto \tau}] \quad Q \models \theta Q_1
+       -------------------------------------{Inst}
+        Q \vdash \forall\as @.@ Q_1 \Rightarrow \rho_1 \preceq \theta\rho_1
+   \endprooftree
+   \end{array} 
+  \end{array} % cc 
+\end{array}\] 
+\caption{Type system specification}\label{fig:type-system} 
+\end{figure*} 
+
+There are a few things to be remarked about Figure~\ref{fig:type-system}.
+\dv{Issues we are not sure about}. 
+
+\begin{itemize} 
+  \item Notice that abstractions in inference mode bind variables with monomorphic types.
+        But such types may well contain type functions. If we allow a type function to be 
+        one that may be equal to a polymorphic type then we should probably reject the program
+        to achieve type inference completeness. Hence we would need a side-condition on the 
+        rule \rulename{RAbsInf}. Additionally, when we instantiate with monomorphic types 
+        we have to make similar restrictions. One could impose side-conditions on these rules, 
+        however a more general approach would be to {\em require} (for example by restricting
+        the shape of type functions) that it can never be the case that: 
+        \[  F\;\taus \sim \forall\as @.@ Q \Rightarrow \rho \] 
+        In fact, $\rho$-types are no good either. 
+        \begin{definition}[Requirement for type inference completeness] 
+          Whenever \[ Q \vdash F\;\taus \sim \sigma_1 \] it has to be the case that $\sigma_1 = \tau_1$ for some 
+          monomorphic $\tau_1$.
+        \end{definition} 
+   \item Notice that checking polymorphic types with contexts, \rulename{ChkCtx} defers problems.
+         The deferred problems are only checking problems (\rulename{RMain} only checks against 
+         the deferred problems). Notice tha rule \rulename{RGPat} requires that the returned 
+         type from the right-hand side of a branch is a $\tau$-type and not a $\rho$-type. The reason
+         is that OutsideIn approach always pushes ``in'' a type in a branch. That type will 
+         include unification variables that could be mapped to monomorphic only types. If we
+         were to allow $\rho$-types in the return type of branches, that would mean that we would
+         have to somehow separate the polymorphic ``shapes'' of types from the monomorphic 
+         parts; which seems complicated to support. A simpler solution is to simply require
+         $\tau$ return types from branches that introduce contexts. 
+
+   \item The definition of consistency checking is more involved than the ICFP 2009 paper. 
+         In particular there we said that $Q$ is consistent, iff there exists a substitution
+         $\theta$ such that $\models \theta Q$. However our algorithm is not complete in this respect. In 
+         particular our algorithm may, for example, output a constraint $F\;\beta \sim @Int@$ after
+         canonicalizing some givens, which may not be satisfiable (if currently there exists
+         no top-level axiom for $F$, for instance). Hence, we refine our notion of consistency
+         to:
+         \begin{definition}[Consistency] 
+            We write $consistent(Q)$ iff there exists some ``proper'' extension of 
+            the ``world'' (i.e. our top-level axioms) in which there exists 
+            a substitution $\theta$ so that $\models \theta Q$. By proper our intention is to say that the world
+            is itself consistent, but to avoid self-reference we might get away with just 
+            the condition that in that world:
+            Whenever $\models @T_1@\;\sigmas_1 \sim @T_2@\;\sigmas_2$ for closed $\sigmas_1$ and  
+            $\sigmas_2$, it will be the case that $@T_1@ = @T_2@$. 
+         \end{definition} 
+\end{itemize} 
+
+\subsection{Top-level definitions} 
+
+The rules for top-level definitions, according to our discussion in previous section, 
+appear in Figure~\ref{fig:top-level}. 
+
+\begin{figure} 
+\[\begin{array}{c}\prooftree 
+     \begin{array}{c}
+       ftv(\Gamma) = \emptyset \quad Q; \Gamma \vdash_R^\uparrow e : \rho \quad \bs \# ftv(Q,\rho) \\  
+       \ ([\ol{a \mapsto b}]Q) \land ([\ol{a \mapsto b}]\rho = \rho) \vdash Q 
+%%       \epsilon;\Gamma \vdash_R^\uparrow @let@\;f\;@::@\forall\as @.@ Q \Rightarrow \rho = e\;@in ()@ : @()@ \vspace{1pt}
+     \end{array}
+     -----------------------------------------------------{Top}
+       \Gamma \vdash^{\fiddle{\star}} f = e : (f{:}\forall\as @.@ Q \Rightarrow \rho)
+     ~~~~~
+      \begin{array}{c} 
+       ftv(\Gamma) = \emptyset \\ 
+       \epsilon;\Gamma \vdash_R^\uparrow @let@\;f@::@\;(\forall\as @.@ Q \Rightarrow \rho) = e\;@in ()@ : @()@ 
+%%      \ ([\ol{a \mapsto b}]Q) \land ([\ol{a \mapsto b}]\tau_1 = \tau_1) \vdash Q 
+      \end{array}
+     -----------------------------------------------------{TopAnn}
+      \Gamma \vdash^{\fiddle{\star}} f\;@::@\forall\as @.@ Q \Rightarrow \rho = e : (f{:}\forall\as @.@ Q \Rightarrow \rho)
+\endprooftree\end{array}\] 
+\caption{Top-level definitions}\label{fig:top-level} 
+\end{figure} 
+
+
+\paragraph{Ambiguity}
+
+The signatures are generated in inference mode are guaranteed to
+be non-ambiguous, by the subsequent check. 
+This guarantees that the function is callable with the inferred
+signature, possibly in an extension of the world.
+
+In checking mode, we perform a similar check indirectly inside the $\vdash_R$ judgement. 
+%% do not guarantee non-ambiguity. The programmer
+%% may write a signature for which the function is not callable
+%% because of ambiguity reasons. For instance,
+%% \begin{code}
+%%   f :: forall a. F a ~ Int => Int -> Int
+%%   f x = x
+%% \end{code}
+%% is not callable due to ambiguity. Our specification does not
+%% reject this signature though.
+
+\subsection{Recursive definitions} 
+
+\dv{Discuss recursion. Rule \rulename{RLetAnn} remains the same, only we add $x$ in 
+the environment when type checking $u$. Rule \rulename{RLet} is split in two parts, depending
+on whether $x$ appear in $u$ or not. If it does, we add it with a $\tau$ type in the context to
+avoid the problems of polymorphic recursion and require $u$ also getting type $\tau$. 
+If it doesn't we don't add it in the context when checking $u$ and we allow $u$ to be assigned
+a $\rho$-type.} 
+
+\subsection{Proof theory} 
+
+\dv{Here we have to define the judgement $Q_1 \models Q_2$ that is probably just an equational
+theory plus the rules for instances and superclasses for deriving class constraints.} 
+\dv{todo} 
+
+
+
+
+
+%===============================================================================
+\section{Formal setup} 
+
+\newcommand{\col}[1]{\stackrel{\tiny{\mathtt{\tiny#1}}}{:}} 
+\newcommand{\WpRef}[1]{\omega} 
+\newcommand{\Wp}[1]{{\cal E}^{\mathsf{#1}}} 
+\newcommand{\I}{{\cal I}} 
+\newcommand{\J}{{\cal J}} 
+
+%% \newcommand{\at}{@}
+
+%-------------------------------------------------------------------------------
+\subsection{Notational conventions}
+
+We use $\xs$ to denote a sequence $x_1,\ldots,x_n$. Additional conventions
+for sequences are listed in the following table:
+\[
+\begin{array}{|c|c|}
+\hline
+\text{notation}         & \text{meaning} \\
+\hline
+\xs                     & x_1,\ldots,x_n \\
+y, \xs                  & y,x_1,\ldots,x_n \\
+\xs, y                  & x_1,\ldots,x_n,y \\
+\xs,\ys                 & x_1,\ldots,x_n,y_1,\ldots,x_n \\
+f(\xs)                  & f(x_1),\ldots,f(x_n) \\
+\xs^m                   & x_1,\ldots,x_m \\
+\hline
+\end{array}
+\]
+
+
+\newcommand\tyapp[2]{#1\{#2\}} 
+
+
+
+\begin{figure*}
+\[\begin{array}{llrl} 
+   & \nu & ::= & x \mid K \\ 
+   & e & ::= & \nu \mid \tyapp{\nu}{\sigmas} \mid \lambda x @.@ e \mid \lambda(x{:}\sigma) @.@ e \mid e_1\;e_2 \mid K \mid \\
+   &  &   \mid  & @let@\;x = u\;@in@\;e  \mid @let@\;x@::@\sigma = u\;@in@\;e \\ 
+   &  &  \mid   & @case@\;e\;@of@\;p_{1..m} \to e_{1..m} \\
+   &  &    \mid & \Wp{T}[e] \\ 
+   & p & ::= & K\;\as\;\Gamma \to e  \\ \\ 
+   & \Gamma & ::= & \epsilon \mid (\nu{:}\sigma),\Gamma \mid (g{:}\eqtype{\sigma_1}{\sigma_2}),\Gamma \mid \Gamma \\ \\ 
+
+  \text{Introduction wrappers}        & \Wp{T} & ::= & \WpRef{} \\ 
+                            &        &   \mid &  \Lambda a.\Wp{T}  \\
+                            &        &   \mid & \lambda(x{:}D\;\sigmas). \Wp{T} \\ 
+                            &        &   \mid & \Lambda c{:}\sigma_1\sim\sigma_2.\Wp{T} \\
+                            &        &   \mid & \Wp{A} \\ 
+% \text{Dictionary sharing} & \Wp{L} & ::= & \WpRef{L} \mid @let@\; x = e\;@in@\;\Wp{L} \mid \Wp{A} \\ 
+  \text{Elimination wrappers} & \Wp{A} & ::= & \Wp{A}\;\sigma \mid \Wp{A}\;\de \mid \Wp{A}\;\phi \mid \Wp{A} \triangleright \phi \mid \bullet \\ 
+
+  \text{Coercions}         & \phi & ::= & g \mid \gamma \mid \sigma \mid \phi\;\phi \mid C\;\sigmas \mid c \mid \sym{\phi} \mid S_n\;\phis  \\ 
+                           &   &  \mid   & \phi_1\circ\phi_2 \mid \dleft{\phi} \mid \dright{\phi} \mid \forall a.\phi \mid \coinst{\phi}{\sigma} \\ 
+  \text{Coercion variables} & \delta & ::= & g \mid \gamma \\ \\ 
+  \text{Dictionary expressions} & \de & ::= & \chi \mid x \mid {\color{red} \ldots } \\ \\ 
+  \text{Coercion variables} &   c   \\ 
+  \text{Coercion unification variables} & \gamma \\ 
+  \text{Dictionary unif. variables} & \chi \\ 
+  \text{Wrapper unif. variablers}   & \WpRef{}
+\end{array}\]\caption{Instrumented term syntax and evidence}\label{fig:instrumented-syntax} 
+\end{figure*}
+
+
+
+%-------------------------------------------------------------------------------
+\subsection{Types}
+
+\begin{figure*}[t]
+\[\begin{array}{llrl} 
+  \text{Polymorphic types} & \sigma & ::= & \forall\as @.@ \pi \\
+  \text{Top-quantifier-free types} & \pi & ::= & \ol{Q} \Rightarrow \rho \\
+  \text{Top-quantifier-free, context-free types}  & \rho & ::= & @T@ \mid S_n\sigmas \mid \sigma\;\sigma \mid \tau \\ 
+  \text{Monomorphic types} & \tau & ::= & a \mid \alpha \mid @T@ \mid S_n\;\taus \mid \tau\;\tau  \\  \\ 
+  \text{Type constraints} & Q & ::= & D\;\taus \mid \eqtype{\sigma}{\sigma} \\  \\ 
+  
+  \text{Type variables}    &    a,b \\ 
+  \text{Unification variables} & \alpha,\beta \\ 
+
+\end{array}\]
+\caption{Types and coercions}\label{fig:types}  
+\end{figure*} 
+
+Figure~\ref{fig:types} lists the syntax for types. Polymorphic types $\sigma$
+are top-quantifier-free types $\pi$, optionally preceded by one or more
+quantifiers $\forall a$. Top-quantifier-free types $\pi$ are
+top-quantifier-free and context-free $\rho$ types preceded by an optional
+context of one or more type constraints. Type constraints $Q$ are either type
+class constraints $D\;\taus$ or equality constraints $\eqtype{\sigma}{\sigma}$.
+
+A top-quantifier-free and context-free type $\rho$ is either a (injective) type
+constructor @T@, an application $S_n\;\sigmas$ of a type synonym family
+constructor $S_n$ with arity $n$ to $n$ polymorphic types $\sigmas$, an
+application $\sigma\;\sigma$ of one polymorphic type to another, or a
+monomorphic type $\tau$. A monomorphic type $\tau$ is a (rigid) type variable
+$a$, an (injective) type constructor @T@, an application $S_n\;\sigmas$ of a
+type synonym family constructor $S_n$ with arity $n$ to $n$ monomorphic types
+$\taus$, or the application $\tau\;\tau$ of one monomorphic type to another.
+Finally, we use $\alpha$ to denote a unification variable for any of these types.
+
+Coercions $\phi$ are evidence for type equalities. We use $\gamma$ to denote a
+coercion unification variable while a rigid coercion variable is denoted by
+$c$.  Coercion axioms (defined through type family instances) are denoted by
+$C$ and are always fully applied, to zero or more polymorhpic types $\sigmas$.
+A polymorphic type $\sigma$ is a coercion from that type to itself. The
+symmetric and transitive forms of coercions are $\sym{\phi}$ and
+$\phi_1\circ\phi_2$.  The application $\phi\;\phi$ denotes the point-wise
+application on both sides of the application.  Similarly, $S_n\;\phis$ denotes
+the full point-wise application of a type synonym constructor $S_n$ with arity
+$n$ to $n$ coercions. A coercion is point-wise decomposed by $\dleft{\phi}$ and
+$\dright{\phi}$ in respectively the left and the right components of type
+application. Finally, $\forall a.\phi$ and $\coinst{\phi} \sigma$ denote
+respectively point-wise type abstraction and type application.
+
+\tom{Rules for coercions needed for proper understanding.}
+
+%-------------------------------------------------------------------------------
+\subsection{Expressions}
+
+\begin{figure}
+\[\begin{array}{lrl} 
+   \nu & ::= & x \mid K \\ 
+   e & ::= & \nu \mid \lambda x @.@ e \mid \lambda(x{:}\sigma) @.@ e \mid e_1\;e_2 \mid K \mid \\
+     &   \mid  & @let@\;x = u\;@in@\;e  \\ 
+     &  \mid   & @case@\;e\;@of@\;p_{1..m} \to e_{1..m} \\
+   p & ::= & K\;\xs \to e  
+\end{array}\]\caption{Source term syntax}\label{fig:syntax} 
+\end{figure}
+
+\newcommand{\typeCon}[1]{\mathit{typeCon}(#1)}
+The syntax of instrumented terms is given in Figure~\ref{fig:instrumented-syntax}. The interesting
+part, is the expression $\Wp{T}[e]$, which instruments a source-level expression with 
+a ``wrapper'' context, to be defined in the next section. Notice that environments $\Gamma$ 
+contain special bindings of the form $(x{:}\bot)$. These will serve for @let@-bound 
+expressions, whose System F type is not known at constraint-generation-time. 
+
+
+
+%-------------------------------------------------------------------------------
+\subsection{Expression Wrappers}
+
+%% \begin{figure}
+%% \[\begin{array}{llrl}
+
+%% \end{array}\] 
+%% \caption{Evidence syntax}\label{fig:wrappers} 
+%% \end{figure} 
+
+An expression \textit{wrapper} $\Wp{}$ is a function that wraps additional
+syntactic elements (binders, applications) around a System F$_{C}$ expression
+$e$, yielding a new System F$_C$ expression. The application of a wrapper $\Wp{}$ to
+an expression $e$ is denoted as $\Wp{}[e]$.
+
+We have stratified wrappers into two different classes: 1. wrappers $\Wp{T}$ introducing
+type, type class dictionary and coercion abstractions; and 2. wrappers $\Wp{A}$
+applying types, type class dictionaries and coercions as well as casting using a coercion.
+
+These wrappers are best understood in terms of the definition of wrapper application:
+\[\begin{array}{rcl}
+  (\Lambda a.\Wp{T})[e] & = & \Lambda a.(\Wp{T}[e]) \\
+  (\lambda(x{:}D\;\sigmas).\Wp{T})[e] & = & \lambda(x{:}D\;\sigmas).(\Wp{T}[e]) \\
+  (\Lambda c{:}\sigma_1\sim\sigma_2.\Wp{T})[e] & = & \Lambda c{:}\sigma_1\sim\sigma_2.(\Wp{T}[e]) \\
+  (\Wp{A}\;\sigma)[e] & = & (\Wp{A}[e])\;\sigma \\
+  (\Wp{A}\;x)[e]  & = & (\Wp{A}[e])\;x \\
+  (\Wp{A}\;\phi)[e]  & = & (\Wp{A}[e])\;\phi \\
+  (\Wp{A} \triangleright \phi)[e]    & = & (\Wp{A}[e]) \triangleright \phi \\
+  \bullet[e] & = & e 
+  \end{array}
+\]
+
+The class of typing wrappers also contains unfication variables $\WpRef{T}$.
+These denote that the choice of wrapper is deferred. The wrapper application is
+deferred accordingly.
+
+\tom{Change cast wrapper application to not cast if $\phi$ is reflexive coercion $\sigma$.}
+
+%===============================================================================
+\section{Constraint Generation}\label{s:generation}
+
+\newcommand{\highlight}[1]{{\color{red}#1}}
+\newcommand{\translated}[1]{{\color{blue}#1}}
+\newcommand{\evidence}[1]{{\color{blue}#1}}
+\newcommand{\fresh}[1]{#1\;\text{fresh}} 
+\newcommand{\bigabs}[1]{{\bf\Lambda}(#1)} 
+
+\dv{I have not yet reformulated this in a bidirectional form, as we have to decide 
+on our presentation form. It will actually simplify a bit constraint generation 
+(such as the application rule) to switch to a bidirectional form, I believe.} 
+
+The constraint generation phase generates type constraints $\SW$ to be solved by the
+type checker. The main judgement is $\Gamma \cgen e ~~> \rho ; \SW; \translated{e'}$ which
+expresses that, in environment $\Gamma$, source expression $e$ has type $\rho$ subject to the constraint
+$\SW$. The corresponding System F$_C$ expression is $e'$, which contains unresolved parts
+in the form of unification variables for types and wrappers. The unification variables will
+be determined by the constraint solver, when resolving the constraint $\SW$.
+
+The environment $\Gamma$ is a set of typings $(\nu:\sigma)$, where $\nu$ is
+either a variable $x$ or a data constructor $K$. The initial environment is seeded
+with all data constructor typings.
+ 
+%-------------------------------------------------------------------------------
+\subsection{Generated Constraints}
+
+
+
+\begin{figure}
+\[\begin{array}{llrl}
+   \text{Given}  & \FG & ::=  &  (x \col{G} D\;\taus) \\
+                 &    &   \mid  &   (g \col{G} \eqtype{\sigma_1}{\sigma_2}) \\ 
+   \text{Wanted} & \SW & ::= &  (\chi \col{W} D\;\taus) \\ 
+                 &    &  \mid   &  (\gamma \col{W} \eqtype{\sigma_1}{\sigma_2}) \\ 
+%%                 &    &  \mid   & @def@\;\WpRef{T} : (\alpha \in \varsigma )\;@in@\; \SWs \\ 
+%%                 &    &  \mid   & {\color{red} \WpRef{T} : \sigma_1 \preceq \sigma_2} \\ 
+                 &    &  \mid   & [\alphas](\FGs \supset \SWs) \\
+   \text{Schemes} & \varsigma &  ::= & [\alphas] (\SWs \Rightarrow \rho) 
+%% \text{Constraints} & \I,\J & ::= \FG \mid \SW \mid \I,\I \mid \epsilon  \\ 
+\end{array}\] 
+\caption{Generated (source-level) constraints}\label{fig:generated-constraints}
+\end{figure}
+
+The syntax of generated constraints is listed in
+Figure~\ref{fig:generated-constraints}.  There are two kinds of constraints:
+\textit{given} constraints $\FG$ that may be used to show that the \textit{wanted}
+constraints $\SW$ actually hold. Only type class and equality constraints come in the
+two forms (indicated by {\tt W} or {\tt G}); all other constraints
+are wanted constraints only.
+
+Each constraint is annotated with evidence that it holds. In the case of given
+constraints, the evidence is of course given.  In the case of wanted
+constraints the evidence is to be determined. For type class constraints, the
+evidence is a dictionary name $x$ (given) or a dictionary expression unification 
+variable $\chi$ (wanted). For equational constraints it is a rigid
+coercion variable $g$ (given) or a coercion unification variable $\gamma$ (wanted).
+
+%% The deferred signature constraint $@def@\;\WpRef{T} : (x \in [\alphas](\SW_1
+%% \Rightarrow \rho))\;@in@\; \SW$ denotes that $x$'s signature is a generalization
+%% of $\rho$, subject to the wanted constraint $\SW_1$. Here $x$ is a variable
+%% defined by a @let@-binding. The variables $\alphas$ are in the environment and
+%% may not be instantiated when solving $\SW_1$. The signature of $x$ is in scope
+%% for the wanted constraints, which may refer to it via an instance constraint
+%% (explained below). The wrapper $\WpRef{T}$ is applied to $x$'s body and serves
+%% to introduce the generalization from $\rho$ to a polymorphic type.
+
+%% The instance constraint $\WpRef{T} : \sigma_1 \preceq \sigma_2$ denotes that $\sigma_2$ is
+%% a polymorphic instance of $\sigma_1$. The wrapper $\WpRef{T}$ around
+%% $x$'s use serves as evidence for this instance.
+%% \begin{example}
+%% Assume that $\sigma_2$ is @forall a. Ord a => a -> a@ and $\sigma_1$ is 
+%%                         @forall a. Eq a => a -> b@.
+%% Hence, $\sigma_2$ is a polymorphic instance of $\sigma_1$, with the following
+%% wrapper applied to the term of type $\sigma_1$: 
+%% \[ \Lambda a.\lambda(y{:}@Ord@\;a).@let@\;z = @eqSuperOfOrd@\;y\;@in@\;((\bullet\;z)\;a)[x] \]
+%% where @eqSuperOfOrd@ selects the @Eq a@ super class dictionary from an @Ord a@ dictionary.
+%% Note that the wrapper is an abstraction wrapper which contains dictionary
+%% sharing wrapper which in turn contains an application wrapper.
+%% \end{example}
+
+The implication constraint $\WpRef{L} : [\alphas](\forall\as @.@ \FG \supset
+\SW)$ denotes that wanted constraint $\SW$ should hold provided that given
+constraint $\FG$ holds. The variables $\as$ may not escape from the scope in
+which they are generated, and the unification variables $\alphas$ that live in
+the environment may not be instantiated when solving $\SW$. If $\FG \equiv
+\mathit{true}$, then the implication constraint is degenerate; it is
+abbreviated to $\WpRef{L} : [\alphas](\forall\as @.@ \SW)$. Now the $\alphas$
+may be instantiated, just not to any of the $\as$.
+
+%% Finally, also (commutative and associative) conjunctions $\SW \land \SW$ of
+%% constraints are generated, and the empty conjunction of constraints
+%% $\mathit{true}$.
+
+\newcommand{\toWanted}[1]{\textit{toWanted}(#1)}
+\newcommand{\toGiven}[1]{\textit{toGiven}(#1)}
+\newcommand{\toGivenEnv}[1]{\textit{toEnv}(#1)}
+\newcommand{\toAppWrap}[1]{\textit{toWrap}(#1)}
+\newcommand{\toContext}[1]{\textit{toQ}(#1)}
+
+% Dictionary and coercion evidence can be extracted again from a generated constraint $\I$
+% by means of $\dictVars{\I}$ and $\coVars{\I}$ respectively:
+% \[
+% \begin{array}{rcl}
+% \dictVars{x \col{W} D\;\taus} & = & x \\
+% \coVars{x \col{W} D\;\taus} & = &  \\
+% \dictVars{\gamma \col{W} \sigma_1 \sim \sigma_2} & = & \\
+% \coVars{\gamma \col{W} \sigma_1 \sim \sigma_2} & = & \gamma\\
+% \dictVars{\I_1 \land \I_2} & = & \dictVars{\I_1}\;\dictVars{\I_2}\\
+% \coVars{\I_1 \land \I_2} & = & \coVars{\I_1}\;\coVars{\I_2}\\
+% \end{array}
+% \]
+
+
+%-------------------------------------------------------------------------------
+\subsection{Constraint Generation Rules}
+\newcommand{\mkImpl}[4]{\textit{mkImpl}(#1 ; #2 ; #3 ; #4)}
+
+\begin{figure*}
+\[\begin{array}{c}
+\ruleform{\cgen \sigma \preceq^\delta \rho ~~> \SWs,\Wp{A}} \\ \\ 
+ \prooftree
+   \begin{array}{c} 
+    \fresh{\alphas} \quad \theta = [\as \mapsto \alphas] \\ 
+    \SWs = \toWanted{\theta \ol{Q}} \quad \Wp{A} = \toAppWrap{\SWs}  
+   \end{array} 
+   -------------------------------{iinst} 
+     \cgen \forall\as @.@ \ol{Q} \Rightarrow \rho  \preceq^\uparrow \theta\rho ~~> \SWs;\Wp{A}
+   ~~~~ 
+   \begin{array}{c} 
+    \fresh{\alphas} \quad \theta = [\as \mapsto \alphas] \\ 
+    \SWs = \toWanted{\theta \ol{Q}} \quad \Wp{A} = \toAppWrap{\SWs}  
+   \end{array} 
+   -------------------------------{cinst} 
+     \cgen \forall\as @.@ \ol{Q} \Rightarrow \rho  \preceq^\downarrow \rho' ~~> \SWs,(\gamma\col{W} \theta\rho \sim \rho');(\Wp{A} \triangleright \gamma)
+%%    ~~~~ 
+%%    \begin{array}{c} \ \\ 
+%%      \fresh{\WpRef{}} 
+%%    \end{array} 
+%%    -------------------------------{cinst} 
+%%      \cgen \sigma \preceq^\downarrow \rho ~~> (\WpRef{} : \sigma \preceq \rho); \WpRef{} 
+ \endprooftree \\ \\ 
+%% \ruleform{\Gamma \cgen e :^\uparrow \sigma ~~> \SWs; \translated{e'}} \\ \\ 
+%% \prooftree 
+%%    \begin{array}{c} 
+%%       \Gamma \cgen e :^\downarrow \rho ~~> \SWs_e; \translated{e'} \\
+%%       \FGs = \toGiven{\ol{Q}} \quad \Gamma_\mathtt{G} = \toGivenEnv{\FGs}  \quad 
+%%     \SWs = \left\{\begin{array}{ll}
+%%                   [fuv(\Gamma,\rho)] (\FGs \supset \SWs_e) & \FGs \not\equiv \epsilon \lor \bs \not\equiv \epsilon \\ 
+%%                   \SWs_e                    & \FGs \equiv \epsilon \land \bs \equiv \epsilon
+%%                  \end{array}\right.  
+%%     \end{array} 
+%%     -----------------------------------------------{checks} 
+%%     \Gamma \cgen e :^\downarrow (\forall\as @.@ \ol{Q} \Rightarrow \rho) ~~> \SWs; \translated{(\Lambda\as @.@ \Lambda\Gamma_{\mathtt{G}} @.@ \bullet)[e']}
+%% \endprooftree \\ \\ \\ 
+\ruleform{\Gamma \cgen^{poly} e :^\downarrow \sigma;\translated{e'}} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   \FGs = \toGiven{\ol{Q}} \quad \Gamma_\mathtt{G} = \toGivenEnv{\FGs} \quad \betas = fuv(\Gamma) \\ 
+    \Gamma \cgen e :^\downarrow \rho ~~> \SWs_1; \translated{e_1'} \quad \SWs = \mkImpl{\betas}{\as}{\FGs}{\SWs_1} 
+  \end{array} 
+  -----------------------------------------------------------------------{poly-chk} 
+   \Gamma \cgen^{poly} e :^\downarrow \forall\as @.@ \ol{Q} \Rightarrow \rho; \SWs;\translated{(\Lambda\as @.@ \Lambda\Gamma @.@ \bullet)[e_1']} 
+\endprooftree \\ \\ 
+\ruleform{\Gamma \cgen e :^\uparrow \rho ~~> \SWs; \translated{e'}} \\ \\ 
+\prooftree
+ \begin{array}{c} \phantom{\sigma} \\ 
+   (\nu{:}\sigma) \in \Gamma \quad \cgen \sigma \preceq^\delta \rho ~~> \SWs; \Wp{A} 
+ \end{array} 
+ -----------------------------{avar} 
+ \Gamma \cgen \nu  :^\delta \rho ~~> \SWs; \translated{\Wp{A}[\nu]}
+%% ~~~~ 
+%%   \begin{array}{c} 
+%%    (x{:}@let@\;\alpha_x) \in \Gamma 
+%%   \end{array} 
+%%  ---------------------------------------------------{lvar} 
+%%  \Gamma \cgen x :^\uparrow \alpha ~~> (\WpRef{} : \alpha_x \preceq \alpha); \translated{\WpRef{T}[x]}
+ ~~~~
+  \begin{array}{c} 
+  (\nu{:}\forall\as\bs @.@ \ol{Q} \Rightarrow \rho) \in \Gamma \quad \theta = [\ol{a \mapsto \sigma}] \\
+   \cgen \forall\bs @.@ \theta\ol{Q} \Rightarrow \theta\rho \preceq^\delta \rho_s ~~> \SWs; \translated{\Wp{A}} 
+  \end{array} 
+ -----------------------------------------------------{lvarinst} 
+ \Gamma \cgen \tyapp{\nu}{\sigmas} :^\delta \rho_s ~~> \SWs;
+       \translated{ (\Wp{A}[\bullet [\sigmas]])[\nu]}
+ ~~~~~ 
+ \begin{array}{c} 
+   \Gamma \cgen e_1 :^\uparrow \rho_1 ~~> \SWs_1; \translated{e_1'} \quad \cgen \rho_1 =^{\to} \sigma_1 \to \sigma_2 ~~> \SWs_2;\translated{\phi} \quad
+   \Gamma \cgen^{poly} e_2 :^\downarrow \sigma_2 ~~> \SWs_3; \translated{e_2'} \\ 
+%%    \sigma_1 = \forall\as @.@ \ol{Q} \Rightarrow \rho_1' \quad \FGs = \toGiven{\ol{Q}} \quad \Gamma = \toGivenEnv{\FGs} \\ 
+%%    \SWs_4 = \mkImpl{fuv(\Gamma,\sigma_1)}{\as}{\FGs}{\SWs_3, (\gamma \col{W} \rho_2 \sim \rho_1')}  \quad \fresh{\gamma} \\ 
+   \cgen \sigma_2 \preceq^\delta \rho ~~> \SWs_4;\Wp{A}_{res} \quad 
+   \SWs_{out} = \SWs_1,\SWs_2,\SWs_3,\SWs_4
+ \end{array} 
+ ---------------------------------------------------{app} 
+ \Gamma \cgen e_1\;e_2 :^\delta \rho ~~> \SWs_{out} ; \translated{\Wp{A}_{res}[((\bullet \triangleright \phi)[e_1'])\;e_2']}
+ ~~~~~
+ \begin{array}{c}
+    \Gamma,(x{:}\alpha) \cgen e :^\uparrow \rho ~~> \SWs; \translated{e'} \quad \fresh{\alpha}
+ \end{array}
+ ----------------------------------------------------{abs} 
+ \Gamma \cgen \lambda x @.@ e :^\uparrow \alpha \to \rho ~~> \SWs; \translated{\lambda (x{:}\alpha) @.@ e'} 
+ ~~~~ 
+ \begin{array}{c} 
+    \Gamma,(x{:}\sigma) \cgen e :^\uparrow \rho ~~> \SWs; \translated{e'} 
+ \end{array}
+ ----------------------------------------------------{ann-abs} 
+ \Gamma \cgen \lambda (x{:}\sigma) @.@ e :^\uparrow \sigma \to \rho ~~> \SWs; \translated{\lambda (x{:}\sigma) @.@ e'} 
+ ~~~~~ 
+ \begin{array}{c} \phantom{\sigma} \\ 
+   \cgen \rho =^{\to} \sigma_1 \to \sigma_2 ~~> \SWs_1;\translated{\phi} \\ 
+    \Gamma,(x{:}\sigma_1) \cgen^{poly} e :^\downarrow \sigma_2 ~~> \SWs_2; \translated{e'} \quad \Wp{A} = (\bullet \triangleright \sym{\phi}) 
+ \end{array}
+ ----------------------------------------------------{abs} 
+ \Gamma \cgen \lambda x @.@ e :^\downarrow \rho ~~> \SWs_1,\SWs_2; \translated{\Wp{A}[(\lambda (x{:}\sigma_1) @.@ e')]}
+ ~~~~ 
+ \begin{array}{c} 
+   \cgen \rho =^{\to} \sigma_1 \to \sigma_2 ~~> \SWs_1;\translated{\phi} \\ 
+    \Gamma,(x{:}\sigma) \cgen^{poly} e :^\downarrow \sigma_2 ~~> \SW_2; \translated{e'} \\
+    \SWs = \SWs_1,\SWs_2,(\gamma \col{W} \sigma_1 \sim \sigma) \quad \Wp{A} = (\bullet \triangleright \sym{\phi}) 
+ \end{array}
+ ----------------------------------------------------{ann-abs} 
+ \Gamma \cgen \lambda (x{:}\sigma) @.@ e :^\downarrow \rho ~~> \SWs; \translated{\Wp{A}[\lambda (x{:}\sigma_1) @.@ [x \btr \gamma/x]e']}
+ ~~~~~ 
+ \begin{array}{c} 
+   \Gamma \cgen^{poly} e_1 :^\downarrow \sigma ~~> \SWs_1;\translated{e_1'} \quad 
+   \Gamma,(x{:}\sigma) \cgen e_2 :^\delta \rho ~~> \SWs_2;\translated{e_2'}  \quad \fresh{\betas,\gamma} \\ 
+    \SWs_3 = \mkImpl{\epsilon}{\as}{\toGiven{\ol{Q}}}{\gamma \col{W} \rho \sim [a \mapsto \beta]\rho \land [a \mapsto \beta]\toWanted{Q}}
+%%    \FGs = \toGiven{\ol{Q}} \quad \Gamma_\mathtt{G} = \toGivenEnv{\FGs} \\ 
+%%    \betas = fuv(\Gamma) \quad \fresh{\gamma} \quad \Gamma \cgen e_1 :^\uparrow \rho_1 ~~> \SWs_1; \translated{e_1'} \\ 
+%%    \Gamma,(x{:}\forall\as @.@ \ol{Q} \Rightarrow \rho) \cgen e_2 :^\delta \rho_2 ~~> \SWs_2; \translated{e_2'} \\  
+%%    \SWs = \mkImpl{\betas}{\as}{\FGs}{\SWs_1,(\gamma \col{W} \rho_1 \sim \rho)} 
+ \end{array} 
+ ------------------------------------------------------{leta} 
+ \begin{array}{l} 
+   \Gamma \cgen @let@\;x\;@::@\;\forall\as @.@ \ol{Q} \Rightarrow \rho = e_1\;@in@\;e_2 :^\delta \rho_2 ~~> \\
+   \quad\quad\quad \SWs_1,\SWs_2,\SWs_3 ; \translated{@let@\;x = e_1'\;@in@\;e_2'} 
+ \end{array} 
+ ~~~~~
+ \begin{array}{c} 
+    \Gamma \cgen e_1 :^\uparrow \rho_1 ~~> \SWs_1; \translated{e_1'} \quad 
+    \Gamma,(x{:}\rho_1) \cgen e_2 :^\delta \rho_2 ~~> \SWs_2; \translated{e_2'}
+%%     \varsigma = [fuv(\Gamma)](\SWs_1,(\gamma \col{W} \rho_1 \sim \alpha) \Rightarrow \alpha) \\ 
+%%        \fresh{\alpha,\gamma,\alpha_x} \quad \SWs = (@def@\; \WpRef{T} : (\alpha_x \in \varsigma)\;@in@\;\SWs_2)
+ \end{array} 
+ -----------------------------------------------------------------{let} 
+ \begin{array}{l} 
+  \Gamma \cgen @let@\;x = e_1\;@in@\;e_2 :^\delta \rho_2 ~~>  
+    \SWs_1\SWs_2; 
+  \translated{@let@\;x = e_1'\;@in@\;e_2'} 
+ \end{array}
+ ~~~~~ 
+ \begin{array}{c}
+ \Gamma \cgen e :^\uparrow \rho ~~> \SWs; \translated{e'} \quad \typeCon{p_i} = @T@ \quad \fresh{\beta}  \\ 
+ \cgen \rho =^{\tt T} @T@\;\sigmas ~~> \SWs_2; \phi \quad 
+ \Gamma \cgen p_i \to e_i :^\downarrow @T@\;\sigmas \to \beta ~~> \SWs_i;\translated{p_i' \to e_i'}  \quad 
+ \SWs_{out} = \SWs_1,\ldots,\SWs_m,\SWs,\SWs_2  
+ \end{array} 
+ ----------------------------------------------------------------------{case} 
+ \begin{array}{l} 
+   \Gamma \cgen @case@\;e\;@of@\;p_{1..m} \to e_{1..m} :^\uparrow \beta ~~> \SWs_{out};
+           \translated{@case@\; (\bullet \triangleright \phi)[e']\;@of@\;p_{1..m}' \to e_{1..m}'} 
+ \end{array}
+ ~~~~~ 
+ \begin{array}{c}
+ \Gamma \cgen e :^\uparrow \rho ~~> \SWs; \translated{e'} \quad \typeCon{p_i} = @T@   \\ 
+ \cgen \rho =^{\tt T} @T@\;\sigmas ~~> \SWs_2; \phi \quad 
+ \Gamma \cgen p_i \to e_i :^\downarrow @T@\;\sigmas \to \rho_e ~~> \SWs_i;\translated{p_i' \to e_i'}  \quad 
+ \SWs_{out} = \SWs_1,\ldots,\SWs_m,\SWs,\SWs_2  
+ \end{array} 
+ ----------------------------------------------------------------------{case} 
+ \begin{array}{l} 
+   \Gamma \cgen @case@\;e\;@of@\;p_{1..m} \to e_{1..m} :^\downarrow \rho_e ~~> \SWs_{out};
+           \translated{@case@\; (\bullet \triangleright \phi)[e']\;@of@\;p_{1..m}' \to e_{1..m}'} 
+ \end{array} 
+\endprooftree \\ \\
+\ruleform{\Gamma \cgen p \to e :^\downarrow @T@\;\sigmas \to \rho ~~> \SWs ; \translated{p' \to e'}} \\ \\   
+\prooftree
+  \begin{array}{c} 
+    (K{:}\forall\as\bs @.@ \ol{Q} \Rightarrow \sigmas_x \to @T@\;\as) \in \Gamma \quad \theta = [\as \mapsto \sigmas] \quad
+    \FGs = \toGiven{\theta \ol{Q}} \quad \Gamma_\mathtt{G} = \toGivenEnv{\FGs}  \\ 
+    \Gamma,(\xs{:}\theta\sigmas_x) \cgen e :^\downarrow \rho_e ~~> \SWs_e ; \translated{e'} \quad 
+    \SWs = \mkImpl{fuv(\Gamma,\sigmas,\rho_e)}{\bs}{\FGs}{\SWs_e} 
+%%     \SWs = \left\{ \begin{array}{ll}
+%%                  \SWs_e,(\gamma \col{W} \rho_e \sim \rho)                 & , \FGs \equiv \epsilon \land \bs \equiv \epsilon \\ \ 
+%%                  [fuv(\Gamma,\sigmas,\rho)](\FGs \supset \SWs_e, (\gamma \col{W} \rho_e \sim \rho))          & , \FGs \not\equiv \epsilon \lor \bs \not\equiv \epsilon
+%%                  \end{array}\right.  
+  \end{array} 
+  ---------------------------------------------------------------------{pat} 
+  \begin{array}{l} 
+   \Gamma \cgen K\;\xs \to e :^\downarrow @T@\;\sigmas \to \rho_e ~~> \SWs;
+              \translated{K\;\bs\; \Gamma_\mathtt{G}\;(\xs{:}\theta\sigmas_x) \to e'}
+  \end{array} 
+\endprooftree \\ \\ 
+% \begin{array}{rcl}
+% [\alphas]\forall \as. \FGs \supset \SWs & = & \left\{ \begin{array}{ll}
+%              \SWs                & , \FGs \equiv \epsilon \land \as \equiv \epsilon \\ \ 
+%              [\alphas] \FGs \supset \SWs          & , \FGs \not\equiv \epsilon
+%              \end{array}\right.
+% \end{array} \\ \\
+\end{array}\] 
+\caption{The constraint generation rules}\label{fig:constraint-generation}
+\end{figure*} 
+
+
+\begin{figure*} 
+\[\begin{array}{c}\prooftree
+
+     \begin{array}{c}
+       ftv(\Gamma) = \emptyset \quad \Gamma \cgen e :^\uparrow \rho;\SWs;\translated{e'} \quad 
+       \epsilon;\epsilon \msolv \SWs ~~> \evidence{\Phi_1};\theta_1;\CWs \\ 
+       \betas = fuv(\CWs;\theta_1\rho) \quad \theta_s = [\ol{\beta \mapsto b}] \quad 
+                \ol{Q} = \toContext{\theta_s\CWs} \quad \quad \CGs = \toGiven{Q} \quad  \Gamma = \toGivenEnv{\CGs} \\       
+       \epsilon;\epsilon \msolv ([\epsilon]\CGs \supset \CWs \land \gamma \col{W} \theta_1\rho \sim \theta_s\theta_1\rho) ~~> \Phi_2\;\theta_2 \quad
+%%  %%       \alphas; \CGs \lsolv \FWs ~~> \evidence{\Phi_l}; \theta; \mathit{true} \\
+%%        \textit{forall } ([\alphas] \FGs_i \supset \SWs_i) \in \theta(\PWs): \\
+%%        \hspace{1cm} \begin{array}{l}
+%%            \canon \FGs_i ~~> \CGs_i ; \Phi_g \\
+%%            \alphas ; \CGs,\CGs_i \msolv \SWs_i ~~> \evidence{\Phi_i} ; \theta_i \\
+%%                     \end{array}  \\ 
+%%        \theta' = (\bigcup\theta_i)\cdot\theta \quad \CWs_1 = \theta'\CWs \quad \rho' = \theta'\rho \quad \betas = fuv(\CWs_1,\rho') \quad \theta_s = [\ol{\beta \mapsto b}] \\ 
+%%        Q = \toContext{\theta_s\CWs_1} \quad \quad \CGs = \toGiven{Q} \\ 
+%%           \epsilon;\CGs \msolv \CWs_1 \land \gamma \col{W} \rho' \sim \theta_s\rho ~~> \Phi_{amb};\theta_{amb} \quad \Gamma = \toGivenEnv{\CGs}  \quad 
+       \Phi = \theta_2\theta_1(\Phi_2\cup\Phi_1)
+     \end{array}
+     -----------------------------------------------------{TopAlg}
+       \Gamma \vdash^{\fiddle{\star}} f = e : (f{:}\forall\bs @.@ \ol{Q} \Rightarrow \rho'); \translated{(\Lambda\bs @.@ \Lambda\Gamma @.@ \bullet)[\Phi e']}
+     ~~~~~
+      \begin{array}{c} 
+       ftv(\Gamma) = \emptyset \quad \Gamma \cgen^{poly} e :^\downarrow \sigma;\SWs;\translated{e'} \quad \fresh{\gamma,\betas} \\ 
+       \sigma = \forall\as @.@ Q \Rightarrow \rho \quad \SWs_3 = \mkImpl{\epsilon}{\as}{\toGiven{\ol{Q}}}{\gamma \col{W} \rho \sim [a \mapsto \beta]\rho \land [a \mapsto \beta]\toWanted{Q}} \\ 
+       \epsilon;\epsilon \msolv \SWs,\SWs_1 ~~> \Phi;\theta;\mathit{true}
+%%      \epsilon;\Gamma \vdash_R @let@\;f@::@\;(\forall\as @.@ Q \Rightarrow \rho) = e\;@in ()@ : @()@ \vspace{1pt}
+      \end{array}
+     -----------------------------------------------------{TopAnnAlg}
+      \Gamma \vdash^{\fiddle{\star}} f\;@::@ \sigma = e : (f{:}\sigma); \translated{(\theta\cdot\Phi)(e')}
+\endprooftree\end{array}\]
+\caption{Top-level constraint generation and solving}\label{fig:top-level-alg} 
+\end{figure*} 
+
+
+
+\begin{figure*} 
+\[\begin{array}{c} 
+   \ruleform{\cgen \rho =^{\tt T} @T@\;\sigmas ~~> \SWs;\phi} \\ \\ 
+   \prooftree
+         \phantom{\sigma} 
+    ----------------------------------------------------{tu1} 
+     \cgen @T@\;\sigmas =^{\tt T} @T@\;\sigmas ~~> \epsilon ; (@T@\;\sigmas) 
+    ~~~~ 
+      \fresh{\alphas} 
+    ----------------------------------------------------{tu2}
+     \cgen \alpha =^{\tt T} @T@\;\alphas ~~> (\gamma \col{W} \eqtype{\alpha}{@T@\;\alphas}); \gamma 
+   \endprooftree \\ \\ \\ 
+\begin{array}{ll} 
+ \begin{array}{lcll}
+ \toGiven{\cdot}              & :: & Q \mapsto \FG  \\ 
+ \toGiven{D\;\taus}    & = & x \col{G} D\;\taus & \fresh{x} \\
+ \toGiven{\sigma_1 \sim \sigma_2}    & = & g\col{G} \sigma_1 \sim \sigma_2 & \fresh{g} \\ \\ 
+ \toWanted{\cdot}           & :: & Q \mapsto \SW  \\ 
+ \toWanted{D\;\taus} & = & \chi \col{W} D\;\taus  & \fresh{\chi}\\
+ \toWanted{\sigma_1 \sim \sigma_2} & = & \gamma \col{W} \sigma_1 \sim \sigma_2  & \fresh{\gamma} \\ \\ 
+\end{array} & 
+\evidence{
+\begin{array}{lcl} 
+  \toGivenEnv{\cdot}                   & :: & \FG \mapsto \Gamma  \\  
+  \toGivenEnv{x \col{G} D\;\taus} & = & x {:} D\;\taus \\
+  \toGivenEnv{g \col{G} \sigma_1 \sim \sigma_2} & = & g {:} \sigma_1 \sim \sigma_2 \\ \\ 
+  \toAppWrap{\cdot}           &  :: & \SWs \mapsto \Wp{A} \\ 
+  \toAppWrap{\epsilon}                       & = & \bullet   \\  
+  \toAppWrap{\SWs,\chi   \col{W} D\;\taus} & = & (\toAppWrap{\SWs}\;\chi) \\
+  \toAppWrap{\SWs,\gamma \col{W} \sigma_1 \sim \sigma_2}   & = & (\toAppWrap{\SWs}\;\gamma) \\ 
+\end{array}
+}
+\end{array} \\ \\ \\ 
+\begin{array}{lcll} 
+  \mkImpl{\alphas}{\epsilon}{\epsilon}{\SWs}       & = & \SWs                      & \\ 
+  \mkImpl{\alphas}{\as}{\FGs}{\SWs} & = & [\alphas] (\FGs \supset \SWs_e) & \FGs \not\equiv \epsilon \lor \bs \not\equiv \epsilon
+\end{array} 
+\end{array}\]\caption{Auxiliary functions}\label{fig:constraint-auxiliary} 
+\end{figure*} 
+
+
+
+The actual constraint generation rules are given by
+Figure~\ref{fig:constraint-generation}. Before we discuss the rules, notice the 
+auxiliary functions at the bottom of the figure: 
+From source-level constraints $Q$, both given and wanted generated constraints
+may be derived, denoted by respectively $\toGiven{Q}$ and $\toWanted{Q}$. 
+We need further auxiliary functions for abstracting over given constraints
+$\FG$ and applying evidence of wanted constraints $\SW$. Function
+$\toGivenEnv{\FG}$ returns typings for given constraints, and $\toAppWrap{\SW}$ creates
+an appropriate application wrapper. 
+
+The constraint generation judgement is of the form $\Gamma \cgen e : \SW \Rightarrow \rho; \translated{e'}$ where 
+$\SW$ is a sequence of wanted constraints, $\rho$ is the type of the expression, and $e'$ is 
+the instrumented term: 
+\begin{itemize}
+\item 
+Rule \textsc{avar} considers the use
+of $\nu$, which is either a variable $x$ bound by a lambda abstraction or a
+constructor $K$. In either case, its polymorphic type $\forall
+\as.Q_{1..n}\Rightarrow \rho$ is available in the environment. The inferred
+type is $\theta(\rho)$ where the substitution $\theta$ replaces all $\as$ by
+fresh unification variables $\alphas$. The
+generated constraints are the $\theta(Q_i)$ in wanted form, and the returned
+System F$_C$ expression is $\nu$ applied to the types $\alphas$, and the
+evidence for the wanted constraints (coercions $\gammas$ for equality
+onstrainst and dictionaries $\ys$ for type class constraints).
+\item
+Rule \textsc{lvar} addresses the use of a variable $x$ defined in a
+@let@-binding. The returned type is simply a unification variable $\alpha$,
+i.e. to be determined later when solving the instance constraint $\WpRef{T} : x
+\preceq \alpha$. The returned System F$_C$ epxression is $\WpRef{T}[x]$, i.e.
+the wrapper of the instance constraint applied to $x$.
+\item
+Rule \textsc{app} generates constraint for an application $e_1\;e_2$. It
+recursively generates constraints $\SW_1$ and $\SW_2$ for the two subexpressions,
+and returns $\SW_1 \land \SW_2$. In addition it requires that $e_1$'s type
+$\rho_1$ is a function type that takes $e_2$'s type as an argument, and returns
+the type of the overall expression $\alpha$. In the returned System F$_C$
+expression the $\gamma$ wrapper bears witness to this equality.
+\item
+Rule \textsc{abs} straightforwardly applies constraint generation to the
+subexpression $e$.  The main noteworthy feature is that it creates a fresh
+unification variable $\alpha$ for the bound variable $x$, which is records in
+the environment to bring it in scope for the subexpression.
+\item
+Rule \textsc{leta} deals with annotated @let@-bindings, which are different
+from unannotated ones. Firstly, constraints $\SW_1$ and $\SW_2$ are recursively
+generated for the two subexpressions $e_1$ and $e_2$, both with the annotated
+signature for $x$ available in the environment. We must also make sure that the
+inferred type $\rho_1$ for $x$ is equal to the type $\rho$ promised in the
+annotation, hence the additional equality constraint. 
+
+Both $\SW_1$ and this extra equality constraint may be solved using the
+constraints $Q_i$ in the signature. For that purpose, the $Q_i$ are turned into
+given constraints $\J_i$, and the whole is packaged into an implication
+constraint. Finally, note how, in the returned System F$_C$ expression, the
+type annotation for $x$ has been turned into explicit $\Lambda$ and $\lambda$
+abstractions. Notice our use of the abbreviation $\Lambda \Gamma . e$ where $\Gamma = \toGivenEnv{\FG}$
+to abstract over the typings:
+\[
+\begin{array}{rcl}
+\Lambda ( x {:} D\;\taus, \Gamma). e & = & \lambda(x{:}D\;\taus).(\Lambda \Gamma . e) \\
+\Lambda (g {:} \sigma_1 \sim \sigma_2, \Gamma). e & = & \Lambda(g{:}\sigma_1 \sim \sigma_2).(\Lambda \Gamma . e) \\
+\Lambda \epsilon . e & = & e
+\end{array}
+\]
+\item
+Rule \textsc{let} considers unannoated @let@-bindings. It invents a fresh
+type $\alpha$ for $x$, and generates the constraint
+for $e_1$ with that type in the environment. This way monomorphic recursion is achieved.
+
+In contrast, only a binding for $(x{:}\bot)$ is recorded in the environment when 
+generating the constraint for $e_2$. As a consequence, any use of $x$ inside $e_2$ 
+gives rise to a polymorphic instance constraint. 
+
+Finally, the decision of the exact polymorphic signature of $x$ is deferred in
+a deferred signature constraint. Similar to the implication constraint in the
+previous rule, this constraint captures both $\SW_1$ and the equality constraint
+between the assumed type $\alpha$ and the inferred type $\rho_1$. In the
+resulting expression, the as of yet unknown signature of $x$ is captured in an
+abstraction wrapper $\WpRef{T}$.
+\item
+Rule \textsc{case} deals with @case@-expressions. It recursively generates
+constraints for the scrutinee expression $e$ and the branches $p_i \to
+e_i$. Observe that for branches we must assume the types $@T@\;\alphas
+\to \beta$, which are the same for all branches, up front  and push
+them inside each branch. Obviously, these types must be the same for all
+branches, and we cannot make them equal by putting coercions around the
+branches (there is no syntax in System F$_C$ to do so).
+
+Finally, all constrainst are collected as well as the additional constraint
+that the inferred scrutinee type $\rho$ is equal to the pattern type
+$@T@\;\alphas$ of all branches. 
+\end{itemize}
+
+The judgement $\Gamma \cgen p \to e :^\downarrow @T@\;\sigmas \to \rho ~~> \SW ; \translated{p' \to e'}$
+specifies constaint generation for case branches. The types here are 
+{\em input} rather than output. In order to determine the
+types of the pattern variables $\xs$, we substitute the types $\as$ from the
+pattern constructor $K$'s signature by the provided types $\sigmas$ (captured
+in substitution $\theta$). We these adjusted types, the constraint $\SW_e$ is generated
+for the branch's expression $e$. The inferred type $\rho_e$ must be equal to the provided type $\rho$, 
+which is captured in an equality constraint. Both the equality constraint and $\SW_e$ are packaged into
+an implication constraint, with the constraints $\theta Q_i$ from $K$'s signature as givens.
+
+Finally, note how the pattern $p$ is extended with the existential variables
+$\bs$, the evidence for the given $\J_i$ and type annotations for the $\xs$.
+
+
+%===============================================================================
+\section{Solver Overview}\label{s:solver}
+
+\newcommand{\D}[1]{{\cal D}^{\tt #1}} 
+
+\newcommand{\Ds}[1]{\ol{\D{#1}}}
+\newcommand{\DDs}{\Ds{}} 
+
+
+\begin{figure*}
+\pgfimage[width=\textwidth]{type_checker}
+\end{figure*}
+
+\dv{Note, the call graph of the solver contains two calls to the canonicalizer. 
+Perhaps one of the two is eliminable.} 
+
+
+The main solver judgement is $\CG \msolv \SW ~~> \Phi$, 
+i.e. it solves a
+set of wanted constraints $\SW$ wrt. given constraints $\CG$ (in canonical
+form) and returns evidence substitutions $\Phi$.
+
+Figure~\ref{fig:solving} lists the recursive definition of the judgement. The
+top-level instance of the jugdement is called with the wanted constraint $\SW$
+generated for the whole expression and empty given constraint $\mathit{true}$.
+
+The solver judgement first delegates solving to the simple solver judgement
+$\vdash_s$, which returns substitution $\Phi$, unsolved simple constraints
+which must be $\mathit{true}$ (i.e.  fully solved) and proper constraints
+$\PW$ still to be solved. Each of the proper constraints is solved
+separately, by a recursive call to the main judgement. In this recursive call,
+the globally given constraints $\CG$ are extended with, after
+canonicalization, the givens from the implication constraint $\CG_i$. After
+the recursive call, we check whether the untouchables have not been
+touched.\footnote{As an optimization, this check could be pushed inside.}
+
+\begin{figure}
+\[\begin{array}{llrll} 
+                     & \Phi   & ::=    & \psi, \eta, \iota, \varpi  \\ 
+                     & \psi   & ::=    & [\ol{\gamma \mapsto \phi}] & \text{Coercion evidence}    \\ 
+                     & \eta   & ::=    & [\ol{\chi \mapsto d}] & \text{Dictionary evidence}  \\ 
+                     & \iota  & ::=    & [\ol{\WpRef{T} \mapsto \Wp{T}}]  & \text{Polymorphism evidence} \\ 
+                     & \varpi & ::=    & [\ol{a \mapsto \sigma}]  & \text{Skolemizing substitution} \\ \\ 
+                     & \theta & ::=    & [\ol{\alpha \mapsto \sigma}]  \\ 
+\end{array}\] 
+\caption{Syntax of substitutions}\label{fig:substitutions}
+\end{figure}
+
+
+\begin{figure}
+\[\begin{array}{c}
+\ruleform{\alphas; \CGs \msolv \SWs ~~> \evidence{\Phi} ; \theta; \CWs} \\ \\ 
+\prooftree
+ \begin{array}{c} 
+ \splitproper \SWs ~~> \FWs; \PWs \\
+ \alphas; \CGs \lsolv \FWs ~~> \evidence{\Phi_l}; \theta; \CWs \\
+ \textit{forall } ([\alphas] \FGs_i \supset \SWs_i) \in \theta(\PWs): \\
+ \hspace{1cm} \begin{array}{l}
+        \canon \FGs_i ~~> \CGs_i ; \Phi_g \\
+        \alphas ; \CGs,\CGs_i \msolv \SWs_i ~~> \evidence{\Phi_i} ; \theta_i ; \mathit{true} \\
+        \end{array}
+ \end{array} 
+ -----------------------------{main} 
+ \alphas ; \CGs \msolv \SWs ~~> \evidence{\Phi_l \cup \Phi_g \cup \bigcup_i \Phi_i}; \theta \cup \bigcup_i \theta_i
+\endprooftree
+\end{array}\]
+\[\begin{array}{c}
+  \ruleform{\splitproper \SWs ~~> \FWs;\PWs} \\ \\ 
+   \prooftree
+     \begin{array}{lcl} 
+       \FWs & = & \{ (\chi \col{W} D\;\taus) \mid (\chi \col{W} D\;\taus) \in \SWs \} \\
+            & \cup & \{ (\gamma \col{W} \eqtype{\tau_1}{\tau_2}) \mid (\gamma \col{W} \eqtype{\tau_1}{\tau_2}) \in \SWs \} \\ 
+       \PWs & = & \SWs - \FWs 
+     \end{array}
+     ------------------------------{split} 
+     \splitproper \SWs ~~> \FWs;\PWs 
+   \endprooftree
+\end{array}\] 
+\caption{The main solver}\label{fig:solving}
+\end{figure} 
+
+%===============================================================================
+\section{Canonical constraints}\label{s:canonical} 
+
+The canonicalization phase transforms the generated constraint $\SW$ into a
+canonical constraint $\CW$, which is ready for actual solving. 
+The canonicalization mostly deals with simple rewrites on primitive
+constraints.  In addition, it gets rid of the deferred generalization
+constraint, and its counterpart, the polymorphic instance constraint. 
+
+The canonicalization judgement has the form $\CG \canon \SW ~~> \CW ; \Phi$.
+
+%-------------------------------------------------------------------------------
+\subsection{Canonical Constraint Syntax}
+
+\begin{figure}
+\[\begin{array}{llrl} 
+%%                      & \P{G}  & ::=    &  d \col{G} D\;\taus \\ 
+%%                      &     & \mid   &  \phi   \col{G} \sigma_1 \sim \sigma_2\\ 
+%%                      &     & \mid   &  \P{G} \land \P{G} \mid \mathit{true} \\
+                     & \FW  & ::=    &  \chi \col{W} D\;\taus \\ 
+                     &     & \mid   &  \gamma \col{W} \sigma_1 \sim \sigma_2 \\ 
+%%                     &     & \mid   & \WpRef{T} : \sigma_1 \preceq \sigma_2 
+%%                      &     & \mid   &  \FW \land \FW \mid \mathit{true} \\
+\end{array}\] 
+\caption{Flat wanted constraints}\label{fig:pre-canonical-constraints}
+\end{figure}
+
+\begin{figure}
+\[\begin{array}{llrl} 
+                     & \CG, \D{G}  & ::=    &  d \col{G} D\;\taus \\ 
+                     &     & \mid   &  \phi   \col{G} \mu \sim \xi \mid \phi   \col{G} F\;\xis \sim \xi \\ 
+%%                      &     & \mid   &  \CG \land \CG \mid \mathit{true} \\
+                     & \CW, \D{W}  & ::=    &  \chi \col{W} D\;\taus \\ 
+                     &     & \mid   &  \gamma \col{W} \mu \sim \xi \mid \gamma \col{W} F\;\xis \sim \xi \\ 
+%%                      &     & \mid   &  \CW \land \CW \mid \mathit{true} \\
+                     & \mu & ::=    &  \alpha \mid a \\
+                     & \xi & ::=    &  \alpha \mid a \mid @T@ \mid \xi\;\xi \\ 
+                     & \varkappa & ::=    & \mu \mid F\;\xis 
+\end{array}\] 
+\caption{Canonical constraints}\label{fig:canonical-constraints}
+\end{figure}
+
+After canonicalization, arbitrary generated constraints $\I$ are reduced to
+constraints of the form specified in Figure~\ref{fig:canonical-constraints}.
+
+In addition to the existing forms of wanted and type class constraints, the
+canonincal form also included solved type class constraints $x \col{S} D\;\taus
+= e$ where $e$ is the expression that constructs the dictionary $D\;\taus$.
+
+The form of given and wanted equality constraints is more restricted than
+before. The type on the left-hand side must be either a variable $\mu$ (which
+is a rigid or a unification variable) or a type family $F$ applied to
+function-free types $\xis$. The right-hand side is a function-free type $\xi$.
+Observe that the evidence for wanted equalities is still a unification variable $\gamma$,
+while that for given equalities is now can be an arbitrary coercion expression (not necessarily
+a coercion variable).
+
+\tom{The two sides are subject to additional constraints.}
+
+Canonicalization does not affect proper implication constraints, but it does
+recursively apply to degenerate ones.
+
+Conjunction and $\mathit{true}$ are available as before.
+
+%-------------------------------------------------------------------------------
+\subsection{Canonicalization Rules}
+
+\newcommand{\fromWtoG}{\textit{fromWtoG}}
+\newcommand{\toQ}{\textit{toQ}} 
+\newcommand{\split}[2]{\textit{split}(#1,#2)}
+\newcommand{\getSubst}{\textit{getSubst}} 
+
+%% precanonicalize
+%% canonicalize 
+%% solve-simple 
+
+\begin{figure*}
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~%
+\[
+\begin{array}{c}
+  \ruleform{ \canon \FWs \canonarrow \CWs;\evidence{\Phi}} \\ \\ 
+  \prooftree 
+   \phantom{\CG} 
+  -----------------------------{ctrue} 
+   \canon \epsilon \canonarrow \epsilon;\evidence{\epsilon}
+  ~~~~
+  \canon \FW \canonarrow \CWs_1;\evidence{\Phi_1} \quad 
+  \canon \FWs \canonarrow \CWs_2;\evidence{\Phi_2}
+  -------------------------------------------------{ccons} 
+  \canon \FW,\FWs \canonarrow \CWs_1,\CWs_2; \evidence{\Phi_1 \cup \Phi_2}
+  \endprooftree \\ \\ 
+  \ruleform{ \canon \FW \canonarrow \CWs;\evidence{\Phi} } \\ \\ 
+  \prooftree 
+   \phantom{D} 
+  -------------------------------------------------{cdict} 
+  \canon (\chi \col{W} D\;\taus) \canonarrow (\chi \col{W} D\;\taus); \evidence{\epsilon }
+  ~~~~
+  \canon \gamma \col{W} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CWs;\evidence{\Phi}
+ ------------------------------------------{ceq} 
+  \canon \gamma \col{W} \sigma_1 \sim \sigma_2 \canonarrow \CWs;\evidence{\Phi}
+   \endprooftree \\ \\ 
+  \ruleform{ \canon \FGs \canonarrow \CGs;\evidence{\Phi} } \\ \\ 
+  \prooftree
+      \phantom{true} 
+     ------------------------------------------------------{cnil} 
+      \canon \epsilon \canonarrow \epsilon;\evidence{\epsilon}
+     ~~~~ 
+      \canon \FG \canonarrow \CWs_1;\evidence{\Phi_1} \quad \canon \FGs \canonarrow \CWs_2;\evidence{\Phi_2}
+     ------------------------------------------------------{ccons} 
+      \canon \FG,\FGs \canonarrow \CWs_1,\CWs_2; \evidence{\Phi_1\cup\Phi_2}
+  \endprooftree \\ \\ 
+  \ruleform{ \canon \FG \canonarrow \CGs;\evidence{\Phi} } \\ \\ 
+  \prooftree
+      \phantom{\col{G}} 
+     -----------------------------------------------------{cdict}
+     \canon (x \col{G} D\;\taus) \canonarrow (x \col{G} D\;\taus);\evidence{\epsilon}
+     ~~~~
+     \canon (g \col{G} \sigma_1 \sim \sigma_2) \canonarrow_{eq} \CGs;\evidence{\Phi}
+     -----------------------------------------------------{ceq} 
+     \canon (g \col{G} \sigma_1 \sim \sigma_2) \canonarrow \CGs;\evidence{\Phi}
+  \endprooftree
+\end{array}\] 
+\caption{Precanonicalization and canonicalization}
+\end{figure*} 
+
+\newcommand{\tyctx}{\mathbb{T}}
+\newcommand{\functx}{\mathbb{F}}
+
+
+\begin{figure*}
+\[\begin{array}{c}
+  \ruleform{ \canon \evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CWs;\evidence{\Phi} } \\ \\ 
+  \prooftree    
+  \begin{array}{c}
+  \evidence{\fresh{\gamma_1, \gamma_2}} \\
+  \canon \evidence{\gamma_1} \col{W} \rho_1 \sim \rho_1' \canonarrow_{eq} \CWs_1; \evidence{\Phi_1}  \quad
+  \canon \evidence{\gamma_2} \col{W} \rho_2 \sim \rho_2' \canonarrow_{eq} \CWs_2; \evidence{\Phi_2}
+  \end{array}
+  -------------------------------------------------{ceqapp} 
+  \canon \evidence{\gamma} \col{W} \rho_1\;\rho_2 \sim \rho_1'\;\rho_2' \canonarrow_{eq}
+                        \CW_1,\CW_2; \evidence{(\Phi_1 \cup \Phi_2) \cdot[\gamma \mapsto \gamma_1\;\gamma_2]}
+  ~~~~
+  \begin{array}{c} \ \\
+   \phantom{\CG} 
+  \end{array} 
+  -------------------------------------------------{ceqrefl} 
+  \canon \evidence{\gamma} \col{W} \sigma \sim \sigma \canonarrow_{eq} \epsilon ; \evidence{[\gamma \mapsto \sigma]}
+  ~~~~~  
+  \sigma_2 \succ \sigma_1  \quad \evidence{\fresh{\gamma_1}} \quad \canon \evidence{\gamma_1} \col{W} \sigma_2 \sim \sigma_1 \canonarrow_{eq} \CWs;\evidence{\Phi}
+  -------------------------------------------------{orient} 
+  \canon \evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CWs; \evidence{\Phi \cdot [\gamma \mapsto \sym{\gamma_1}]}
+  ~~~~~
+  \fresh{\evidence{\gamma_1,\gamma_2},\alpha} \quad 
+  \canon \evidence{\gamma_1} \col{W} \functx[\alpha] \sim \sigma \canonarrow_{eq} \CWs_1;\evidence{\Phi_1} \quad 
+  \canon \evidence{\gamma_2} \col{W} G\;\xis \sim \alpha \canonarrow_{eq} \CWs_2;\evidence{\Phi_2}
+  ---------------------------------------------------{flatl} 
+  \canon \evidence{\gamma} \col{W} \functx[G\;\xis] \sim \sigma \canonarrow_{eq} \CWs_1,\CWs_2; \evidence{\Phi_1\cup\Phi_2 \cdot [\gamma \mapsto \functx[\gamma_2]\circ\gamma_1]}
+  ~~~~~ 
+  \fresh{\evidence{\gamma_1,\gamma_2},\alpha} \quad 
+  \canon \evidence{\gamma_1} \col{W} \varkappa \sim \tyctx[\alpha] \canonarrow_{eq} \CWs_1;\evidence{\Phi_1} \quad 
+  \canon \evidence{\gamma_2} \col{W} G\;\xis \sim \alpha \canonarrow_{eq} \CWs_2;\evidence{\Phi_2}
+  ----------------------------------------------------{flatr} 
+  \canon \evidence{\gamma} \col{W} \varkappa \sim \tyctx[G\;\xis] \canonarrow_{eq} \CWs_1,\CWs_2;\evidence{\Phi_1 \cup \Phi_2 \cdot [\gamma \mapsto \gamma_1\circ \tyctx[\gamma_2]]}
+  ~~~~~ 
+   \phantom{W}     
+  ---------------------------------------------------------------------{funeq}
+   \canon \evidence{\gamma} \col{W} F\;\ol{\xi} \sim \xi  \canonarrow_{eq} (\evidence{\gamma} \col{W} F\;\ol{\xi} \sim \xi); \evidence{\epsilon}
+  ~~~~ 
+          \mu \notin ftv(\xi) 
+  ---------------------------------------------------------------------{vareq} 
+   \canon \evidence{\gamma} \col{W} \mu \sim \xi \canonarrow_{eq} (\evidence{\gamma} \col{W} \mu \sim \xi);\evidence{\epsilon}
+  \endprooftree \\ \\  \\ 
+ \begin{array}{ll} 
+  \begin{array}{lcll} 
+     \multicolumn{4}{l}{\text{Partial domination ordering}} \\ \\ 
+     F\;\sigmas & \succ & \sigma   & \\ 
+     \mu          & \succ & \sigma   & \text{ where } \sigma \neq \mu \\ 
+     \mu_1        & \succ & \mu_2 & \text{ if } \mu_1 @>@ \mu_2
+  \end{array} 
+  & 
+  \begin{array}{lcl} 
+    \multicolumn{3}{l}{\text{Type and function single-hole contexts}}\\  \\ 
+    \tyctx  & ::= & \bullet \mid F\;\tyctx_1\ldots\tyctx_n \mid \tyctx_1\;\tyctx_2 \mid \alpha | a \\ 
+    \functx & ::= & F\;\tyctx_1\ldots\tyctx_n \\ \\ 
+  \end{array} 
+ \end{array} 
+\end{array}\] 
+\caption{Canonicalizing equalities}\label{fig:caneq} 
+\end{figure*} 
+
+\begin{figure*}
+\[\begin{array}{c}
+  \ruleform{ \canon \evidence{\phi} \col{G} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CGs;\Phi } \\ \\ 
+  \prooftree    
+  \begin{array}{c}
+  \canon \dleft{\phi}  \col{G} \rho_1 \sim \rho_1' \canonarrow_{eq} \CGs_1; \evidence{\Phi_1}  \quad
+  \canon \dright{\phi} \col{G} \rho_2 \sim \rho_2' \canonarrow_{eq} \CGs_2; \evidence{\Phi_2} 
+  \end{array}
+  -------------------------------------------------{ceqapp} 
+  \canon \evidence{\phi} \col{G} \rho_1\;\rho_2 \sim \rho_1'\;\rho_2' \canonarrow_{eq}
+                        \CGs_1,\CGs_2; \evidence{\Phi_1 \cup \Phi_2}
+  ~~~~
+  \begin{array}{c}
+   \phantom{\CG} 
+  \end{array} 
+  -------------------------------------------------{ceqrefl} 
+  \canon \evidence{\phi} \col{G} \sigma \sim \sigma \canonarrow_{eq} \epsilon ; \evidence{\epsilon}
+  ~~~~~  
+  \sigma_2 \succ \sigma_1  \quad \canon \evidence{\sym{\phi}} \col{G} \sigma_2 \sim \sigma_1 \canonarrow_{eq} \CGs;\evidence{\Phi}
+  -------------------------------------------------{orient} 
+  \canon \evidence{\phi} \col{G} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CGs; \evidence{\Phi}
+  ~~~~~
+  \fresh{a} \quad 
+  \canon \evidence{\phi}    \col{G} \functx[a] \sim \sigma \canonarrow_{eq} \CGs_1;\evidence{\Phi_1} \quad 
+  \canon \evidence{G\;\xis} \col{G} G\;\xis \sim a \canonarrow_{eq} \CGs_2;\evidence{\Phi_2}
+  ---------------------------------------------------{flatl} 
+  \canon \evidence{\phi} \col{G} \functx[G\;\xis] \sim \sigma \canonarrow_{eq} \CGs_1,\CGs_2; \evidence{\Phi_1\cup\Phi_2 \cup [a \mapsto G\;\xis]}
+  ~~~~~ 
+  \fresh{a} \quad 
+  \canon \evidence{\phi} \col{G} \varkappa \sim \tyctx[a] \canonarrow_{eq} \CGs_1;\evidence{\Phi_1} \quad 
+  \canon \evidence{G\;\xis} \col{G} G\;\xis \sim a \canonarrow_{eq} \CGs_2;\evidence{\Phi_2}  
+  ----------------------------------------------------{flatr} 
+  \canon \evidence{\phi} \col{G} \varkappa \sim \tyctx[G\;\xis] \canonarrow_{eq} \CGs_1,\CGs_2;\evidence{\Phi_1 \cup \Phi_2 \cup [a \mapsto G\;\xis]}
+  ~~~~~ 
+   \phantom{G}     
+  ---------------------------------------------------------------------{funeq}
+   \canon \evidence{\phi} \col{G} F\;\ol{\xi} \sim \xi  \canonarrow_{eq} (\evidence{\phi} \col{G} F\;\ol{\xi} \sim \xi); \evidence{\epsilon} 
+  ~~~~ 
+   \mu \notin ftv(\xi) 
+  ---------------------------------------------------------------------{vareq} 
+   \canon \evidence{\phi} \col{G} \mu \sim \xi \canonarrow_{eq} (\evidence{\phi} \col{G} \mu \sim \xi);\evidence{\epsilon} 
+  \endprooftree 
+\end{array}\] 
+\caption{Canonicalizing given equalities}\label{fig:caneq-given} 
+\end{figure*} 
+
+
+%===============================================================================
+\section{The single level solver}\label{s:canonical} 
+
+
+
+\begin{figure*}
+\[\begin{array}{c}
+\ruleform{\alphas; \CGs \lsolv \FWs ~~> \evidence{\Phi}; \theta_o ; \CW_s } \\ \\ 
+\prooftree  
+\begin{array}{c}
+  \CGs \isolv \FWs ~~> \CWs ; \evidence{\Phi}   \quad
+  \getSubst(\alphas;\CWs) = \evidence{\Phi_0}; \theta, \CWs_0
+\end{array}
+ -----------------------------{sl} 
+  \alphas; \CGs \lsolv \FWs ~~> \evidence{\Phi\cup\Phi_0}; \theta; \CWs_0
+\endprooftree \\ \\
+  \ruleform{ \getSubst^\star(\alphas;\CWs) = \evidence{\Phi};\theta; \CWs_{rest}} \\ \\ 
+  \begin{array}{lclcl}
+    \getSubst(\alphas; \gamma \col{W} \alpha \sim \beta)          & \mid & \beta \notin \alphas           & = & \evidence{[\gamma \mapsto\alpha]};[\beta \mapsto \alpha];\epsilon \\ 
+    \getSubst(\alphas; \gamma \col{W} \alpha \sim \xi)          & \mid & \alpha \notin \alphas           & = & \evidence{[\gamma \mapsto\xi]};[\alpha \mapsto \xi];\epsilon \\ 
+    \getSubst(\alphas; \gamma \col{W} \kappa \sim \xi)          & \mid & otherwise             & = & \evidence{\epsilon};\epsilon;(\gamma \col{W} \kappa \sim \xi) \\ 
+    \getSubst(\alphas; \chi \col{W} D\;\taus)       &  &                       & = & \evidence{\epsilon};\epsilon;(\chi \col{W} D\;\taus) \\ \\ 
+    \getSubst^\star(\alphas; \epsilon)                        &   &                    & = & \evidence{\epsilon};\epsilon;\epsilon  \\ 
+    \getSubst^\star(\alphas; \CW,\CWs)                &   &                       & = &  \\
+       & & \multicolumn{3}{l}{
+            \begin{array}{llcl}
+                let & (\evidence{\Phi_1};\theta_1;\CWs_1) & = & \getSubst(\alphas;\CW) \\ 
+                    & (\evidence{\Phi_2};\theta_2;\CWs_2) & = & \getSubst^\star(\alphas;\theta_1\CWs) \\ 
+                in  & \multicolumn{3}{l}{(\evidence{\Phi_1\cup\Phi_2};\theta_2\cdot\theta_1;(\theta_2\CWs_1),\CWs_2)}
+            \end{array}}
+   \end{array}
+\end{array}\]
+\caption{The single level solver and delicate unifier}\label{fig:simple-solving}
+\end{figure*} 
+The simple solver is outlined in Figure~\ref{fig:simple-solving}.
+
+\subsection{Interaction-based solving} 
+
+The structure of the interaction-based solver is given in Figure~\ref{fig:interact-structure}.
+The top-level judgement is given with $\ol{\CG} \isolv \FWs ~~> \ol{\CW} ; \Phi$, to be read
+as: under givens $\ol{\CG}$, solve the pre-canonical simple constraints $\FWs$ to obtain
+a set of {\em inert} with each other remaining wanted constraints $\ol{\CW}$ and some evidence
+$\Phi$. 
+
+From this judgement, we call the main interaction solver, with the signature 
+$\Cs + \DDs ~~> \DDs_0;\Phi$. Notice that we use the syntax $\C{}$ for either $\CW$ or $\CG$ 
+constraints. In this judgement: 
+\begin{itemize}
+  \item $\Cs$ is an input list of canonical constraints, 
+  \item $\DDs$ is a list of canonical constraints that are {\em inert} with each other, and
+  \item $\DDs_0$ is an output list of constraints -- all inert with each other -- and evidence $\Phi$. 
+\end{itemize} 
+With rule \rulename{scons}, we pick a constraint $\C{}$ off the top of the input list, and 
+we react it with the list of inert constraints. We take the results of the reaction $\FWs$, 
+canonicalize them to get $\Cs_1$ and push the $\Cs_1$ back to the list of inputs. 
+\dv{Simon had some objection to this tail-recursive call?} 
+With rule \rulename{snil} we have exhausted all the inputs, so we simply return the inert
+list of constraints. 
+
+The interaction of a single constraint $\C{}$ with a list of inert constraints $\Cs$ 
+is given with the judgement $\C{} + \Cs ~~> \DDs ; \ol{\FW}; \Phi$. 
+When the $\Cs$ are exhausted, we apply top-level rules (\rulename{non-top} and \rulename{top}).
+Otherwise, if there is a reaction (specified with the judgement $\C{} \div \D{} ~~> \Cs;\FWs;\Phi$)
+we return the results of the reaction. 
+
+\dv{Notice that the single reaction rules just return results of reaction; as an optimization
+we could have them return a set of inert constraints that would be safe to push back to the 
+inert list instead of reprocessing them. We will think about this optimization later.} 
+
+\begin{figure*}
+\[\begin{array}{c}
+    \ruleform{ \ol{\CG} \isolv \FWs ~~> \ol{\CW} ; \evidence{\Phi}}  \\ \\ 
+    \prooftree
+        \begin{array}{c} 
+           \canon \FWs \canonarrow \ol{\D{W}};\evidence{\Phi_c} \\
+          \ol{\CG},\ol{\D{W}} + \epsilon ~~> \DDs;\evidence{\Phi} \quad \CWs = \{ \CW \mid \CW \in \DDs \} 
+        \end{array}
+        ---------------------------------------------------------{pure-solve-simples}
+           \ol{\CG} \isolv \FWs ~~> \ol{\CW} ; \evidence{\Phi_c \cup \Phi}
+    \endprooftree  \\ \\ 
+    \ruleform{\Cs + \DDs ~~> \DDs_0;\evidence{\Phi}} \\ \\ 
+    \prooftree
+       \begin{array}{c} 
+          \C{} + \DDs ~~> \Cs_0;\FWs;\evidence{\Phi_0} \\ 
+          \canon \FWs \canonarrow \Cs_1;\evidence{\Phi_1} \quad \Cs_1,\Cs + \Cs_0 ~~> \DDs;\evidence{\Phi_2}
+       \end{array} 
+       -------------------------------------------------------------{scons} 
+        \C{},\Cs + \DDs ~~> \DDs;\evidence{\Phi_0\cup\Phi_1\cup\Phi_2}
+       ~~~~ 
+       \begin{array}{c} \phantom{\Cs} \\ \phantom{\Cs} \end{array} 
+       ------------------------------------------------------------------{snil}
+        \epsilon + \Cs ~~> \Cs;\evidence{\epsilon}
+    \endprooftree  \\ \\ 
+    \ruleform{\C{} + \Cs ~~> \DDs ; \ol{\FW}; \evidence{\Phi}} \quad ( \C{} ::= \CW \mid \CG ) \\ \\ 
+    \prooftree
+         \C{} \div \C{}_0 \not{~~>} \quad \C{} + \Cs ~~> \DDs; \FWs; \evidence{\Phi} 
+        ----------------------------------------------------------------{non-single} 
+         \C{} + \C{}_0,\Cs ~~> C{}_0,\DDs; \FWs; \evidence{\Phi} 
+        ~~~~ 
+         \C{} \div \C{}_0 ~~> \FWs; \DDs; \evidence{\Phi} 
+        ----------------------------------------------------------------{single}
+         \C{} + \C{}_0,\Cs ~~> \DDs,\Cs;\FWs; \evidence{\Phi} 
+        ~~~~~ 
+         \C{} \div toplevel \not{~~>} 
+        ----------------------------------------------------------------{non-top} 
+         \C{} + \epsilon ~~> \C{};\epsilon;\evidence{\epsilon}
+        ~~~~ 
+         \C{} \div toplevel ~~> \FWs;\evidence{\Phi}
+        -----------------------------------------------------------------{top} 
+         \C{} + \epsilon ~~> \epsilon;\FWs;\evidence{\Phi}
+    \endprooftree  \\ \\ \\ \\ 
+\end{array}\]
+\caption{Interaction solver structure}\label{fig:interact-structure} 
+\end{figure*} 
+\begin{figure*}
+\[
+\begin{array}{c}
+     \ruleform{\C{} \div \D{} ~~> \FWs;\DDs;\evidence{\Phi}}  \\ 
+   \prooftree
+         \D{} \vdash_i \C{} ~~> \FWs; \Phi
+         ----------------------------------{ileft} 
+         \C{} \div \D{} ~~> \FWs;\D{};\Phi 
+         ~~~~
+         \C{} \vdash_i \D{} ~~> \FWs; \Phi
+         ----------------------------------{iright}
+         \C{} \div \D{} ~~> \C{},\FWs;\epsilon;\Phi 
+   \endprooftree
+   \\  \\ 
+     \ruleform{\C{} \vdash_i D{} ~~> \FWs;\evidence{\Phi}}  \\ 
+   \\  \\ 
+  \prooftree
+        ----------------------------------------------------------------{dictwl} 
+        \evidence{d} \col{l} D\;\taus \vdash_i \evidence{\chi} \col{W} D\;\taus ~~> \epsilon ; \evidence{[\chi \mapsto d]}
+        ~~~~
+        ----------------------------------------------------------------{dictgg} 
+        \evidence{d_2} \col{G} D\;\taus \vdash_i \evidence{d_1} \col{G} D\;\taus ~~> \epsilon ; \evidence{\epsilon}
+        ~~~~~
+        ----------------------------------------------------------------{dicteqgg} 
+         \evidence{\phi} \col{G} \eqtype{\varkappa}{\xi} \vdash_i \evidence{d} \col{G} D\;\taus[\varkappa] ~~>  \evidence{[\bullet\triangleright D\;\taus[\phi] ]d} \col{G} D\;\taus[\xi] ; \evidence{\epsilon}
+        ~~~~~
+        \fresh{\chi_2}
+        ----------------------------------------------------------------{dicteqwl} 
+ \evidence{\phi} \col{l} \eqtype{\varkappa}{\xi}  \vdash_i         \evidence{\chi_1} \col{W} D\;\taus[\varkappa]  ~~>  \evidence{\chi_2} \col{W} D\;\taus[\xi] ; \evidence{\evidence{[\chi_1 \mapsto [\bullet\triangleright D\;\taus[\sym{\phi}]] \chi_2}]}
+        ~~~~~
+        \fresh{\gamma_2}
+        ----------------------------------------------------------------{eqlwl} 
+ \evidence{\phi} \col{l} \eqtype{\varkappa_2}{\xi_2}  \vdash_i         \evidence{\gamma_1} \col{W} \eqtype{\varkappa_1[\varkappa_2]}{\xi_1}  ~~> \evidence{\gamma_2} \col{W} \eqtype{\varkappa_1[\xi_2]}{\xi_1}; \evidence{\phi} \col{l} \eqtype{\varkappa_2}{\xi_2}; \evidence{[\gamma_1 \mapsto \varkappa_1[\phi] \circ \gamma_2]}
+        ~~~~~
+        ----------------------------------------------------------------{eqlgg} 
+ \evidence{\phi_2} \col{G} \eqtype{\varkappa_2}{\xi_2}  \vdash_i         \evidence{\phi_1} \col{G} \eqtype{\varkappa_1[\varkappa_2]}{\xi_1}  ~~> \evidence{(\varkappa_1[\sym{\phi_2}]) \circ \phi_1} \col{G} \eqtype{\varkappa_1[\xi_2]}{\xi_1}; \evidence{\phi_2} \col{G} \eqtype{\varkappa_2}{\xi_2}; \evidence{\epsilon}
+        ~~~~~
+        \fresh{\gamma_2}
+        ----------------------------------------------------------------{eqrwl} 
+ \evidence{\phi_2} \col{l} \eqtype{\varkappa_2}{\xi_2}  \vdash_i         \evidence{\gamma_1} \col{W} \eqtype{\varkappa_1}{\xi_1[\varkappa_2]}  ~~> \evidence{\gamma_2} \col{W} \eqtype{\varkappa_1}{\xi_1[\xi_2]}; \evidence{\phi_2} \col{G} \eqtype{\varkappa_2}{\xi_2}; \evidence{[\gamma_1 \mapsto \gamma_2 \circ \xi_1[\sym{\phi}]]}
+        ~~~~~
+        ----------------------------------------------------------------{eqrgg} 
+ \evidence{\phi_2} \col{G} \eqtype{\varkappa_2}{\xi_2}  \vdash_i         \evidence{\phi_1} \col{G} \eqtype{\varkappa_1}{\xi_1[\varkappa_2]}  ~~> \evidence{\phi_1 \circ \varkappa_1[\phi_2] } \col{G} \eqtype{\varkappa_1}{\xi_1[\xi_2]}; \evidence{\phi_2} \col{G} \eqtype{\varkappa_2}{\xi_2}; \evidence{\epsilon}
+  \endprooftree \\ \\ \\
+     \ruleform{\C{} \div toplevel ~~> \FWs;\evidence{\Phi}} \\ 
+   \\  \\ 
+  \prooftree
+        \texttt{$\evidence{i}:$ instance $\ol{Q}$ => $D\;\taus$} \quad \FWs = \toWanted{\theta\ol{Q}}
+        ----------------------------------------------------------------{dictinstw} 
+        \evidence{\chi} \col{W} D\;\theta\taus \div \mathit{toplevel} ~~> \FWs ; \evidence{[\chi \mapsto i\;\mathit{evidence}(\FWs)]}
+        ~~~~
+        \texttt{$\evidence{s}:$ class $\ol{Q}$ => $D\;\as$} \quad \FWs = \toGiven{[\taus/\as]\ol{Q},\evidence{s}}
+        ----------------------------------------------------------------{dictsuperg} 
+        \evidence{d} \col{G} D\;\taus \div \mathit{toplevel} ~~> \FWs , \evidence{d} \col{G} D\;\taus ; \evidence{\epsilon}
+        ~~~~~
+        \evidence{C\;\xs}: F\;\taus = \tau \quad \fresh{\gamma_2}
+        ----------------------------------------------------------------{eqaxw}
+        \evidence{\gamma_1} \col{W} \eqtype{F\;\theta\taus}{\xi} \div \mathit{toplevel} ~~>  \evidence{\gamma_2} \col{W} \eqtype{\theta\tau}{\xi} ; \evidence{[\gamma_1 \mapsto C\;\theta\xs \circ \gamma_2]}
+        ~~~~
+        \evidence{C\;\xs}: F\;\taus = \tau
+        ----------------------------------------------------------------{eqaxg}
+        \evidence{\phi} \col{G} \eqtype{F\;\theta\taus}{\xi} \div \mathit{toplevel} ~~>  \evidence{\sym{(C\;\theta\xs)}\circ \gamma_1} \col{G} \eqtype{\theta\tau}{\xi}; \evidence{\epsilon}
+        ~~~~~
+        \evidence{C\;\xs}: F\;\taus = \tau
+        ----------------------------------------------------------------{dictaxg}
+        \evidence{d} \col{G} D\;\taus'[F\;\theta\taus] \div \mathit{toplevel} ~~>  \evidence{[\bullet\triangleright D\;\taus'[C\;\theta\xs]]d} \col{G} D\;\taus'[\theta\tau]; \evidence{\epsilon}
+        ~~~~~
+        \evidence{C\;\xs}: F\;\taus = \tau \quad \fresh{\chi_2}
+        ----------------------------------------------------------------{dictaxw}
+        \evidence{\chi_1} \col{G} D\;\taus'[F\;\theta\taus] \div \mathit{toplevel} ~~>  \evidence{\chi_2} \col{G} D\;\taus'[\theta\tau]; \evidence{\chi_1 \mapsto [\bullet\triangleright D\;\taus'[\sym{C\;\theta\xs}]]\chi_2}
+  \endprooftree
+\end{array}\]
+\caption{Interaction solver structure}\label{fig:interact-structure} 
+\end{figure*} 
+
+\subsection{Type classes} 
+\dv{We need to revise the algorithm about type classes in the light of the 
+following discussion.} 
+
+Suppose that we are given a type class constraint by a signature or a GADT constructor. 
+For example: 
+\begin{code}
+  f :: forall a. Eq [a] => ... 
+  f = e
+\end{code} 
+Assume that from the body of @e@, the wanted constraint $\chi \col{W} @Eq@ [\alpha]$ arises. Then, 
+the algorithm {\em should not} try to decompose the constraint using the instance rule 
+$@Eq@\;\alpha \Rightarrow @Eq@\;[\alpha]$ because this will leave us with an unsatisfiable goal of $@Eq@\;\alpha$. 
+Instead, the algorithm should defer because it may be the case that $\alpha$ is later unified 
+to $a$, in which case we can directly get the result. 
+
+So the algorithm should work roughly as follows: 
+\begin{itemize} 
+  \item Check if there is an {\em exact} match in the givens and top-level instances. 
+  \item If there is an exact match in the givens, choose that. 
+  \item Otherwise use the instance, if it provides a unique match. 
+ \dv{Question: how do we know that two other givens will not react later to give a second match? Don't we first 
+  have to wait until all givens have reacted with each other first?}
+\end{itemize} 
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \clearpage 
+% \appendix 
+%
+% %===============================================================================
+% \section{Escape checks for implication constraints without givens}
+% 
+% By not treating constraints $\forall \as. \SWs$ in a special way, we manage to greatly
+% simplify the type checker. The escape checks $\alphas\#\as$ are otherwise pervasive
+% in the source code. To be backwards compatible with Haskell'98 we do still treat
+% constraints without existentials or givens specially. But incurs no noticable overhead
+% in the formulation of the algorithm.
+%
+% \begin{figure*}
+% \[\begin{array}{c} 
+%    \ruleform{ \CG \vdash \SW \precanarrow \FW; \evidence{\Phi}; \theta ; E} \\ \\ 
+%    \prooftree 
+%    \begin{array}{c} 
+%      \CG \lsolv \SWs_1 ~~> \evidence{\Phi_1};\theta_1;\CW_s; \PW ; E_1 \\ 
+%      \betas = \fuv{\CW_s,\theta_1(\rho)} - \fuv{\theta_1(\alphas)} \quad \fresh{\bs} \quad \theta = [\betas \mapsto \bs] \\
+%      \langle \D{W}_q, \D{W}_e \rangle = \split{\CW_s}{\betas}{E} \quad E = \{ \fuv{\theta_1(\alphas)} \# \bs\} \\
+%      \evidence{\langle \eta, \psi, \Gamma \rangle = \fromWtoG(\D{W}_q) \quad \Phi = \psi, \eta, [\WpRef{T} \mapsto \Lambda \bs . \Lambda \Gamma . \bullet],\epsilon}\\
+%      \sigma = \forall \bs . \theta(\toQ(\D{W}_q) \Rightarrow \theta_1(\rho)) \quad 
+%      \CG \vdash [\alpha_x \mapsto \sigma](\SWs_2) \precanarrow \FW_{2};\evidence{\Phi_2}; \theta_2 ; E_2
+%    \end{array} 
+%    ------------------------------------------------------------------{def} 
+%     \CG \vdash @def@\;\evidence{\WpRef{T}} : (\alpha_x \in [\alphas] \SWs_1 \Rightarrow \rho)\;@in@\;\SWs_2 \precanarrow 
+%                                \lceil\PW \land \D{W}_e\rceil \land \FW_{2}; \evidence{\Phi_1\cup \Phi \cup \Phi_2 \cup \Phi_s}; 
+%                                                   \theta_2 \sqcup (\theta\cdot\theta_1) ; E \cup E_1 \cup E_2 
+%   ~~~~~
+%   \begin{array}{c} 
+%    \SWs_1 = \toWanted{\ol{Q}_1} \quad \FGs_2 = \toGiven{\ol{Q}_2} \\
+%    \evidence{\Wp{A} = \toAppWrap{\SWs_1} \quad \Gamma_2 = \toGivenEnv{\FGs_2} \quad \fresh{\gamma}} \\
+%     \betas = fuv(\forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1,\forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2) \quad 
+%     \evidence{\Phi = \langle\epsilon,\epsilon,[\WpRef{T} \mapsto \lambda \as_2 . \Lambda \Gamma_2 . (\Wp{A} \triangleright \gamma)]\rangle} \\
+%     \highlight{\CG \vdash ([\betas]\forall\as_2. \FGs_2 \supset \SWs_1 \land \evidence{\gamma} \col{W} \rho_1 \sim \rho_2) \precanarrow \FW ; \evidence{\epsilon} ; \epsilon, E}
+%   \end{array} 
+%  -----------------------------{inst}
+%    \CG \vdash \evidence{\WpRef{T}} \col{W} (\forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1) \preceq (\forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2) \precanarrow
+%        \FW; \evidence{\Phi}; \epsilon ; E 
+%   ~~~~~ 
+%  ------------------------------{dict} 
+%   \CG \vdash (\evidence{\chi} \col{W} D\;\taus) \precanarrow (\evidence{\chi} \col{W} D\;\taus);\evidence{\epsilon};\epsilon ; \epsilon
+%   ~~~~ 
+%  ---------------------------------{eq} 
+%   \CG \vdash (\evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2) \precanarrow (\evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2);\evidence{\epsilon};\epsilon; \epsilon
+%   ~~~~~ 
+%  \phantom{C^{G}}
+%  -----------------------------------------------------{escape} 
+%   \CG \vdash \alphas \# \as \precanarrow \mathit{true};\evidence{\epsilon};\epsilon;\{ \alphas \# \as\}
+%   ~~~~
+%    \phantom{\CG} 
+%  -------------------------------------------------------{pimpl} 
+%   \CG \vdash [\alphas]\forall\as @.@ \FGs \supset \SWs \precanarrow 
+%                [\alphas]\forall\as @.@ \FGs \supset \SWs;\evidence{\epsilon};\epsilon;\epsilon
+%    \endprooftree  \\ \\  
+%   \ruleform{ \CG \vdash \SWs \precanarrow \FW;\evidence{\Phi};\theta;E } \\ \\ 
+%   \prooftree 
+%    \phantom{\CG} 
+%   -----------------------------{pcnil} 
+%    \CG \vdash \epsilon \precanarrow \mathit{true};\evidence{\epsilon};\epsilon;\epsilon 
+%   ~~~~
+%   \CG \vdash \SW \precanarrow \SW_0;\evidence{\Phi_0};\theta_0;E_0 \quad 
+%   \CG \vdash \theta_0{\SWs} \precanarrow \SWs;\evidence{\Phi};\theta;E
+%   -------------------------------------------------{pccons} 
+%   \CG \vdash \SW,\SWs \precanarrow \FW_0 \land \FW; \evidence{\Phi\cup\Phi_0}; \theta \cdot \theta_0; E \cup E_0
+%    \endprooftree
+% \end{array}\] 
+% %~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~%
+% \[ 
+% \begin{array}{ll}
+%    \begin{array}{rcll}
+%    \mathit{fromWtoG} & :: & \CW \mapsto \CG \\
+%    \fromWtoG{\chi \col{W} D\;\taus} & = & x \col{G} D\;\taus & \fresh{x}\\
+%    \fromWtoG{\gamma \col{W} \eqtype{\sigma_1}{\sigma_2}} & = & g \col{G} \eqtype{\sigma_1}{\sigma_2} & \fresh{g}\\ \\
+%    \end{array} 
+% &
+%    \begin{array}{rcll}
+%    \split{\CW_1 \land \CW_2}{\alphas}{E} & = & \langle \CW_{q,1} \land \CW_{q,2} , \CW_{e,1} \land \CW_{e,2} \rangle \\ 
+%                                 \texttt{where} & & \langle \CW_{q,1}, \CW_{e,1}\rangle = \split{\CW_1}{\alphas}{E} \\
+%                                                & & \langle \CW_{q,2}, \CW_{e,2}\rangle = \split{\CW_2}{\alphas}{E} \\
+%    \split{\CW}{\alphas}{E} & = & \langle \mathit{true}, \CW \rangle & \fuv{\CW} \# \alphas  \\ 
+%    \split{\CW}{\alphas}{E} & = & \langle \mathit{true}, \CW \rangle & \tv{\CW} \cap \mathit{rhs}(E)\neq \emptyset  \\ 
+%    \split{\CW}{\alphas}{E} & = & \langle \CW, \mathit{true} \rangle & \textit{otherwise}  \\ 
+%    \end{array} 
+% \end{array}
+% \]
+% %~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~%
+% \hrule
+% \[
+% \begin{array}{c}
+%   \ruleform{ \vdash \FW \canonarrow \CW;\Phi } \\ \\ 
+%   \prooftree 
+%    \phantom{\CG} 
+%   -----------------------------{ctrue} 
+%    \vdash \mathit{true} \canonarrow \mathit{true};\epsilon
+%   ~~~~
+%   \vdash \FW_1 \canonarrow \CW_1;\Phi_1 \quad 
+%   \vdash \FW_2 \canonarrow \CW_2;\Phi_2
+%   -------------------------------------------------{ccons} 
+%   \vdash \FW_1 \land \FW_2 \canonarrow \CW_1 \land \CW_2; \Phi_1 \cup \Phi_2
+%   ~~~~~
+%   \vdash \FW \canonarrow \CW;\Phi
+%   -------------------------------------------------{cdimpl} 
+%   \vdash [\alphas]\forall \as.\FW \canonarrow [\alphas]\forall \as.\CW; \Phi 
+%   ~~~~
+% %%   \vdash \tau_i \canonarrow \tau_i' ; \phi_i \quad \fresh{\chi'}
+% %%   -------------------------------------------------{cdict} 
+% %%   \vdash  (\chi \col{W} D\;\taus) \canonarrow (\chi' \col{W} D\;\taus'); \langle [\chi \mapsto (\bullet \triangleright D\;\ol{\phi})[\chi'] ], \epsilon, \epsilon \rangle
+%    \phantom{D} 
+%   -------------------------------------------------{cdict} 
+%   \vdash  (\chi \col{W} D\;\taus) \canonarrow (\chi \col{W} D\;\taus); \langle \epsilon, \epsilon, \epsilon \rangle
+%   ~~~~
+%   \vdash \gamma \col{W} \sigma_1 \sim \sigma_2 \canonarrow_{eq} \CW;\Phi
+%  ------------------------------------------{ceq} 
+%   \vdash \gamma \col{W} \sigma_1 \sim \sigma_2 \canonarrow \CW;\Phi
+% %%   ~~~~~ 
+% %%   ----------------------------------------------------------{
+% %%   \vdash \gamma \col{W} F \sigmas ~ \sigma 
+% %%               \sigma ~ F \sigmas    \sigma \neq F,\mu
+% %%               \mu ~ \sigma            \sigma \neq F 
+%    \endprooftree \\ \\ 
+%   \ruleform{ \vdash \FG \canonarrow \CG;\Phi } \\ \\ 
+%   \prooftree
+%       \phantom{\col{G}} 
+%      -----------------------------------------------------{cdict}
+%      \vdash (x \col{G} D\;\taus) \canonarrow (x \col{G} D\;\taus);\Phi 
+%      ~~~~
+%      \vdash (g \col{G} \sigma_1 \sim \sigma_2) \canonarrow_{eq} \CG;\Phi
+%      -----------------------------------------------------{ceq} 
+%      \vdash (g \col{G} \sigma_1 \sim \sigma_2) \canonarrow \CG;\Phi 
+%   \endprooftree  \\ \\ 
+%   \ruleform{ \vdash \FGs \canonarrow \CG;\Phi } \\ \\ 
+%   \prooftree
+%       \phantom{true} 
+%      ------------------------------------------------------{cnil} 
+%       \vdash \epsilon \canonarrow true;\epsilon 
+%      ~~~~ 
+%       \vdash \FG \canonarrow \CW_1;\Phi_1 \quad \vdash \FGs \canonarrow \CW_2;\Phi_2
+%      ------------------------------------------------------{ccons} 
+%       \vdash \FG,\FGs \canonarrow \CW_1 \land \CW_2; \Phi_1\cup\Phi_2 
+%   \endprooftree 
+% \end{array}\] 
+% \end{figure*} 
+%
+% %===============================================================================
+% \section{Precanonicalization and cononicalization in a single phase}
+%
+% \begin{figure*}
+% \[\begin{array}{c} 
+%    \ruleform{ \betas;\CG \vdash \SW_1 \canonarrow \SW_2; \Phi} \\ \\ 
+%    \prooftree 
+%    \begin{array}{c} 
+%      \CG \vdash \SWs_1 \ssimpl \Phi_1;\CW_{inert} \\ 
+%      \getSubst(\betas;\alphas;\CW_{inert}) = (\ol{\gamma} \col{W} \ol{\alpha \sim \sigma}) \land \CW_{rest} \\ 
+%      \theta_1 = [\ol{\alpha \mapsto \sigma}] \quad \betas_q = \fuv{\CW_s,\theta_1(\rho)} - \fuv{\theta_1(\alphas)} \quad \fresh{\bs} \quad \theta = [\betas_q \mapsto \bs] \\
+%      \langle \D{W}_q, \D{W}_e \rangle = \textit{splitQuantifiable}(\CW_{rest},\betas_q) \\
+%      \langle \eta, \psi, \Gamma \rangle = \fromWtoG(\D{W}_q) \quad \Phi_q = \psi, \eta, [\WpRef{T} \mapsto \Lambda \bs . \Lambda \Gamma . \bullet]\\
+%      \sigma = \forall \bs . \theta(\toQ(\D{W}_q) \Rightarrow \theta_1(\rho)) \quad 
+%      \CG \vdash [\alpha_x \mapsto \sigma](\SWs_2) \canonarrow \CW_2;\Phi_2
+%    \end{array} 
+%    ------------------------------------------------------------------{def} 
+%     \betas ; \CG \vdash @def@\;\WpRef{T} : (\alpha_x \in [\alphas] \SWs_1 \Rightarrow \rho)\;@in@\;\SWs_2 \canonarrow 
+%                                ([\alphas]\forall\bs @.@ \theta((\ol{\gamma} \col{W} \ol{\alpha \sim \sigma}) \land \D{W}_e)) \land \CW_2; \Phi_1 \cup \Phi_q \cup \Phi_2
+%   ~~~~~
+%   \begin{array}{c} 
+%    \SWs_1 = \toWanted{\ol{Q}_1} \quad \FGs_2 = \toGiven{\ol{Q}_2} \\
+%    \Wp{A} = \toAppWrap{\SWs_1} \quad \Gamma_2 = \toGivenEnv{\FGs_2} \\
+%     \betas = fuv(\forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1,\forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2) \quad 
+%     \Phi = \langle\epsilon,\epsilon,\WpRef{T} \mapsto \lambda \as_2 . \Lambda \Gamma_2 . (\Wp{A} \triangleright \gamma)]\rangle
+%   \end{array} 
+%  -----------------------------{inst}
+%   \betas;\CG \vdash \WpRef{T} \col{W} \forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1 \preceq \forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2 \canonarrow
+%        [\betas]\forall\as_2. \FGs_2 \supset \SWs_1 \land \gamma \col{W} \rho_1 \sim \rho_2; \Phi 
+%   ~~~~~ 
+%  ------------------------------{dict} 
+%   \betas;\CG \vdash (\chi \col{W} D\;\taus) \canonarrow (\chi \col{W} D\;\taus);\epsilon 
+%   ~~~~ 
+%   {\color{red} todo }
+%  ---------------------------------{eq} 
+%   \betas;\CG \vdash (\gamma \col{W} \sigma_1 \sim \sigma_2) \canonarrow (\gamma \col{W} \sigma_1 \sim \sigma_2);\epsilon
+%   ~~~~~ 
+%   \betas;\CG \vdash \SWs \canonarrow \CW;\Phi 
+%  -----------------------------------------------------{simpl} 
+%   \betas;\CG \vdash [\alphas]\forall\as @.@ \SWs \canonarrow \CW;\Phi
+%   ~~~~
+%    \phantom{\CG} 
+%  -------------------------------------------------------{pimpl} 
+%   \betas;\CG \vdash [\alphas]\forall\as @.@ \FGs \supset \SWs \canonarrow 
+%                  [\alphas]\forall\as @.@ \FGs \supset \SWs;\epsilon 
+% 
+%    \endprooftree  \\ \\  
+%   \ruleform{ \alphas;\CG \vdash \SWs \canonarrow \SWs_2;\Phi } \\ \\ 
+%   \prooftree 
+%    \phantom{\CG} 
+%   -----------------------------{pcnil} 
+%    \CG \vdash \epsilon \canonarrow \epsilon
+%   ~~~~
+%   \CG \vdash \SW \canonarrow \CW_1;\Phi_1 \quad 
+%   \CG \vdash \SWs \canonarrow \CW_2;\Phi_2
+%   -------------------------------------------------{pccons} 
+%   \CG \vdash \SW,\SWs \canonarrow \CW_1 \land \CW_2; \Phi_1\cup\Phi_2
+%    \endprooftree \\ \\ 
+%   \ruleform{ \getSubst(envs;untchs;\CW) = (\ol{\gamma} \col{W} \ol{\alpha \sim \sigma}) ; \CW_{rest}} \\ \\ 
+%   \begin{array}{lclcl}
+%     \getSubst(\alphas_e;\alphas_u; \gamma \col{W} \alpha \sim \sigma)          & \mid & \alpha \in \alphas_u           & = & (\epsilon ; \gamma \col{W} \alpha \sim \sigma) \\ 
+%     \getSubst(\alphas_e;\alphas_u; \gamma \col{W} \alpha \sim F\;\ol{\xi})  & \mid & \alpha \notin \alphas_u,\alphas_e & = & (\gamma \col{W} \alpha \sim F\;\ol{\xi} ; true) \\ 
+%     \getSubst(\alphas_e;\alphas_u; \gamma \col{W} \alpha \sim \sigma)          & \mid & \text{otherwise}       & = & (\gamma \col{W} \alpha \sim \sigma ; true) \\ 
+%     \getSubst(\alphas_e;\alphas_u; \CW_1 \land \CW_2)       &   &                        & = & (\CW_{1s}\cup\CW_{2s} ; \CW_{1r} \land \CW_{2r}) \\ 
+%               & & & & \text{where} \left\{\begin{array}{rcl} 
+%                                       (\CW_{1s},\CW_{1r}) & = & \getSubst(\alphas_e;\alphas_u;\CW_1) \\
+%                                       \theta_1 & = & fromEqualities(\CW_{1s}) \\ 
+%                                       (\CW_{2s},\CW_{2r}) & = & \getSubst(\fuv{\theta_1\alphas_e};\fuv{\theta_1\alphas_u};\theta_1\CW_2) 
+%                                    \end{array}\right.  \\ 
+%     \getSubst(\alphas_e;\alphas_u; [\betas]\forall\as @.@ \CW)    &  &                         & = & (\CW_s; [\betas]\forall\as @.@ \CW_r) \\ 
+%              & & & & \text{where} \left\{\begin{array}{l} 
+%                                       (\CW_s,\CW_r) = \getSubst(\alphas_e\cup\betas;\alphas_u;\CW) \\ 
+%                                       \as \# fromEqualities(\CW_s)(\betas) 
+%                                   \end{array}\right. \\ 
+%     \getSubst(\alphas_e;\alphas_u; \CW) & &                                               & = & (\epsilon,\CW) \\ 
+%    \end{array}                           
+% \end{array}\] 
+% \caption{Canonicalization in one phase}
+% \end{figure*}
+
+\appendix
+
+\section{Def constraints and pre-canonicalization} 
+
+\begin{figure*} 
+\[\begin{array}{c} 
+   \ruleform{ \alphas ; \CGs \precan \SW \precanarrow \FWs; \PWs; \evidence{\Phi}; \theta} \\ \\ 
+   \prooftree 
+   \begin{array}{c} 
+     \alphas_u; \CGs \precan   \SWs_1 ~~> \FWs_1; \SWs_{p,1};\evidence{\Phi_{p,1}};\theta_{p,1} \\ 
+     \theta_{p,1}\alphas_u; \CGs \lsolv \FWs_1 ~~> \evidence{\Phi_{l,1}};\theta_{1};\CWs_s \\ 
+     \betas = \fuv{\CWs_s,\theta_1(\rho)} - \fuv{\theta_1(\alphas)} \quad \fresh{\bs} \quad \theta = [\betas \mapsto \bs] \\
+     \langle \Ds{W}_q;\Ds{W}_e \rangle = \split{\CWs_s}{\betas} \\
+     \evidence{\langle \eta, \psi, \Gamma \rangle = \fromWtoG(\Ds{W}_q) \quad \Phi = \psi, \eta, [\WpRef{T} \mapsto \Lambda \bs . \Lambda \Gamma . \bullet],\epsilon}\\
+     \sigma = \forall \bs . \theta(\toQ(\Ds{W}_q) \Rightarrow \theta_1(\rho)) \quad 
+     \CGs \precan [\alpha_x \mapsto \sigma](\SWs_2) \precanarrow \FWs_{2};\SWs_{p,2};\evidence{\Phi_2}; \theta_2
+   \end{array} 
+   ------------------------------------------------------------------{def} 
+    \alphas_u; \CGs \precan @def@\;\evidence{\WpRef{T}} : (\alpha_x \in [\alphas] \SWs_1 \Rightarrow \rho)\;@in@\;\SWs_2 \precanarrow 
+                               \Ds{W}_e,\FWs_{2}; \SWs_{p,1},\SWs_{p,2}; \evidence{\Phi_{p,1} \cup \Phi_{l,1} \cup \Phi \cup \Phi_2 \cup \Phi_s}; 
+                                                  \theta_2 \sqcup (\theta\cdot\theta_1)
+  ~~~~~
+  \begin{array}{c} 
+   \SWs_1 = \toWanted{\ol{Q}_1} \quad \FGs_2 = \toGiven{\ol{Q}_2} \\
+   \evidence{\Wp{A} = \toAppWrap{\SWs_1} \quad \Gamma_2 = \toGivenEnv{\FGs_2} \quad \fresh{\gamma}} \\
+    \betas = fuv(\forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1,\forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2) \quad 
+    \evidence{\Phi = \langle\epsilon,\epsilon,[\WpRef{T} \mapsto \lambda \as_2 . \Lambda \Gamma_2 . (\Wp{A} \triangleright \gamma)]\rangle} \\
+    \FWs = \left\{ \begin{array}{ll}
+            \SWs_1,(\evidence{\gamma} \col{W} \rho_1 \sim \rho_2) & \FGs_2 \equiv \epsilon \land \as_2 \equiv \epsilon \\   
+            \hspace{0mm} [\betas](\FGs_2 \supset \SWs_1, \evidence{\gamma} \col{W} \rho_1 \sim \rho_2) & \textit{otherwise}
+            \end{array}\right. \\
+  \end{array} 
+ -----------------------------{inst}
+   \alphas ; \CGs \precan \evidence{\WpRef{T}} \col{W} (\forall\as_1 @.@ \ol{Q}_1 \Rightarrow \rho_1) \preceq (\forall \as_2 . \ol{Q}_2 \Rightarrow \rho_2) \precanarrow
+       \FWs; \epsilon;\evidence{\Phi}; \epsilon
+  ~~~~~ 
+ ------------------------------{dict} 
+  \alphas ; \CGs \precan (\evidence{\chi} \col{W} D\;\taus) \precanarrow (\evidence{\chi} \col{W} D\;\taus);\epsilon;\evidence{\epsilon};\epsilon
+  ~~~~ 
+ ---------------------------------{eq} 
+  \alphas ; \CGs \precan (\evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2) \precanarrow (\evidence{\gamma} \col{W} \sigma_1 \sim \sigma_2);\epsilon;\evidence{\epsilon};\epsilon
+  ~~~~~
+   \phantom{\CG} 
+ -------------------------------------------------------{pimpl} 
+  \alphas ; \CG \precan [\betas] \FGs \supset \SWs \precanarrow 
+               \mathit{true}; [\betas] \FGs \supset \SWs;\evidence{\epsilon};\epsilon
+   \endprooftree  \\ \\  
+  \ruleform{ \alphas; \CGs \precan \SWs \precanarrow \FWs;\PWs;\evidence{\Phi};\theta } \\ \\ 
+  \prooftree 
+   \phantom{\CGs} 
+  -----------------------------{pcnil} 
+   \alphas; \CGs \precan \epsilon \precanarrow \epsilon;\epsilon;\evidence{\epsilon};\epsilon
+  ~~~~
+  \alphas ; \CGs \precan \SW \precanarrow \FWs_0;\evidence{\Phi_0};\SWs_{p,0};\theta_0 \quad 
+  \alphas ; \CGs \precan \theta_0{\SWs} \precanarrow \FWs;\PWs;\evidence{\Phi};\theta
+  -------------------------------------------------{pccons} 
+  \alphas ; \CGs \precan \SW,\SWs \precanarrow \FWs_0,\FWs;\SWs_{p,0},\PWs ;\evidence{\Phi\cup\Phi_0}; \theta \cdot \theta_0
+   \endprooftree
+\end{array}\] 
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~%
+\[ 
+\begin{array}{ll}
+   \begin{array}{rcll}
+   \mathit{fromWtoG} & :: & \CW \mapsto \CG \\
+   \fromWtoG{\chi \col{W} D\;\taus} & = & x \col{G} D\;\taus & \fresh{x}\\
+   \fromWtoG{\gamma \col{W} \eqtype{\sigma_1}{\sigma_2}} & = & g \col{G} \eqtype{\sigma_1}{\sigma_2} & \fresh{g}\\ \\
+   \end{array} 
+&
+   \begin{array}{rcll}
+   \split{\CWs_1,\CW_2}{\alphas} & = & \langle \CWs_{q,1},\CWs_{q,2} ; \CWs_{e,1},\CW_{e,2} \rangle \\ 
+                                \texttt{where} & & \langle \CWs_{q,1}; \CWs_{e,1}\rangle = \split{\CWs_1}{\alphas} \\
+                                               & & \langle \CWs_{q,2}; \CWs_{e,2}\rangle = \split{\CWs_2}{\alphas} \\
+   \split{\chi \col{W} D\;\taus}{\alphas} & = & \langle \chi \col{W} D\;\taus; \epsilon \rangle & \fuv{\taus} \cap \alphas \neq \epsilon  \\ 
+   \split{\CW}{\alphas} & = & \langle \epsilon ; \CW \rangle & \textit{otherwise}  \\ 
+   \end{array} 
+\end{array}
+\]
+\end{figure*}
+
+
+\end{document} 

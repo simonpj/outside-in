@@ -1,0 +1,689 @@
+%% \documentclass[10pt]{dimitriv-report} 
+%% %% \usepackage{fullpage} 
+
+%% \documentclass[nocopyrightspace,preprint,onecolumn,10pt]{sigplanconf}  % Horrible one-column style
+\documentclass[preprint]{sigplanconf}                                  % Two-column style
+%% \documentclass[draft]{article} 
+
+%% \usepackage{hyperref} 
+%% graphics package 
+
+\usepackage{enumerate}
+\usepackage{abbrev}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{pstricks}
+\usepackage{latexsym} 
+%% less space consuming enumerates and itemizes
+\usepackage{mdwlist} 
+%% \usepackage{stmaryrd} 
+\usepackage{amsfonts} 
+\usepackage{amssymb} 
+\usepackage{amsthm} 
+% Local packages
+\usepackage{code}
+
+
+\newcommand{\text}[1]{\mbox{#1}}
+\usepackage{color} 
+
+
+\theoremstyle{remark}
+\newtheorem{example}{Example}[section]
+
+\theoremstyle{definition} 
+\newtheorem{definition}{Definition}[section]
+
+% \newcommand{\scf}{\sigma^\dagger}
+% \newcommand{\rcf}{\rho^\dagger}
+% \newcommand{\tcf}{\tau^\dagger}
+
+\theoremstyle{plain} 
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\sconst}[1]{\widehat{#1}} 
+
+\newcommand{\MetaTv}{\text{MetaTv}}
+\newcommand{\TyVar}{\text{TyVar}}
+\newcommand{\Type}{\text{Type}}
+
+\setlength{\parskip}{0.35\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+\setlength{\parsep}{\parskip}
+\setlength{\topsep}{0cm}
+\setlength{\parindent}{0cm}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Floats
+
+% \renewcommand{\textfraction}{0.1}
+% \renewcommand{\topfraction}{0.95}
+% \renewcommand{\dbltopfraction}{0.95}
+% \renewcommand{\floatpagefraction}{0.8}
+% \renewcommand{\dblfloatpagefraction}{0.8}
+
+%% \setlength{\floatsep}{16pt plus 4pt minus 4pt}
+%% \setlength{\textfloatsep}{16pt plus 4pt minus 4pt}
+
+% Figures should be boxed
+%    *** Uncomment the next two lines to box the floats *** 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+% Keep footnotes on one page
+\interfootnotelinepenalty=10000 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Indentation -- attention: works ok for ACM formatting
+%% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{defs}
+\input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.5ex}\raisebox{0.4ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\vdash^{\fiddle{\mathrm{poly}}}}
+\def\wtt{}  % Empty for now.  
+\def\wtp{\fiddle{pat}}
+\def\subs{\fiddle{sub\sigma}}
+\def\subr{\fiddle{sub\rho}}
+
+%% dimitris: unboxing relation
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\algs}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright^{\mathrm{poly}}$}}}\;}
+
+
+%% dimitris: stuff used in the proofs.tex
+\newcommand{\trans}[2]{[\![#1]\!]_{#2}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+
+%% super-unification symbol, fills the whole
+\newcommand{\fills}{\ensuremath{<-}}
+
+
+% ``\returns{x}'' generate ``=> x;''
+% It's used in an algorithmic judgement like
+%    (S1,A1) |- t \returns{result} (S2,A2)
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+%%% different classes of meta-variables
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+
+\newcommand{\vbar}{\; | \;}
+
+\def\Laufer{L{\"a}ufer\xspace}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\rightsquigarrow} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\xs}{\ol{x}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\sigmas}{\ol{\sigma}}
+\newcommand{\bindany}[2]{#1{:}#2}
+\newcommand{\sid}{\forall a. a \to a} 
+\newcommand{\sall}{\forall a b. a \to b} 
+\newcommand{\hlist}[1]{[#1]} 
+\newcommand{\cbox}{\triangleleft}     %% controlled boxing 
+\newcommand{\ubox}{\blacktriangleright} %% uncontrolled uboxing 
+\newcommand{\nbox}{\succ}        %% box perhaps negative parts and skolemise perhaps positie parts  
+\newcommand{\disjoint}{ \# } 
+\newcommand{\tdtrans}[1]{ \leadsto #1} 
+\newcommand{\tctrans}{ \rightsquigarrow } 
+
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+
+
+\newcommand{\unif}{\doteq} 
+\newcommand{\ienv}{\mathrm{I}}
+
+
+\newcommand{\soplus}{{\tiny \circ}}
+
+
+\newcommand{\anysubs}{|-^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{|-^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{|-^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{|-^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{|-^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{|-^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\dsksubsnew}{|-^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{|-^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+%% Weak Prenex conversion 
+%% (for strong prenex conversion I have just inlined pr(...) 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\prnew}[1]{pr(#1)}
+
+%% old \pr to mean full prenex conversion, only still 
+%% used by some lemmas in the appendix.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\pr}{\mathfrak{pr}}
+
+%% Typing relations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\wts{\fiddle{\mathsf{poly}}}
+\def\wtt{}
+\def\wtp{\fiddle{\mathsf{pat}}}
+\def\inst{\fiddle{\mathsf{inst}}}
+\def\instrho{\fiddle{\mathsf{inst\rho}}}
+\def\dsk{\fiddle{\mathsf{dsk}}}
+
+\newcommand{\wttnsd}{|-^{\wtt}_{\fiddle{\mathsf{nsd}}}}      % OL non syntax-dir
+\newcommand{\wttsd}{|-^{\wtt}_{\fiddle{\mathsf{sd}}}}        % OL syntax-dir
+\newcommand{\wtssd}{|-^{\wts}_{\fiddle{\mathsf{sd}}}}        % OL poly, syntax-dir 
+\newcommand{\wtthm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttdm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttsddm}{|-^{\fiddle{\mathsf{HM}}}_{\fiddle{\mathsf{sd}}}}       % DM syntax-dir 
+\newcommand{\wtssddm}{|-^{\fiddle{\mathsf{DM}}_{\fiddle{\mathsf{poly}}}}_{\fiddle{\mathsf{sd}}}} % DM poly syntax-dir 
+%% bidir system 
+\newcommand{\wttbdup}{|-^{\wtt}_{|^|}}
+\newcommand{\wttbddown}{|-^{\wtt}_{|v|}}
+\newcommand{\wttbddelta}{|-^{\wtt}_{\delta}}
+\newcommand{\wtsbdup}{|-^{\wts}_{|^|}}
+\newcommand{\wtsbddown}{|-^{\wts}_{|v|}}
+\newcommand{\wtsbddelta}{|-^{\wts}_{\delta}}
+
+\newcommand{\lti}{\textsc{lti}\xspace}
+
+
+
+
+
+%% \subtitle{Doctoral Dissertation Proposal} 
+%% \department{Microsoft Research}
+%% \reportmonth{March}
+%% \reportyear{2009}
+
+% Just in case you have more then 3 committee members
+% \committeememberfour{Member4 Name}
+% \committeememberfive{Member5 Name}
+% \committeemembersix{Member6 Name}
+
+
+%
+% PDF Setup -- You should not need to change this
+%
+%% \hypersetup{
+%%     colorlinks,
+%%     linkcolor={blue},
+%%     citecolor={blue},
+%%     filecolor={black},
+%%     urlcolor={black},
+%%     pdftitle={\thetitle},
+%%     pdfauthor={\theauthor},
+%%     pdfsubject={Dissertation Proposal},
+%%     pdfkeywords={\theauthor},
+%%     pdfstartpage={1}
+%% }
+
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.8}
+
+
+\newcommand{\authornote}[3]{\marginpar{\sc\color{#2} #1}\textbf{\textcolor{#2}{#3}}}
+\newcommand\tom[1]{\authornote{tom}{red}{#1}}
+\newcommand\ms[1]{\authornote{martin}{blue}{#1}}
+\newcommand\simon[1]{\authornote{simon}{green}{#1}}
+\newcommand\dv[1]{\authornote{dimitrios}{green}{#1}}
+
+\authorinfo{Dimitrios Vytiniotis}{Microsoft Reserach Cambridge, UK}{{\tt dimitris@microsoft.com}}
+
+
+\begin{document} 
+\makeatactive 
+
+\conferenceinfo{sfds }{sdfsad }
+\CopyrightYear{2009}
+
+
+\title{Type inference with contextual constraints}
+\maketitle
+
+
+\begin{abstract}
+Advanced type system specifications based on constraints, such as type systems for GADTs and type classes, 
+are usually too expressive to implement: they often lack principal types or are undecidable. 
+Restricting those type systems to type a fragment of the originally typeable programs can be 
+awkward and lead to complex definitions. 
+
+We propose a natural technique for specifying constraint-based type systems 
+that allows us to express much more powerful conditions about the unrestricted type system. 
+This technique allows us to restrict constraint-based type systems in much more natural 
+ways that are explicit about how type information flows. In the core of our idea lies the 
+separation between the {\em contextual constraint} of an expression (the constraint that 
+the context in which we place the expression enforces) and the {\em effective constraint} 
+(the type information that we learn from typing an expression by itself). 
+
+\end{abstract}
+
+
+\section{Introduction} 
+Traditional Hindley-Milner type inference can be specified using equality constraints $C$ of 
+the form $\tau_1 \sim \tau_2$. The typing judgement takes the form $C;\Gamma \vdash e : \tau$, to mean that under 
+constraint $C$ and typing environment $\Gamma$, term $e$ has type $\tau$. Very essential in this formalism
+is the equality theory, specified using a judgement of the form $C \vdash \tau_1 \sim \tau_2$, to be read as: 
+under some constraint $C$, $\tau_1$ is equivalent to $\tau_2$. That is we can convert $\tau_1$ to $\tau_2$ and vice
+versa using the equalities from $C$ and some usual rules for deducing equalities. 
+
+Once we try to extend this constraint-based judgement to more expressive languages, such as ones
+that support GADTs, we observe that the resulting ``natural'' type system specification can no longer
+be implemented by a reasonable algorithm: the problem of typeability becomes undecidable and programs
+no longer possess principal types. 
+
+In the {\em Complete and Decidable Type Inference for GADTs} we have proposed an algorithm which type
+checks a subset of the natural constraint-based specification for GADTs -- indeed a subset of 
+the set of programs that enjoy principal types in the natural type system. In our quest for a declarative
+specification, we have proposed a solution that is based on deferring all typing judgements that arise from 
+a GADT pattern match and require that they can be typed no matter how the ``outside'' world is typed. 
+In other words, the solution to the problem has been: 
+\begin{quote} 
+Never allow information from inside the right-hand side of a GADT pattern match clause to 
+yield information about {\em any} type that occurs outside the clause (i.e. the scrutinee type, 
+the return type of the clause, and the types of the variables in the environment). 
+\end{quote} 
+From a type system specification point of view, this solution is not very satisfactory, 
+because it requires a top-level rule that has a universal quantification: {\em for all} possible
+typings of the outside world, the deferred typing judgements must hold. 
+
+To demonstrate this approach consider the following: 
+
+\begin{code} 
+  data T a where 
+    MkT :: forall a. (a ~ Int) => T a 
+
+
+  foo :: forall a. T a -> Int 
+  foo x = let h = case x of 
+                    MkT -> 3 
+          in 42 
+\end{code} 
+In the program above we notice that there is a typing for the 
+outside world, namely @h@ given type @Bool@ that makes the deferred 
+problem (that the type of the right-hand-side of the branch has type @Bool@) 
+to fail to type check. Indeed this is the right thing to do because otherwise 
+there exist two distinct types for @h@, type @a@ or type @Int@! 
+By contrast: 
+\begin{code} 
+  foo :: forall a. T a -> Int 
+  foo x = let h = (case x of 
+                     MkT -> 3) + 1 
+          in 42 
+\end{code} 
+In this code fragment, the constraint coming from ``outside'' tells us already that
+the type of the right-hand-side of the branch is @Int@ and hence we learn nothing more
+about the type by type checking the right-hand-side of the branch. 
+
+
+\section{Basics} 
+
+Before explaining this judgement and its semantics, we give the 
+(standard) syntax of types and terms in our language in Figure~\ref{fig:syntax}. 
+Our language of constraints consists simply of conjunctions of equality constraints.
+The syntax of terms is standard -- $K$ stands for pre-declared data constructors. Types
+are standard and schemes $\sigma$ may contain constraints. 
+
+\begin{figure}
+\[\begin{array}{llcl} 
+ 
+\text{Types} & \tau,\upsilon & ::= & a | \tau \to \tau | @T@\;\taus   \\ 
+             & \sigma   & ::= & \forall\as @.@ C \Rightarrow \tau           \\ \\ 
+\text{Terms} & e,u & ::= & \nu | \lambda x @.@ \tau | e_1\;e_2  \\ 
+             &     &   | & @let@\;x = u\;@in@\;e  \\ 
+             &     &   | & @let@\;x @::@ \sigma = u\;@in@\;e  \\ 
+             &     &   | & @case@\;e\;@of@ \{ \ol{K\;\xs \to e} \} \\ 
+             & \nu   & ::= & x | K \\ \\ 
+\text{Constraints} & C,D,E,L,G & ::= & \tau \sim \tau | C_1C_2 | \epsilon
+\end{array}\]\caption{Syntax}\label{fig:syntax} 
+\end{figure} 
+
+\section{Contextual vs. effective constraints} 
+
+Recall that the Hindley-Milner typing judgement is of the form: 
+\[   C;\Gamma \vdash e : \tau \] 
+hence, information may be ``shared'' between different subderivations through $C$. For 
+example, if: 
+\[  (c \sim @Int@);\Gamma \vdash e_1 : c \to @Bool@ \] 
+and 
+\[  (c \sim @Int@);\Gamma \vdash e_2 : @Int@ \] 
+Then the application $(c \sim @Int@);\Gamma \vdash e_1\;e_2 : @Bool@$ is typeable. 
+
+But in Hindley-Milner, in a judgement of the form $C;\Gamma \vdash e : \tau$ we do not know which 
+parts of $e$ are affected by constraint $C$, or if some parts of that constraint are 
+irrelevant and the expression $e$ could be typed without them -- in this case it is 
+some context that places these extra constraints in $C$. 
+
+The examples from the introduction seem to require a finer distinction: 
+Suppose that the right-hand-side of a branch produces some constraints, 
+given the assumptions of the GADT constructor that we match against. Then it must 
+be the case that these constraints are always derivable from the (contextual) 
+constraint that we get from type checking the rest of the program. Moreover, it 
+must be the case that the local constraints from a branch are derivable using 
+the contextual constraint. 
+
+Hence, our approach is to elaborate the standard Hindley-Milner constraint-based typing 
+judgement, to separate the {\em contextual} constraint $G$ from the 
+local (or {\em effective} constraint $L$: 
+\[   G;L;\Gamma \vdash e : \tau \] 
+
+For example, suppose that we have the program: 
+\[   \vdash (\lambda x @.@ x)\;3 \] 
+Then, we can type $3$ with local constraint: 
+\[  \emptyset;(c \sim @Int@);\cdot \vdash 3 : c \] 
+but now the local constraint $(c \sim @Int@)$ becomes the {\em contextual} constraint of 
+the expression $\lambda x @.@ x$: 
+\[ (c \sim @Int@);\emptyset;\cdot \vdash \lambda x @.@ x : c \to c \] 
+Notice that the expression can be typed {\em without} the contextual constraint: 
+\[ \emptyset;\emptyset;\cdot \vdash \lambda x @.@ x : c \to c \] 
+However, it is via the contextual constraint $c \sim @Int@$ that the two expressions 
+can communicate. 
+
+\section{Contextual constraint-based type system} 
+
+We now turn to the definition of our type system, in Figure~\ref{fig:hm-contextual}. 
+We do not include any rules for pattern matching for now, to demonstrate the connection
+to the original Hindley-Milner type system. 
+
+\begin{figure}\small
+\[\begin{array}{c}
+   \ruleform{ G;L;\Gamma \vdash e : \tau } \\ \\
+   \prooftree
+    \begin{array}{c} \ \\ 
+       (\nu{:}\forall\as @.@ D \Rightarrow \upsilon) \in \Gamma \quad G;L \vdash \as \sim \taus
+    \end{array}
+    --------------------------------------{var-con} 
+    G;LD;\Gamma \vdash \nu : \upsilon\{\taus/\as\} 
+    ~~~~~
+    \begin{array}{c}
+        G;L;\Gamma,(x{:}\tau_1) \vdash e : \tau_2 
+    \end{array} 
+    --------------------------------------{abs} 
+    G;L;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2
+    ~~~~~ 
+    GL_2;L_1;\Gamma \vdash e : \tau_1 \quad GL_1;L_2 \vdash \tau_1 \sim \tau_2 
+    --------------------------------------{eq} 
+    G;L_1L_2;\Gamma \vdash e : \tau_2 
+    ~~~~~
+    GL_2;L_1;\Gamma \vdash e_1 : \tau_1 \to \tau_2 \quad GL_1;L_2;\Gamma \vdash e_2 : \tau_1 
+    ----------------------------------------{app} 
+    G;L_1L_2;\Gamma \vdash e_1\;e_2 : \tau_2 
+    ~~~~~ 
+    \begin{array}{c} 
+       GL_2;L_1L;\Gamma \vdash u : \tau \quad \as \# fv(GL_1L_2,\Gamma) \\ 
+       GL_1;L_2;\Gamma,(x{:}\forall\as @.@ L \Rightarrow \tau) \vdash e : \tau 
+    \end{array} 
+    ----------------------------------------{let} 
+    G;L_1L_2;\Gamma \vdash @let@\;x = u\;@in@\;e : \tau 
+   \endprooftree
+\end{array}\] 
+\caption{Basic contextual constraints type system}\label{fig:hm-contextual} 
+\end{figure}
+
+The first thing to notice about the judgement $G;L;\Gamma \vdash e : \tau$ is that we can view
+this judgement as the familiar Hindley-Milner typing judgement $GL;\Gamma \vdash^{\mathsf{HM}} e : \tau$, 
+if we view the ``;'' as conjunction. This is a good sanity check: 
+Indeed, what we are trying to define is a {\em refinement} of the basic Hindley-Milner 
+judgement. 
+
+The second thing to observe is the judgement $G;L \vdash \tau \sim \tau$, which also separates between 
+the contextual constraint and the local one. It is given in Figure~\ref{fig:eq-contextual}. 
+
+\begin{figure*}\small
+\[\begin{array}{c} 
+\prooftree
+  \phantom{G} 
+ ------------------------{local} 
+ G;L \vdash L
+ ~~~~ 
+ ------------------------{contextual} 
+ GC;L \vdash C 
+ ~~~~~ 
+ ------------------------{refl} 
+ G;\emptyset \vdash \tau \sim \tau 
+ ~~~~
+ G;L \vdash \tau_2 \sim \tau_1 
+ ------------------------{sym} 
+ G;L \vdash \tau_1 \sim \tau_2 
+ ~~~~ 
+ GL_2;L_1 \vdash \tau_1 \sim \tau_2 \quad 
+ GL_1;L_2 \vdash \tau_2 \sim \tau_3 
+ -------------------------{trans} 
+ G;L_1L_2 \vdash \tau_1 \sim \tau_3 
+ ~~~~~ 
+ GL_2;L_1 \vdash \tau_1 \sim \tau_3 \quad 
+ GL_1;L_2 \vdash \tau_2 \sim \tau_4 
+ --------------------------------------{fun} 
+ G;L_1L_2 \vdash \tau_1 \to \tau_2 \sim \tau_3 \to \tau_4  
+ ~~~~
+ G;L \vdash \tau_1 \to \tau_2 \sim \tau_3 \to \tau_4  
+ --------------------------------------{dfun-arg}
+ G;L \vdash \tau_1 \sim \tau_3 
+ ~~~~ 
+ G;L \vdash \tau_1 \to \tau_2 \sim \tau_3 \to \tau_4  
+ --------------------------------------{dfun-res}
+ G;L \vdash \tau_2 \sim \tau_4
+\endprooftree 
+\end{array}\]\caption{Equality theory}\label{fig:eq-contextual} 
+\end{figure*} 
+
+We start by describing Figure~\ref{fig:eq-contextual}. With rule \rulename{local} 
+we may deduce a constraint directly by pushing into our local constraints. Alternatively, 
+with rule \rulename{contextual} we may deduce it from the contextual constraint. Reflexivity
+and symmetry is standard. But transitivity, rule \rulename{trans} is more interesting. 
+The point is that the local constraints $L_2$ that we use to derive that $\tau_2 \sim \tau_3$ become
+part of the contextual knowledge, and hence are used in the global constraint that can used
+to derive $\tau_1 \sim \tau_2$. And conversely, the local constraint $L_1$ is global knowledge when 
+we try to derive $\tau_2 \sim \tau_3$. Finally the local constraint is the conjunction of $L_1$ and $L_2$. 
+The same inter-threading of local and global constraints appears in rule \rulename{fun}, and
+in general in all rules with multiple assumptions. Rules \rulename{dfun-arg} and 
+\rulename{dfun-res} are standard.
+
+We now turn to the main type system judgement. Rule \rulename{var-con} instantiates 
+a variable or a data constructor. Notice that $D$, the constraint of the type of 
+$\nu$ is inserted in the local constraint produced. Then we may convert the type $\upsilon$ 
+using either the global constraint, or by producing local assumptions so that $\nu$ 
+gets type $\upsilon\{\taus/\as\}$ and we push the local constraints we produced to the output 
+local constraint $LD$. 
+
+Rule \rulename{abs} is straightforward. Rules \rulename{eq} and \rulename{app} use 
+the same global-local constraint threading that we have explained previously. Finally 
+rule \rulename{let} has a similar threading, and also performs standard generalization.
+
+The following propositions help us clarify the semantics of contextual constraints. 
+\begin{proposition} 
+If $G;L;\Gamma \vdash e : \tau$ then $GL;\Gamma \vdash^{\mathsf{HM}} e : \tau$. 
+\end{proposition} 
+
+\begin{proposition} 
+If $G;L;\Gamma \vdash e : \tau$ then there exists an $L_0$ such that $\emptyset;L_0;\Gamma \vdash e : \tau$ such that $GL;\epsilon \vdash L_0$. 
+I.e. if an expression is typeable in a context, then it is typeable in isolation. 
+\end{proposition} 
+
+\begin{proposition} 
+If $\epsilon;L;\Gamma \vdash e : \tau$ and $G;\epsilon \vdash L$ then $G;\emptyset;\Gamma \vdash e : \tau$. 
+I.e. if an expression is typeable in isolation if $L$ are satisfied, then it can be typed 
+in a context that provides stronger constraints. 
+\end{proposition} 
+
+%% \begin{proposition} 
+%% Assume that $G;L;\cdot \vdash u : \tau_1$. Then, for every context such that 
+%% $\emptyset;L_c;\cdot \vdash \lambda x @.@ e : \tau_1 \to \tau_2$ and such that $L_c \leftrightarrow G$ it is the case that 
+%% $\emptyset;LL_c;\cdot \vdash e\{u/x\} : \tau_2$. I.e. if an expression is typeable in a context that provides 
+%% $G$ and we have a context that provides such constraints $L_c$ equivalent to $G$, then 
+%% if we plug the expression in the context, it will produce local constraints $LL_c$. 
+%% \end{proposition} 
+
+
+\section{Pattern matching} 
+
+Of course there is no gain of expressivity if we use this judgement instead of the 
+standard Hindley-Milner constraint-based judgement. However, things start getting interested
+once we introduced pattern matching. We start off by describing standard Hindley-Milner 
+pattern matching. The rule for pattern matching ordinary Hindley-Milner data constructors
+(with existential variables perhaps is given in Figure~\ref{fig:hm-patmatch}. 
+
+\begin{figure}\small
+\[\begin{array}{c} 
+  \prooftree
+   \begin{array}{c} 
+       K_i\;@::@\;\forall\as\bs_i @.@ \epsilon \Rightarrow \ol{\upsilon}_i \to @T@\;\as \quad 
+       G(\bigwedge L_i);L;\Gamma \vdash e : @T@\;\taus \vspace{2mm} \\ 
+       GL(\bigwedge_{l \neq i}L_l);L_i;\Gamma,(\xs_i{:}\ol{\upsilon_i\{\taus/\as\}}) \vdash e_i : \tau \quad\text{for all}\;i 
+   \end{array} 
+   -----------------------------------------------------------------------------{pat} 
+   G; L(\bigwedge L_i);\Gamma \vdash @case@\;e\;@of@\;\{\ol{K_i\;\xs_i \to e_i}\} : \tau 
+  \endprooftree
+\end{array}\]\caption{Ordinary pattern matching}\label{fig:hm-patmatch} 
+\end{figure} 
+
+Once the threading of contextual-local constraints is understood, nothing is particularly
+difficult with rule \rulename{pat}. Observe that each constructor $K_i$ has 
+an $\epsilon$ constraint, and hence introduces no refinement as is the case for ordinary 
+data constructors in ML and Haskell. Second, each of the local constraints of the 
+branches represents contextual knowledge for the rest, and for the scrutinee typing. 
+
+\subsection{Pattern matching with GADTs} 
+
+
+The handles on the local and contextual constraint that our judgement gives us enables us 
+to specify GADT pattern matching, that can be implemented using the {\bf OutsideIn} algorithm
+of {\em Complete and Decidable Type Inference for GADTs} paper. The basic idea there is that 
+information from the right-hand-side of a GADT branch cannot be used to refine anything in
+the outside world: the type of the scrutinee, the type of the environment variables that appear
+in the right-hand-side of the branch, and the return type of the branch. By contrast, no similar
+restrictions exist for ordinary branches. We hence extend rule \rulename{pat} to 
+rule \rulename{gpat} in Figure~\ref{fig:gadt-patmatch}. 
+
+\begin{figure}[h]
+\[\begin{array}{c} 
+  \prooftree
+   \begin{array}{c} 
+       G(\bigwedge L_i);L;\Gamma \vdash e : @T@\;\taus \vspace{2mm} \\ 
+       \begin{array}{c} 
+         \begin{array}{c} 
+           K_i\;@::@\;\forall\as\bs_i @.@ \epsilon \Rightarrow \ol{\upsilon}_i \to @T@\;\as \\
+           G_i = GL(\bigwedge_{l \neq i} L_l) \\ 
+           G_i;L_i;\Gamma,(\xs_i{:}\ol{\upsilon_i\{\taus/\as\}}) \vdash e_i : \tau \quad\text{for all}\;i \\ 
+         \end{array} 
+           \\  \\ 
+         \begin{array}{c} 
+           H_j\;@::@\;\forall\as\bs_j @.@ D_i \Rightarrow \ol{\upsilon}_j \to @T@\;\as  \\ 
+           c \# fv(\Gamma) \quad GL(\bigwedge L_i); L^\star_j; \Gamma,(\xs_j{:}\ol{\upsilon_j}) \vdash u_j : c  \\ 
+           GL(\bigwedge L_i)D_j(\as \sim \taus) ; \epsilon \vdash L_j^\star \\ GL(\bigwedge L_i);\epsilon \vdash c \sim \tau \quad\text{for all}\;j
+         \end{array} 
+       \end{array} 
+   \end{array} 
+   -----------------------------------------------------------------------------{gpat} 
+   \begin{array}{ll} 
+      G; L(\bigwedge L_i);\Gamma \vdash @case@\;e\;@of@ \{ &\hspace{-3mm} \ol{K_i\;\xs_i \to e_i}, \\ 
+                                       &\hspace{-3mm} \ol{H_j\;\xs_j \to u_j} \} : \tau 
+   \end{array}
+  \endprooftree
+\end{array}\]\caption{GADT pattern matching}\label{fig:gadt-patmatch} 
+\end{figure} 
+
+
+Let us explain this judgement: We fist separate the collection of constructors of the 
+match to those that do not induce refinement $K_i$ and those that induce refinement 
+$H_j$. For clarity we let the index $i$ index the set of the non-refining constructors, 
+and $j$ to index the set of the refining constructors. We denote with $L_i$ the individual 
+local constraint inferred for every non-refining constructor and $L_j^\star$ the local constraint
+inferred for every refining constructor. First, observe that the local constraint of the 
+whole expression does not include the local $L_j^\star$ constraints: Indeed we may not propagate
+knowledge gained inside a GADT pattern match clause back out in the contextual constraint
+of the rest of the program. On the other hand, the $L_i$ constraints tha arise from ordinary
+branches constitute part of the global knowledge. To type check the GADT branches we require
+that we type them against a variable $c$, not appearing in $\Gamma$. This way we ensure that 
+we don't pre-assume anything about their typing. Importantly, the global constraint $G$ 
+(or any of the $L_i$'s) {\em may well} bind $c$ to some type $\tau$ -- in that case the type
+of the GADT pattern match is pre-determined by contextual knowledge. This is exactly what
+we want to ensure. If on the other hand, $c$ is not constrained by contextual information 
+we may deduce nothing about it. To type check each GADT branch we use the global constraint
+that is produced by the rest of the program and the non-refining branches: this results in
+the GADT branch producing some local constraints $L_j^\star$. But those must be derivable 
+by the global knowledge {\em plus} the constraints $D_j$ that the current constructor 
+brings in scope. This is achieved with $GL(\bigwedge L_i)D_j(\as \sim \taus) ; \epsilon \vdash L_j^\star$. Finally
+the type $c$ must be coercible using global knowledge only to $\tau$ with $GL(\bigwedge L_i);\epsilon \vdash c \sim \tau$. 
+
+\section{Related work} 
+
+There exist connections with the {\em contextual effects} of Hicks {\em et al.} and 
+the various calculi of capabilities. However there we have a temporal distinction of the constraints:
+what happens ``before'', what happens ``now'', what will happen in the ``future''. In our 
+case the distinction is not temporal -- rather it is: what happens in this program versus 
+what happens in its context. 
+
+The threading of contextual-local constraints is very reminiscent of the various 
+{\em rely-guarrantee} reasoning techniques where the global constraint represents 
+context knowledge and the local constraint represents local invariants. 
+
+
+%% \makebibliography{./local-bib-one,./local-bib-two}
+\end{document} 

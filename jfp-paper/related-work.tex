@@ -1,0 +1,358 @@
+There has been a significant volume of related work on constraint-based type systems and type 
+inference for advanced type system features, a fragment of which we discuss in the rest of 
+this Section.
+
+\subsection{Constraint-based type inference} 
+There is a very long line of work in Hindley-Milner derivatives, parameterized over various constraint 
+domains~\cite{jones:thesis,sulzmann2000,sulzmann-odersky-wehr:journal,hm-in-constraint-form}.
+R\'emy and Pottier~\shortcite{pottier:pierce-chapter}
+give a comprehensive account of type inference 
+for HM(X) (Hindley-Milner, parameterized over the constraint domain X). 
+To our knowledge, our presentation is the first one that deals with local assumptions 
+introduced by type signatures and data constructors, and where those local assumptions 
+may include type equalities. At the same time, a drawback of our system is that it does 
+not handle local let-generalization, an essential ingredient of HM(X). 
+
+Simonet and Pottier~\shortcite{simonet-pottier-hmg-toplas} study type inference for GADTs, where local GADT type equalities 
+may be introduced as a result of pattern matching. 
+They propose a solution that does generalization over local @let@-bound definitions, 
+by abstracting over the full generated constraint. We have seen that this approach 
+has practical disadvantages, though theoretically appealing and technically straightforward. 
+Interestingly, since ML is call by value the constraints arising from a @let@-bound 
+definition have to be satisfiable by {\em some} substitution, since the expression will be 
+evaluated independently of whether it will be called or not. By contrast, in Haskell we may postpone 
+the satisfiability check of the generated constraints all the way to the call sites of a definition. 
+In the case of our previous work on type inference for GADTs~\cite{schrijvers+:outsidein} such a satisfiability 
+check happens implicitly since at local @let@-bound definitions, the constraint generation procedure
+calls the solver to discharge the generated constraints by means of substitutions. 
+
+%% Although such a satisfiability check is straightforward to implement in the case of Hindley-Milner 
+%% or GADTs, where it is reducible to unification, it becomes harder in the presence of type functions 
+%% for which a solver cannot easily be complete with respect to a given set of top-level function 
+%% axioms (recall the discussion in Section~\ref{sect:ambiguity}). 
+
+The pioneering work of Mark Jones on qualified types~\cite{jones:thesis} is closely related to 
+our approach, except for the fact that we additionally have to deal with type equalities and local assumptions. 
+
+\subsection{The special case of GADTs}\label{s:special:gadts}
+
+In the special case of GADTs, there has been a flurry of papers
+on inference algorithms to support them in a practical programming language.
+One approach is to assume that the program is fully type-annotated, 
+i.e.~each sub-expression carries
+explicit type information. Under this (strong) assumption, we speak
+of type \textit{checking} rather than \textit{inference}.
+Type checking boils down to unification which is decidable.
+Hence, we can conclude that type checking for GADTs
+is decidable. For example, 
+consider~\cite{cheney-hinze:phantom-types} and \cite{simonet-pottier-hmg-toplas}.
+
+On the other hand, type inference for unannotated (or partially annotated) GADT programs turns out to 
+be extremely hard. The difficulty lies in the fact that GADT pattern matches bring into scope
+local type assumptions. Following the standard route of reducing type 
+inference to constraint solving, GADTs require implication constraints to capture the inference problem precisely~\cite{gadt-short}.
+%%\ms{this result appears in the "long" version only, see 
+%%FP/chr/abduction/gadt-tr.tex, section 4.2 and 4.3}
+Unification is no longer sufficient to solve such constraints.
+We require more complicated solving methods such as constraint abduction~\cite{maher} and E-unification \cite{DBLP:journals/jacm/GallierNRS92}.
+It is fairly straightforward to construct examples which show that no principal solutions (and therefore no principal types) exist.
+
+%% We can even conclude that GADT inference is undecidable by reduction to
+%% simultaneous rigid E-unification problem  which is known to be undecidable~\cite{DBLP:conf/csl/DegtyarevV95}.
+
+How do previous inference approaches tackle these problems? Apart from the 
+aforementioned work of Simonet and Pottier~\shortcite{simonet-pottier-hmg-toplas}, 
+%% Simonet and Pottier \cite{simonet-pottier-hmg-toplas} solve the inference 
+%% problem by admitting (much) richer constraints. 
+%% They sidestep the problems of undecidability and lack of principal
+%% types altogether by reducing type inference to type checking.
+%% Their inference approach only accumulates (implication) constraints and
+%% refrains from solving them. 
+%% As a result, implications may appear in type schemes, which is a serious
+%% complication for the poor programmer (we elaborate in Section~\ref{s:let-bindings}).
+%% Furthermore, no tractable solving algorithm is known for the 
+%% constraints they generate, largely because of the (absolutely necessary)
+%% use of implications.
+Sulzmann \emph{et al.} \shortcite{gadt-short} go the other
+direction, by keeping constraints (in types) simple, and instead 
+apply a very powerful abductive solving mechanism, inspired by Maher's work~\cite{maher}.
+Compared to our simplifier principality conditions, Figure~\ref{fig:simp-conditions-outsidein}, Sulzmann {\em et al.} propose a 
+more powerful form of constraint abduction and introduce the weaker fully maximally 
+general condition where $Q_{given} \land Q_{wanted}$ and $Q_{given} \land Q_{residual}$ are equivalent.
+Simplified principal solutions $Q_{residual} \land {\cal E}_\theta$ are fully maximally general but the other direction 
+does not hold in general. For example, consider $Q_{given} = (\eqtype{\alpha}{@Bool@})$ and $Q_{given} = (\eqtype{b}{@Bool@})$.
+Then, $Q_{residual} = (\eqtype{\alpha}{b})$ is fully maximally general but violates the simplifier principality conditions.
+%% To avoid undecidability, they only consider a selected set of ``intuitive'' solutions.
+%% However they give only an inference algorithm,
+%% and it is not clear how to give a declarative description
+%% that specifies which programs are well-typed and which are not.
+%% Furthermore their system lacks principal types.
+
+
+
+\subsubsection{Practical compromises for GADT type inference}
+
+Since tractable type inference for completely unannotated GADT programs is impossible, 
+it becomes acceptable to demand a certain amount of user-provided type information.  
+We know of three well-documented approaches:
+
+% \begin{itemize}
+% \item 
+\textbf{R\'egis-Gianas and Pottier}~\shortcite{pottier-regis-gianas-06} stratify type inference into two passes.
+The first figures out the ``shape'' of types involving GADTs, while the second 
+performs more-or-less conventional type inference.
+R\'egis-Gianas and Pottier present two different shape analysis procedures, the 
+{\em W} and {\em Z} systems. The {\em W} system has similar expressiveness
+and need for annotation as in \cite{pj+:simple-gadt}. The {\em Z} system on 
+the other hand has similar expressiveness as our system, with a very aggressive 
+iterated shape analysis process. This is reminiscent of our unification of simple
+constraints arising potentially from far-away in the program text, 
+prior to solving a particular implication constraint. In terms of expressiveness, 
+the vast majority of programs typeable by our system are typeable in 
+{\em Z} but we conjecture that there exist programs typeable in our system
+not typeable in {\em Z}, because unification of simple (global) constraints may
+be able to figure more out about the types of expressions 
+than the preprocessing shape analysis of {\em Z}. On the other hand, {\em Z} 
+lacks a declarative specification that does not force the programmer to 
+understand the intricacies of shape propagation. 
+% \ms{I thought the shape analysis assumes a certain traversal of the abstract syntax tree (ast),
+% via implications we can postpone solving, therefore our approach is insensitive
+% to the order of traversing the ast, we should stress this point somewhere, here?}
+
+
+% \item
+\textbf{Peyton Jones \emph{et al.}}~\shortcite{pj+:simple-gadt} require that the scrutinee of a GADT match has
+a ``rigid'' type, known to the type checker \emph{ab initio}. 
+A number of \emph{ad hoc} rules describe how a type signature is propagated
+to control rigidity. Because rigidity analysis is more aggressive
+in our system we type many more programs  than in \cite{pj+:simple-gadt},
+including the carefully-chosen
+Example 7.2 from \cite{pottier-regis-gianas-06}. On the other hand a program fails to 
+type check in our approach  if the type of a case branch is not determined by some ``outer'' 
+constraint: 
+\begin{code} 
+  data Eq a b where { Refl :: forall a. Eq a a }
+
+  test :: forall a b. Eq a b -> Int 
+  test x = let funny_id = \z -> case x of Refl -> z 
+           in funny_id 3
+\end{code} 
+By contrast this program is typeable in \cite{pj+:simple-gadt}. 
+Arguably, though, this program \emph{should} be rejected, because there are
+several incomparable types for @funny_id@ (in the unrestricted system of 
+Figure~\ref{fig:natural}), including
+$\forall c. c \to c$ and $a \to b$.
+
+\dv{Revise the following paragraph. Now GHC has an entirely new implementation!} 
+The implementation of GHC is a slight variation that 
+requires that the right-hand-side of a pattern match clause 
+be typed in a rigid environment\footnote{
+GHC's algorithm
+is described in an Appendix to the online version of that paper, available from: \\ 
+\url{http://research.microsoft.com/people/simonpj/papers/gadt}}. 
+Hence, it would reject the previous example. Our system is strictly more 
+expressive than this variation: 
+\begin{code}
+  test :: forall a b. Eq a b -> Int 
+  test x = (\z -> case x of Eq -> z) 34  
+\end{code} 
+The above program would fail to type check in GHC, as the ``wobbly'' variable @z@ cannot 
+be used in the right-hand-side of a pattern match clause, but in our system it would be 
+typeable because the ``outer'' constraint forces @z@ to get type @Int@. 
+%\end{itemize}
+
+In both approaches, inferred types are maximal, but \emph{not necessarily principal} 
+in the unrestricted 
+natural GADT type system. The choice for a particular maximal type over others
+relies on the ad hoc rigidity analysis or shape pre-processing. By contrast, in our system 
+only programs that enjoy principal types in the unrestricted type system are accepted. 
+% \ms{you mean both infer non-principal types}
+
+Moreover, in both approaches the programmer is required to understand an 
+entirely new concept (shape or rigidity respectively), with
+somewhat complex and \emph{ad hoc} rules 
+(e.g. Figure~6 of \cite{pottier-regis-gianas-06}).  Nor is the implementation
+straightforward; e.g., GHC's implementation of \cite{pj+:simple-gadt}  is known to be flawed
+in a non-trivial way. \dv{What, why, how?} %(Appendix~\ref{s:ghc-rigid}).
+% \dv{I don't understand and I bet our readers won't. Simon, what do we mean here?} 
+
+\textbf{Lin and Sheard}~\shortcite{lin:pointwise} recently presented {\em point-wise} GADTs, 
+a type system for GADTs where unification in GADT pattern matching is replaced by a 
+uni-directional matching procedure between the scrutinee type and the data constructor type. 
+The authors claim that limiting the power of unification in GADT pattern matching increases predictability,
+and gives rise to more intuitive behavior and error messages. 
+
+%% This procedure, arguably, better captures the programmer intuitions and increases predictability. 
+%% According to the authors, the lack of predictability for some of the aforementioned GADT works
+%% is due to the power of unification. Uni-directional matching results instead in more 
+%% comprehensible behaviour and error messages.
+
+\ms{I've added this part.}\dv{Moved it further down} 
+\subsection{The special case of multi-parameter type classes} 
+
+Sulzmann \emph{et al.}~\shortcite{ghc-mptc-inf} describe an implication solver for multi-parameter type classes.
+In the multi-parameter type class setting, local constraints may only include type classes and not type equations.
+The implication solver described in~\cite{ghc-mptc-inf} is more powerful and uses a form of abduction to
+infer the missing constraints to solve implication constraints.
+The consequence is that Sulzmann \emph{et al.} require stronger conditions imposed on type classes
+to guarantee that their solver yields principal solutions if successful.
+
+%% DV: This confuses me, I remove it: 
+%%Like in the general setting, there are examples for which this solver fails
+%%but a principal solution exists.
+
+
+\subsection{Solving equalities involving type families} 
+
+Our solver is based on ideas from {\em completion} and {\em congruence closure} 
+in term-rewriting systems~\cite{kapur,DBLP:conf/cade/BachmairT00,beckert:cade94,DBLP:conf/rta/NieuwenhuisO05}, and 
+is an improvement and simplification of previous work by Schrijvers {\em et al.}~\cite{schrijvers:icfp2008}.
+That work presented a completion-based solver, where the top-level set of axioms was transformed to a strongly normalizing and confluent 
+rewrite system, along with the current given equations. Our algorithm streamlines the completion, achieved by flattening, decomposing, and orienting, 
+in the actual solving procedure and hence it provides a more uniform approach to the problem. Moreover the details of flattening and canonical constraints
+slightly differ between the two papers. %% The rewrite rules in this paper can be applied in an order-independent way, whereas
+%% in previous work the application of rewrite rules was carefully staged.
+Yet another difference is that the simplifier in this paper is aware of the touchable
+variables, which significantly simplifies the previous treatment of unification variables. Finally, this paper gives the complete story of how the simplifier 
+for type families plugs-in in a general-purpose constraint-based type system with local assumptions, required for the \OutsideIn{X} approach. 
+
+Finally, closely related to this work %%(automatic type checking for open type functions)
+is the Chameleon system described in~\cite{eadt}. Chameleon makes use of the Constraint
+Handling Rules (CHR) formalism  \cite{fruehwirth:CHRs:jlp} for the specification
+of type class relations potentially involving functional dependencies. CHR is a committed-choice language consisting 
+of constraint rewrite rules. Via CHR rewrite rules we can model open type functions.
+As in the solver of this paper (but not in~\cite{schrijvers:icfp2008}), the CHR type inference 
+strategies~\cite{theory-of-overloading-journal} mixes completion and solving.
+On the other hand, whereas our solver is designed with evidence generation in mind, the issue of evidence 
+generation has not been fully addressed for CHR yet. 
+
+\subsection{Let generalization for units of measure and type families} 
+
+Kennedy's system of units of measure~\cite{Kennedy96} was briefly sketched in
+Section~\ref{s:intro}, and demonstrates related problems with generalizing @let@-bound definitions. 
+Lacking qualified types, Kennedy adopted \NoQual{} (Section~\ref{s:lmng:problem}) but then, quite unexpectedly, 
+discovered a type inference completeness problem:
+\begin{code} 
+  div :: forall u1 u2. 
+           num (u1*u2) -> num u1 -> num u2
+
+  main x = let f = div x 
+           in (f this, f that) 
+\end{code}
+In the program above, @div@ is a typed division function. 
+Let us assume that @x@ gets type @num u@ in the environment, for some unknown @u@.
+From type checking the body of @f@ we get the constraint $@u@ \sim @u1@*@u2@$ for some
+unknown instantiations of @div@. If the unifier na\"\i vely substitutes @u@ away 
+for $@u1@*@u2@$, those variables become bound in the environment, and hence we are 
+not allowed to apply @f@ polymorphically in the body of the definition. 
+
+Kennedy found a technical fix, by exploiting the fact that units of
+measure happen to form an Abelian group, and adapting an algebraic normalization 
+procedure to types. 
+For example, the normal form type for @f@ above is: 
+\[ @forall u. num u -> num (u/u1)@\] 
+His technique is ingenious, but leads to a significant complexity burden
+in the inference algorithm. More seriously, it does not generalise because it 
+relies on special algebraic properties of units of measure.  Naturally, 
+his solution fails for arbitrary type functions. 
+
+Kennedy's problematic situations are encodable in our case through the use of type families. Even worse, in the 
+case of type families case \NoQual{} is a no-option for one extra reason: the order of solving the 
+constraints may affect typeability. Consider: 
+\begin{code} 
+type instance F Int b = b 
+let f x = (let h y = e1 in 42, x + 42) 
+\end{code} 
+Assume that @x@ is assigned a unification variable $\alpha$ and @y@ is assigned $\beta$ respectively, and assume that 
+@e1@ yields the constraint $F\;\alpha\;\beta \sim @Int@$. If we first attempt to solve this constraint to generalize @h@, 
+we will simply fail, as we can't quantify over it. On the other hand, if we first solve the constraint 
+from @x + 42@, we may learn that $\alpha \mapsto @Int@$, which can then be used to rewrite the constraint from @e1@ to 
+$F\;@Int@\;\beta \sim @Int@$. This in turn is solvable by using the top-level axiom, and @h@ is perfectly well-typed!
+Since {\bf NoQual} is a no-option and quantifying freely means we have to defer unifications, we see that type
+families even further necessitate our abandoning of local @let@ generalization.
+
+An interesting possibility would be to allow programmers to extend the 
+constraint canonicalization rules with domain-specific algebraic normalization 
+procedures, but we have not carried out this experiment.
+
+\subsection{Ambiguity}\label{s:ambiguity-discuss}
+
+There has been work on addressing the ambiguity problem, described earlier in Section~\ref{s:ambiguity}, by 
+imposing conditions on the types or the typing derivations of a constraint-based type system~\cite{Nipkow-Prehofer-JFP95}. 
+Jones~\shortcite{jones:thesis} identified a type of the form $\forall\as @.@ Q \Rightarrow \tau$ as unambiguous, iff all quantified variables $\as$ appear in $\tau$. His 
+proposal has been to reject those programs whose more general type is ambiguous, and seems to work for qualified types, 
+in the absence of local constraints, type signatures, and type families. 
+
+In the presence of more complex constraints and local type signatures, this definition is no longer sufficient. 
+Stuckey and Sulzmann~\shortcite{theory-of-overloading-journal} employ a more elaborate ambiguity condition than Jones.
+\begin{definition}[Stuckey-Sulzmann unambiguous types]\label{def:unambiguous-ms} 
+A type $\forall\as @.@ Q \Rightarrow \tau$ is unambiguous in $\QQ$,
+iff for some fresh set of variables $\bs$ in bijection with $\as$ we have that
+\[ \QQ \land Q \land ([\ol{a \mapsto b}]Q) \land (\tau \sim [\ol{a \mapsto b}]\tau) \Vdash \ol{a \sim b} \] 
+In other words, the equality between two instantiated types implies equality of instantiations. 
+\end{definition} 
+For example, consider the type: 
+$\forall a b. F\;a \sim b \Rightarrow @Int@ \to a$ and a renaming $[a \mapsto a_1, b \mapsto b_1]$. Then we must show that 
+  \[  F\;a \sim b \land F\;a_1 \sim b_1 \land a \sim a_1 \Vdash (a \sim a_1) \land (b \sim b_1) \] 
+One important reason for extending Jones' definition is that there even exist entirely constraint-free types 
+that are ambiguous. Take for example $\forall a. F\;a \to @Int@$. Assuming a renaming $[a \mapsto a_1]$, it does not follow 
+that:
+\[  F\;a_1 \sim F\;a \Vdash a_1 \sim a \] 
+as type functions need not be injective. In practical terms, this means that we can 
+never apply a function with that type to a value of type, say, $F\;@Int@$. 
+To get completeness by avoiding ambiguity, Stuckey and Sulzmann require that 
+{\em every subexpression} in their type system must have a principal type which is unambiguous.
+Such a condition is rather heavyweight as it involves a quantification over all possible types of every
+subexpression in the program; but it's the only condition we know of in the literature that effectively 
+eliminates ambiguity. Adapting it to our setting is not entirely straightforward as many subexpressions, due to 
+local assumptions, {\em do not have} principal quantified types and we would probably have to employ, on top of 
+those conditions, an Outside-In flavored type system~\cite{schrijvers+:outsidein}. It remains therefore open 
+whether it is possible to restrict the type system specification of Figure~\ref{fig:natural} so that we obtain sound and complete type inference. 
+
+Finally, ambiguity seems also related to the discussion about type functions and type 
+classes being defined under an ``open'' or ``closed'' world assumption~\cite{sulzmann2000}. For example, if 
+the set of axioms was considered fixed (closed world) one could consider more elaborate search-based strategies 
+that would more effectively detect ambiguity. \dv{Cite the multi-parameter class dilema paper? Not sure} 
+
+
+\subsection{Is the emphasis on principal types well-justified?}\label{s:princ-types-critique}
+
+Although from a software engineering viewpoint principal types in the natural type 
+system are extremely useful, they may be less desirable from a program 
+correctness viewpoint -- an issue that we have seen mentioned in~\cite{lin:gadt-techniques}). 
+For instance, consider the program below. 
+\begin{code}
+   data R a where 
+     RInt  :: Int  -> R Int 
+     RBool :: Bool -> R Bool 
+     RChar :: Char -> R Char
+ 
+   flop1 (RInt x) = x
+\end{code} 
+Function @flop1@ can be assigned two types: $\forall a @.@ @R@\;a \to a$ or $\forall a @.@ @R@\;a \to @Int@$
+neither of which is an instance of the other; however, there is a third type that is 
+arguably more desirable, and that type is $@R@\;@Int@ \to @Int@$. The 
+reason that this type is more desirable for @flop@ is because it rules out 
+applications of @flop@ to values of type @R Bool@ or @R Char@, 
+which would result in runtime errors. 
+
+Though this is valid for @flop1@, what happens in the following variation? 
+\begin{code}
+   flop2 (RInt x)  = x
+   flop2 (RBool x) = x 
+\end{code} 
+Via the same reasoning, the most desirable type for @flop2@ would be a type like
+$@R@\;a \to a$ but where $a$ must be {\em constrained} to be either @Int@ or @Bool@. 
+Unfortunately, ordinary polymorphic types are too weak to express this restriction and 
+we can only get $\forall a @.@ @R@\;a \to a$ for @flop2@, which does {\em not} rule the application 
+of @flop@ to values of type @R Char@. In conclusion, giving up on some natural principal types 
+in favor of more specialized types that eliminate more pattern match errors at runtime is 
+appealing but does not quite work unless we consider a more expressive syntax of types. Furthermore
+it is far from obvious how to {\em specify} these typings in a high-level declarative specification.
+
+%% Recently, there have been papers~\cite{gadt-short,duck-etal:inference-fds,ifl2007,schrijvers:icfp2008} 
+%% that give the properties of constraint solvers for GADTs or type functions
+%% under open world assumptions, though we are not aware of previous high-level 
+%% type system specifications that additionally deal with implications, such as 
+%% the one that we present. 
+

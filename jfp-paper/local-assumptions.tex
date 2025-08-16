@@ -1,0 +1,347 @@
+%% \simon{Could this section go after the let-generalisation section?  Then it could
+%% combine very nicely with the latter part of that section (\ref{s:lmng:natural})}
+%% \dv{Did that, but we need to connect the flow with the previous section better.} 
+%% \ms{Why not combine both constraint-based inference sections into a single section?
+%% There are two central issues we discuss here: out-side-in solver and let should not be generalized.
+%% Both ideas can be described informally early which then leads to a single section which
+%% combines the pieces.}
+
+\begin{figure}
+\[\begin{array}{l}
+\begin{array}{llcl} 
+  \text{Expressions} & e & ::= & \ldots  \\ 
+                     &   &  \mid  & \highlight{@let@\;x@::@\sigma = e_1\;@in@\;e_2} \\ 
+                     &   &  \mid  & \highlight{@let@\;x = e_1\;@in@\;e_2}      \\ \\ 
+  \ldots 
+ \end{array}  \\ \\ 
+  \begin{array}{llrl}
+  \multicolumn{4}{l}{\Gamma_0: \text{Types of data constructors}} \\
+                     & K & @:@ & \forall \as\highlight{\bs}@.@ \highlight{Q } \Rightarrow\ol{\upsilon} \to @T@\;\as  
+  \end{array}
+\end{array}\]
+\caption{Syntax extensions that introduce local assumptions}\label{fig:syntax-local-exts}
+\end{figure}
+
+\begin{figure}[h]
+\[\begin{array}{c}
+%   \begin{array}{lcl} 
+%   e & ::= & \nu \mid \lambda x @.@ e \mid e_1\;e_2 \mid @case@\;e\;@of@ \{ \ol{K \xs \to e}\} \\ 
+%     &   \mid  & @let@\;x@::@\sigma = e_1\;@in@\;e_2 \mid @let@\;x = e_1\;@in@\;e_2  
+%   \end{array} \\ \\ 
+\ruleform{Q;\Gamma \vdash e : \tau} \\ \\ 
+\prooftree
+(\nu{:}\forall\as @.@ Q_1 \Rightarrow \upsilon) \in \Gamma \quad  Q \Vdash [\ol{a \mapsto \tau}]Q_1
+----------------------------{VarCon} 
+Q;\Gamma \vdash \nu : [\ol{a \mapsto \tau}]\upsilon 
+~~~~ 
+Q;\Gamma \vdash e : \tau_1 \quad Q \Vdash \tau_1 \sim \tau_2 
+----------------------------{Eq} 
+Q;\Gamma \vdash e : \tau_2
+~~~~~ 
+Q;\Gamma,(x{:}\tau_1) \vdash \tau_2 
+------------------------------------------{Abs} 
+Q;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 
+~~~~ 
+Q;\Gamma \vdash e_1 : \tau_1 \to \tau_2 \quad Q;\Gamma \vdash e_2 : \tau_1
+------------------------------------------{App} 
+Q;\Gamma \vdash e_1\;e_2 : \tau_2 
+~~~~~ 
+\highlight{%
+\begin{array}{c}
+Q;\Gamma \vdash e_1 : \tau_1 \\ 
+Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2
+\end{array}} 
+----------------------------------------------{Let} 
+\highlight{Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2}
+~~~~
+\highlight{\begin{array}{c} 
+Q\land Q_1;\Gamma \vdash e_1 : \tau_1 \quad \as \# ftv(Q,\Gamma) \\
+Q;\Gamma,(x{:}\forall\as @.@ Q_1{\Rightarrow}\tau_1) \vdash e_2 : \tau_2 
+\end{array}} 
+----------------------------------------------{LetA} 
+\highlight{Q;\Gamma \vdash @let@\;x@::@\forall\as @.@ Q_1{\Rightarrow}\tau_1 = e_1\;@in@\;e_2 :\tau_2}
+~~~~~ 
+\begin{array}{l} 
+  Q;\Gamma \vdash e : @T@\;\taus \\ 
+  \text{for each branch } (K_i\;\xs_i \to u_i) \text{ do } \\
+  \quad\begin{array}{l} 
+         K_i{:}\forall\as\highlight{\bs} @.@ \highlight{Q_i } \Rightarrow \ol{\upsilon}_i \to @T@\;\as \in \Gamma  \\ %% \quad ([\ol{a \mapsto \tau_a}]Q_K\;\text{consistent in}\;Q) \\ 
+         \highlight{ftv(Q,\Gamma,\taus,\tau_r) \# \bs} \quad Q\land\highlight{([\ol{a \mapsto \tau}]Q_i)};\Gamma,(\ol{x_i{:}[\ol{a \mapsto \tau}]\upsilon_i}) \vdash u_i : \tau_r
+       \end{array} 
+\end{array} 
+---------------------------------------------------------------{Case} 
+Q;\Gamma \vdash @case@\;e\;@of@\;\{\ol{K_i\;\xs_i \to u_i}\} : \tau_r
+\endprooftree \\ \\ 
+\ruleform{\QQ;\Gamma \vdash prog} \\ \\ 
+\prooftree
+\begin{array}{c} \ \\ 
+ftv(\Gamma,\QQ) = \emptyset  
+\end{array} 
+------------------------------{Empty} 
+\QQ;\Gamma \vdash \epsilon
+~~~~
+\begin{array}{c} 
+Q_1;\Gamma \vdash e : \tau \quad \as = ftv(Q,\tau) \quad \QQ\land Q \Vdash Q_1 \\
+\QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \vdash prog
+\end{array} 
+------------------------------{Bind}
+\QQ;\Gamma \vdash f = e, prog
+~~~~~
+\begin{array}{c} 
+Q_1;\Gamma \vdash e : \tau \quad \as = ftv(Q,\tau) \quad \QQ\land Q \Vdash Q_1 \\
+\QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \vdash prog
+\end{array}
+----------------------------------------------{BindA} 
+\QQ;\Gamma \vdash f@::@\forall\as @.@ Q \Rightarrow \tau = e, prog 
+\endprooftree \\ \\ 
+\ruleform{\QQ \Vdash Q} \\ \\ 
+\text{ (constraint entailment judgement)  } 
+\end{array}\] 
+\caption{Natural but over-permissive typing rules}\label{fig:natural}
+\end{figure} 
+
+Now that we have established our baseline, we are ready to introduce local
+type assumptions, the main focus of this paper.
+The changes appear modest, but have a far-reaching impact.
+Figure~\ref{fig:syntax-local-exts} gives the extended syntax, highlighting the changes
+compared to Figure~\ref{fig:syntax}, while Figure~\ref{fig:natural} does the same
+for the typing rules, again highlighting changes compared with Figure~\ref{fig:vanilla-hmx}.
+
+There are three main changes.  
+First, we add local @let@-bound definitions that are accompanied with 
+user-supplied, potentially polymorphic type signatures. 
+The corresponding typing rule \rulename{LetA} is quite straightforward:
+It makes the constraint $Q_1$ from the type
+signature of an annotated local @let@-bound definition available for
+type checking the right-hand side of the definition, $e_1$.
+
+The second modification is an innocent-looking extension of 
+the types of data constructors, and the corresponding typing rule.  This is
+where GADTs manifest themselves, as we discuss in Section~\ref{s:gadt-natural}.
+
+The third change is the addition of {\em un-annotated} @let@-bound definitions;
+that is, ones unaccompanied by a type signature.  
+Rule \rulename{Let} is unusually simple because, in contrast to
+a traditional Hindley-Milner type system, 
+it performs no generalisation.  We devote
+the whole of Section~\ref{s:lmng} to an explanation of this
+unconventional design choice.
+
+\subsection{Data constructors with local constraints} \label{s:gadt-natural}
+
+The key feature of GADTs is that
+\emph{a GADT pattern match brings local type-equality constraints into scope}.
+For example, given the GADT
+\begin{code}
+  data T :: * -> * where
+    T1 :: Int -> T Bool
+    T2 :: T a
+\end{code}
+when pattern-matching on constructor @T1@ we know, in that
+@case@ branch only, that the scrutinee has type @T Bool@.
+While the declaration for the GADT @T@
+above is very convenient for the programmer, it is helpful for our understanding 
+to re-express it with an explicit equality constraint, like 
+this:
+\begin{code}
+  data T :: * -> * where
+    T1 :: (a ~ Bool) => Int -> T a
+    T2 :: T a
+\end{code}
+(GHC allows both forms, and treats them as equivalent.)
+You may imagine a value of type $@T@\;\tau$, built with 
+@T1@, as a heap-allocated object with two fields: a \emph{value} of type @Int@, 
+and some \emph{evidence} that $\eqtype{\tau}{@Bool@}$.  When the value
+is \emph{constructed} the evidence must be supplied; when the value is
+\emph{de-constructed} (i.e. matched in a pattern) the evidence becomes
+available in the body of the pattern match. While in many systems, including GHC, this ``evidence'' has
+no run-time existence, the vocabulary can still be helpful and GHC does
+use explicit evidence-passing in its intermediate language (Section~\ref{s:evidence}).
+
+In general (see Figure~\ref{fig:syntax-local-exts}) the type of a data constructor $K$ in 
+a data type $T$ must take the form
+$$
+K @:@ \forall \as\highlight{\bs}@.@ \highlight{Q } \Rightarrow\ol{\upsilon} \to @T@\;\as  
+$$
+Compared with Figure~\ref{fig:syntax}, constructor types have two new features,
+each of which is reflected in rule \rulename{Case}:
+\begin{enumerate} 
+  \item The type variables $\bs$ are the {\em existential} variables of the constructor, that, unlike the $\as$, 
+        do not appear in the return type of the constructor.\footnote{
+They are called existential, despite their apparent 
+quantification with $\forall$, because the constructor's type is isomorphic to
+$\forall\as. (\exists\bs.Q_i \times \ol{\upsilon}_i) \to @T@\;\as$.} For instance, the @b@ variable in the following definition is 
+one such variable:
+\begin{code} 
+  data X where 
+    Pack :: forall b. b -> (b -> Int) -> X
+\end{code} 
+The side condition $ftv(Q,\Gamma,\taus,\tau_r) \# \bs$ in rule \rulename{Case} 
+checks that the existential variables 
+do not escape in the environment $Q,\Gamma$, or the scrutinee type $@T@\;\taus$, or the result type $\tau_r$. 
+In the following example, @fx1@ is well-typed, but @fx2@ is not because the existential variable @b@ escapes:
+\begin{code}
+  fx1 (Pack x f) = f x
+  fx2 (Pack x f) = x
+\end{code}
+\item The constraint $Q$ in $K$'s type must be \emph{satisfied} at calls of $K$, but 
+  \emph{becomes available} when pattern matching against $K$. 
+   So, in rule \rulename{Case}, the constraint $Q_i$ from $K_i$'s type, suitably instantiated,
+   is added to the ambient constraints used for typing the case alternative $u_i$.
+Note that there is no need for a consistency requirement in the constraint
+$Q\land([\ol{a \mapsto \tau}]Q_i)$, since an inconsistent constraint simply
+means unreachable code operationally. Unreachable code is always safe, no matter 
+how it is typed.
+\end{enumerate}
+
+So far we have focused on GADTs, but it is completely natural to
+generalise the idea of GADTs, in which constructors can have a type
+involving an equality constraint, to allow \emph{arbitrary}
+constraints in the type of data constructors.  
+% Indeed, we would have
+to go to extra trouble to prevent such a possibility.  
+For example, we might
+write
+\begin{code}
+  data Showable where
+    MkShowable :: (Show a) => a -> Showable
+
+  display :: Showable -> String
+  display (MkShowable x) = show x ++ "\n"
+    -- Recall that show :: Show a => a -> String
+\end{code}
+Here, @Showable@ is an existential package, pairing a value of type @a@ with
+a dictionary for @(Show a)@.  Pattern matching on a @Showable@ gives access to 
+the dictionary:
+@display@ does not have a @Show@ constraint, despite the use of @show@ 
+in its body, because the constraint is discharged by the pattern match.  
+
+In @Showable@ the class constraint affected the existential variable.  
+But in this generalized setting 
+we may also constrain the type parameter of the data type:
+\begin{code}
+  data Set :: * -> * where
+    MkSet :: (Ord a) => [a] -> Set a
+
+  union :: Set a -> Set a -> Set a
+  union (MkSet xs1) (MkSet xs2) = MkSet (merge xs1 xs2)
+    -- Assume merge :: Ord a => [a] -> [a] -> [a]
+
+  empty :: Ord a => Set a
+  empty = MkSet []
+\end{code}
+A @MkSet@ constructor packages an @Ord a@ dictionary with the list. This
+dictionary is used to discharge the @Ord@ constraint required by @merge@.
+This very natural generalisation is new to GHC.
+
+
+% ------------------------------------------------------
+%% Let should not be generalized
+\input{lmng.tex} 
+
+
+% ------------------------------------------------------
+\subsection{The lack of principal types}\label{s:lack-of-principal-types}
+
+We have seen how local assumptions may be treated in the typing rules and how they affect local @let@ generalization
+in Figure~\ref{fig:natural}. 
+%% However, there are two problems with this type system. The first is the standing problem
+%% of {\em ambiguity} that we have already seen in Section~\ref{s:properties-principality}. 
+However, as discussed in Section~\ref{s:challenge}, the addition of local assumptions
+means that the system now lacks principal types. Recall the @test@ function 
+from the Introduction: 
+\begin{code}
+  data T :: * -> * where       test (T1 n) r = n > 0
+    T1 :: Int -> T Bool        test _      r = r 
+    T2 :: T a
+\end{code}
+Rule \rulename{Bind} of Figure~\ref{fig:natural} allows @test@ to enter the 
+environment with either type $\forall a @.@ @T@\;a \to @Bool@ \to @Bool@$ or 
+$\forall a @.@ @T@\;a \to a \to a$, depending on whether
+the local assumptions from the pattern matching are used or not.
+In this case, there is no type (quantified or not) that can be assigned to @test@ and that is more general 
+than the other two. Our natural type system for local assumptions accepts programs 
+that have no principal types (despite the lack of local @let@ generalization, which is irrelevant here).
+
+The type system of Figure~\ref{fig:natural} accepts programs that have no principal types.\footnote{Equally badly, it admits 
+programs that exhibit the {\em ambiguity} problem, that we explain in Section~\ref{s:ambiguity}.} 
+Sadly, we do not know how to devise a simple declarative type system without these problems (Section~\ref{s:ambiguity}),
+and hence we embark in the rest of the paper to the detailed description of an algorithmic strategy that type checks {\em fewer} 
+programs -- but only ones that can be assigned principal types.  Principal types seem
+important for software engineering, but Section~\ref{s:princ-types-critique} also presents
+some subtle points related to this design choice. Still, we regard Figure~\ref{fig:natural} as the natural type system 
+for local assumptions against which any such algorithm or restricted type system should be compared.
+
+
+%% The judgement of expressions has the familiar form described informally 
+%% in Section~\ref{s:constraints}. For example, rule \rulename{VarCon} instantiates the 
+%% type scheme of a variable or data constructor, requiring its constraint be deducible 
+%% by the current available constraint $\QQ$, with the entailment judgement $\QQ \Vdash Q_1$.
+%% Similarly, rule \rulename{Eq} allows us to use the available constraints $\QQ$
+%% to adjust the result type $\tau_1$ to any equal type $\tau_2$.
+
+%% We defer from giving a concrete definition of the entailment judgment, until Section~\ref{s:concrete:gadts} 
+%% where we formally introduce it for the case of GADTs (and type classes and type families, later). 
+%% However, we will assume the following two properties from $\Vdash$. 
+%% \begin{definition}[Proof theory requirements]\label{def:proof-theory}
+%% We assume that the empty constraint $\epsilon$ is treated as the always valid constraint by $\Vdash$ 
+%% and $Q_1,Q_2$ is treated as the conjunction of $Q_1$ and $Q_2$. In addition we require that: 
+%% \begin{itemize*}
+%%   \item If $\QQ \Vdash Q_2$ and $Q_2 \Vdash Q_3$ then $\QQ \Vdash Q_3$. 
+%%   \item If $\QQ \Vdash Q$ then $\theta\QQ \Vdash \theta Q$. 
+%% \end{itemize*} 
+%% \end{definition}
+%% \simon{What does ``treated as the conjunction'' mean?  Can we just make it a bullet?}
+%% These conditions are expected; for example Jones identifies similar
+%% conditions in his thesis~\cite{jones:thesis}.
+
+%% The rule for @case@ expressions, \rulename{Case}, checks each of the case alternatives. 
+%% Notice the way that the local constraint $Q$ is extended
+%% when going inside a pattern match (in rule \rulename{Case}), 
+%% just as the type environment is augmented
+%% when going inside a lambda-term (in rule \rulename{Abs}).
+%% %% Whenever we go inside a pattern match, we 
+%% %% require the available constraint $Q \land [\ol{a \mapsto \tau_a}]Q_K$ to be \textit{consistent},
+%% %% which we identify for the moment with {\em satisfiable}. 
+
+%% \noindent
+%% Finally, the judgement 
+%% \[ \QQ,\Gamma \vdash prog \] 
+%% type checks a program in a {\em closed top-level} environment $\Gamma$ and set of axiom 
+%% schemes $\QQ$. Technically, in the judgement $\QQ;\Gamma \vdash prog$ the $\QQ$ constraint is not required for plain GADTs, since all introduced 
+%% equalities are local equalities arising from pattern matching or user supplied signatures. It will be however 
+%% necessary in the case of type classes or type families, where it will be used to encode an initial set 
+%% of axiom schemes (such as class instance declarations). 
+%% We give concrete examples of $\QQ$ in Sections~\ref{s:concrete:classes} and~\ref{s:concrete:families}. 
+%% Notice how the $\QQ$ axiom scheme is used in rule \rulename{Bind} to deduce the constraint
+%% $Q_1$ that makes a binding typeable, and notice how $\QQ$ {\em and} the signature constraint
+%% $Q_1$ are used to deduce the constraint $Q_1$ that makes a binding typeable in the case where
+%% a signature is present in rule \rulename{BindA}. 
+
+
+
+
+%% \subsubsection{Properties} 
+%% \simon{We don't give any properties!  I think we can nuke the section heading}
+%% The type checking problem for GADTs is decidable \cite{cheney-hinze:phantom-types,simonet-pottier-hmg-toplas}.
+%% However, type inference turns out to be extremely difficult. 
+%% The example from Section~\ref{s:challenge} shows that GADTs lack principal types.
+%% % In Appendix~\ref{app:loss}, we show that there are programs which can be given an
+%% % infinite number of most-general types.
+
+% \subsection{Summary so far}
+
+
+%% Let us assume that we are 
+%% inferring a type for the following expression: 
+%% \[ @let@\;x = e_1\;@in@\;e_2 \] 
+%% and where we: 
+%% \begin{itemize} 
+%%   \item let $Q$ be the typing constraint generated from $e_1$, and 
+%%   \item let $\tau$ be the inferred type (prior to constraint solving) of $e_1$.
+%% \end{itemize} 
+%% In general, the typing rules take the form
+%% $$ Q;\Gamma \vdash e : \tau $$
+%% meaning that under constraints $Q$ and type environment $\Gamma$ the term $e$ has type $\tau$.
+
+

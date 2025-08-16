@@ -1,0 +1,2492 @@
+\documentclass[runningheads]{llncs}
+%
+\usepackage[english]{babel}
+\usepackage{fancyvrb}
+% \usepackage[pdftex]{graphics}
+\usepackage{amsmath,amssymb}
+\usepackage{url}
+\usepackage{mathpartir}
+\usepackage{tabularx}
+\usepackage{epsfig}
+\usepackage{wrapfig}
+\usepackage{subfigure}
+
+\newcommand{\eqtype}[2]{\ensuremath{{#1}\mathbin{\sim}{#2}}}
+\newcommand{\eqtypett}[2]{\ensuremath{\texttt{#1}\mathbin{\sim}\texttt{#2}}}
+
+\newcommand{\tom}[1]{\textbf{#1} \marginpar{\sc tom}}
+\newcommand{\ms}[1]{\textbf{#1} \marginpar{\sc martin}}
+\newcommand{\simon}[1]{\textbf{#1} \marginpar{\sc simon}}
+
+\newcommand{\keyw}[1]{\textbf{#1}}
+\newcommand{\fv}[1]{\textrm{Fv}~#1}
+\newcommand{\compl}[1]{\mathit{complete}(#1)}
+\newcommand{\occurs}[2]{\mathit{notOccurs}(#1,#2)}
+\newcommand{\sym}[1]{\texttt{sym}~#1}
+\newcommand{\trans}[2]{#1\circ{#2}}
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+\newcommand{\cast}[2]{#1 \blacktriangleright #2}
+
+\newcommand{\param}[1]{\ensuremath{\langle\mathit{#1}\rangle}}
+
+
+%
+\title{Towards Open Type Functions for Haskell \\ \small \today}
+
+\author{Tom Schrijvers\thanks{Post-doctoral researcher of the Fund for Scientific Research - Flanders.}\inst{1}
+	\and Martin Sulzmann\inst{2} 
+        \and Simon Peyton Jones\inst{3}
+        \and Manuel Chakravarty\inst{4}
+}
+\institute{
+%Department of Computer Science, 
+K.U.Leuven, Belgium (\texttt{tom.schrijvers@cs.kuleuven.be})
+          \and 
+%School of Computing, 
+National University of Singapore (\texttt{sulzmann@comp.nus.edu.sg})
+          \and 
+Microsoft Research Cambridge, UK (\texttt{simonpj@microsoft.com})
+          \and 
+% Computer Science \& Engineering, 
+University of New South Wales (\texttt{chak@cse.unsw.edu.au})
+}
+\authorrunning{Schrijvers, Sulzmann, Peyton Jones, and Chakravarty}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We report on an extension of Haskell with type(-level) functions and equality
+constraints. We illustrate their usefulness in the context of phantom types,
+GADTs and type classes. Problems in the context of type checking are identified
+and we sketch our solution: a decidable type checking algorithm for a
+restricted class of type functions. Moreover, functional dependencies are now
+obsolete: we show how they can be encoded as type functions. 
+
+\emph{This paper is submitted to the Implementing Functional Languages workshop, Sept 2007 (IFL07).}
+\end{abstract}
+
+%===============================================================================
+\section{Introduction}
+
+Experimental languages such as ATS~\cite{prog-theom}, 
+Cayenne~\cite{augustsson98cayenne}, Chameleon~\cite{eadt}, Epigram~\cite{epigram} and
+Omega~\cite{narrowing-omega} equip the programmer with
+various forms of ``type functions'' to write entire programs on the level of types.
+In the context of Haskell, there are two distinct languages extensions that
+that support such type-level computation:
+\emph{functional dependencies} which are well established~\cite{jones:fundeps},
+and \emph{associated types} which are a more recent experiment~\cite{associated_synonyms}.
+In this paper, we make the following contributions:
+
+\begin{itemize}
+\item We generalise the so-called ``associated type synonyms''
+\cite{associated_synonyms} by decoupling them from \texttt{class} declarations,
+thereby allowing us to define stand-alone type functions (Section~\ref{sect:overview}).
+We give examples which show the usefulness of
+stand-alone type functions in combination with GADTs and phantom types.
+% Previously, such examples required special-purpose languages such as ATS etc.
+
+\item It turns out that pure type \emph{inference} for our extended language is
+very easy.  However, in the presence of user-supplied type signatures
+(which are ubiquitous in Haskell) and GADTs, the type \emph{checking} problem
+becomes unexpectedly hard. 
+We identify the problem and sketch our solution (Section~\ref{sec:technical-challenges}).
+This is the main technical contribution of the paper.
+
+\item We show that type functions are enough to express
+all programs involving functional dependencies, although the
+reverse is problematic (Section \ref{sec:type-function-fds}).
+Other related work is discussed in Section~\ref{sect:related}.
+% \item We report on a prototype implementation
+%       % (Section~\ref{sec:programmer-overview}) 
+%       and discuss
+% issues involving
+% extending GHC such as type inference/checking and the type-directed
+% translation of programs .
+\end{itemize}
+
+For space reasons, and because it reports work in progress, 
+this paper is entirely informal.  We have much formal
+material in an accompanying draft technical report \cite{tom.tex}.
+
+
+
+%\begin{itemize}
+%\item We generalise from associated type functions to stand-alone type functions.
+%\item We lift all syntactical constraints on type equations.
+%\item Stand-alone type functions are useful in combination with GADTs and phantom types.
+%\item We show how type checking can be extended with evidence gathering for automatic
+%      translation of our source language into System F$_C$.
+%\item This type preserving translation provides type soundness.
+%\item We identify various issues with type checking and type inference
+%      and provide solutions for them.
+%\item We show how type functions and functional dependencies can be interchanged.
+% \item examples, 'applications'
+% \item language and type system definition
+% \item type checking: issues identified
+% \item translation scheme from functional dependencies 
+%      to type-level functions
+%\end{itemize}
+
+%===============================================================================
+\section{Informal overview} \label{sect:overview}
+
+We begin informally, by giving several examples that motivate type functions,
+and show what can be done with them. Notably, we have found three uses of type
+functions: in combination with type classes, in combination with GADTs and even
+in the basic Hindley/Milner type system.
+
+%-------------------------------------------------------------------------------
+\subsection{Type classes and type functions} \label{sec:type-classes-and-functions}
+
+The original paper on functional dependencies \cite{jones:fundeps} presented the following
+class of collections:
+\begin{Verbatim}
+  class Collects c e | c -> e where
+    empty  :: c
+    insert :: e -> c -> c
+    toList :: c -> [e]
+  instance Collects BitSet Char where ...
+  instance Eq e => Collects [c] c where ...
+\end{Verbatim}
+The notation ``\texttt{| c -> e}'' means ``the collection type 
+\texttt{c} determines the element type \texttt{e}''.
+The two instance declarations explain that the collection of type
+\texttt{BitSet} has elements of \texttt{Char} elements; and
+a collection of type \texttt{[e]} has elements of type \texttt{e}.
+The ``...'' parts give the implementations of the methods
+\texttt{empty}, \texttt{insert}, etc.
+
+Using our proposed type-function extension we would re-express the
+example as follows:
+\begin{Verbatim}
+  type family Elem c
+  class Collects c where
+    empty  :: c
+    insert :: Elem c -> c -> c
+    toList :: c -> [Elem c]
+
+  type instance Elem BitSet = Char
+  instance Collects BitSet where ...
+
+  type instance Elem [e] = e
+  instance Eq e => Collects [c] c where ...
+\end{Verbatim}
+The type class now has only one parameter, \texttt{c}.  A new
+\emph{type family} \texttt{Elem} is defined, using a \texttt{type family} 
+declaration.  
+We think of \texttt{Elem} as a function from the collection type to the element type,
+and indeed often refer to it as a ``type function'', although the term ``function''
+is so heavily used that we use ``type family'' when we want to be precise.
+The types of the class methods should now be self-explanatory; indeed, they
+are more perspicuous than before.
+
+Each instance declaration now has two related parts.
+First, we add an equation to the definition of \texttt{Elem}, using a
+\texttt{type instance} declaration.  Second, we have a perfectly ordinary Haskell 
+\texttt{instance} declaration.  
+
+One might wonder whether functional dependencies are more expressive than
+type functions, or vice versa, and we discuss that in 
+Section~\ref{sec:type-function-fds}.
+
+% \begin{Verbatim}
+% {- a class for collections `c' with elements `Elem c' -}
+% class Col c were
+%   type Elem c
+%   isEmpty   :: c -> Bool
+%   add      :: c -> Elem c -> c
+%   head      :: c -> Elem c
+%   tail      :: c -> c
+% 
+% {- lists are collections -}
+% instance Col [e] where
+%   type Elem [e] = e
+%   isEmpty  =  Prelude.null
+%   add      =  Prelude.flip (:)
+%   head     =  Prelude.head
+%   tail     =  Prelude.tail
+% 
+% {- add all elements from one collection to another -}
+% addAll :: (Col c1, Col c2, Elem c1 ~ Elem c2) => c1 -> c2 -> c2
+% addAll c1 c2
+%         | isEmpty c1  =  c2
+%         | otherwise   =  addAll (tail c1) (add c2 (head c1))
+% \end{Verbatim}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Plain type functions} \label{sec:plain-functions}
+
+The main benefit of decoupling the type functions from type classes
+is that the former can now 
+be used independently. (We still offer the syntax for associated type
+synonyms proposed in \cite{associated_synonyms}, but it is purely syntactic sugar.)
+For example, here is how we might write a library that manipulates lengths,
+areas, volumes, and so on:
+\begin{Verbatim}
+  data Z     -- Peano numbers
+  data S a   -- at the level of types
+
+  newtype Val u = V Float
+
+  type Scalar = Val Z
+  type Length = Val (S Z)
+  type Area   = Val (S (S Z))
+  type Volume = Val (S (S (S Z)))
+
+  addVal :: Val u -> Val u -> Val u
+  addVal (V v1) (V v2) = V (v1+v2)
+
+  mulVal :: Val u1 -> Val u2 -> Val (Sum u1 u2)
+  mulVal (V v1) (V v2) = V (v1*v2)
+\end{Verbatim}
+The phantom-type parameter \texttt{u} keeps track (statically) of the units of
+the value \cite{hinze:fun-with-phantom-types}.  The idea is that \texttt{u} will
+be instantiated by a Peano-number representation of the dimension of the 
+number, as suggested by the (ordinary, Haskell) type synonym declarations of \texttt{Scalar} etc.
+The signature of \texttt{addVal} specifies that it can only add two values of the same units.
+
+The signature of \texttt{mulVal} is more interesting, because the dimension of the 
+result is the sum of the dimensions of its argument --- for example, multiplying a \texttt{Length} by 
+an \texttt{Area} gives a \texttt{Volume}.  So we need a type-level computation, 
+expressed using the type function \texttt{Sum}:
+\begin{Verbatim}
+  type family Sum n m
+  type instance Sum Zero x     = x
+  type instance Sum (Succ x) y = Succ (Sum x y)
+\end{Verbatim}
+Notice that no type classes are involved here.  The same program can be written using
+functional dependencies, but only by bringing in a type class (with no methods), and
+only by using a more relational notation:
+\begin{Verbatim}
+  mulVal :: Sum u1 u2 r => Val u1 -> Val u2 -> Val r
+\end{Verbatim}
+The example can readily be extended to handle multiple units (e.g. time as well as
+length).  
+
+This encoding does not express the fact that \texttt{Val} should \emph{only}
+be applied to compositions of \texttt{S} and \texttt{Z}.  It would be better
+to express this idea in the kinds thus:
+\begin{Verbatim}
+  datakind Nat = Z | S Nat
+
+  newtype Val (u::Nat) = V Float
+\end{Verbatim}
+Not only is this more explicit, but it also allows us to check that we have
+provided all the equations for \texttt{Sum}, and permits induction 
+over \texttt{Nat}.  In effect, \texttt{Sum} is a \emph{closed} type function
+whereas \texttt{Elem} was an \emph{open} one.  In this paper we concentrate on
+open functions, and leave the exploitation of closed-ness for future work.
+
+%-------------------------------------------------------------------------------
+\subsection{GADTs and type functions} \label{sec:gadt-functions}
+
+Generalised Algebraic Data Types (GADTs) are extremely useful for expressing 
+rich data structure invariants at the
+type level. A well-known example is that of length-indexed lists, or {\em
+vectors} for short:
+\begin{Verbatim}
+  data Vector el len where
+    Nil  :: Vector el Z
+    Cons :: el  -> Vector el len -> Vector el (S len)
+\end{Verbatim}
+%
+where we use the type encoding of the natural numbers
+from the previous section.
+%%Note that these types are not inhabited. They are used exclusively
+%%at the type level, as so-called {\em phantom} types.
+
+With vectors we can easily avoid some of the pitfalls of ordinary lists.
+Consider the well-known Haskell function \texttt{zip :: [a] -> [b] -> [(a,b)]}
+for pairing up the corresponding elements in two lists. It has an annoying
+corner case: when the lengths of the two lists are not matched, then the trailing
+elements of the longer list are simply and silently discarded. With vectors
+we can easily rule out this corner case at compile time. Consider the definition
+of \texttt{vzip}, a zip for vectors:
+\begin{Verbatim}
+  vzip :: Vector a len -> Vector b len -> Vector (a,b) len
+  vzip Nil Nil = Nil
+  vzip (Cons x xs) (Cons y ys) = Cons (x,y) (vzip xs ys)
+\end{Verbatim}
+Observe that the length type parameter of both input lists is identical. This
+means that the type checker verifies for every call \texttt{vzip as bs} whether
+the vectors \texttt{as} and \texttt{bs} have the same length. If not, the
+program is rejected.
+
+For length-indexing to be useful, we should be able to express the impact of
+list transformations on the length. Unfortunately, without resorting to overly
+complicated\footnote{and rather ill-understood} type classes with functional
+dependencies, Haskell's type system does not allow us to express even the most
+basic of transformations.
+
+Concatenation of vectors is a good example. While this implementation
+is easy enough to write:
+\begin{Verbatim}
+  vconcat Nil         l   = l
+  vconcat (Cons x xs) ys  = Cons x (vconcat xs ys)
+\end{Verbatim}
+and, like \texttt{mulVal}, its signature involves a type-level computation;
+\begin{Verbatim}
+  vconcat :: Vector e n -> Vector e m -> Vector e (Sum n m)
+\end{Verbatim}
+This function \texttt{Sum} is a type-level function, defined in the previous section.
+
+
+%-------------------------------------------------------------------------------
+\subsection{Equality constraints}\label{sec:equality-constraints}
+
+Suppose that we want to write a function \texttt{merge} that adds
+all the elements of one collection to another collection. It cannot have type
+\begin{Verbatim}
+  merge :: (Collects c1,Collects c2) => c1 -> c2 -> c2
+\end{Verbatim}
+because not all collections have the same element types. 
+On the the other hand, it is over-restrictive to write
+\begin{Verbatim}
+  merge :: (Collects c) => c -> c -> c
+\end{Verbatim}
+because it is perfectly OK to merge collections of different types \emph{provided
+their element types are the same}.  For example one could merge a \texttt{BitSet} 
+with a \texttt{[Char]} because they both have element type \texttt{Char}.
+
+The way to achieve this is to use an {\em equality constraint}:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+  merge :: (Collects c1,Collects c2,\eqtypett{Elem c1}{Elem c2}) => 
+                c1 -> c2 -> c2
+\end{Verbatim}
+where constraint ``\eqtypett{Elem c1}{Elem c2}'' says that \texttt{c1} and \texttt{c2} 
+must only be instantiated to types for which \texttt{Elem c1} and \texttt{Elem c2} are equal.
+These equality constraints are, in fact, quite familiar from GADTs.  Recall the definition of 
+\texttt{Vector} from the previous section:
+\begin{Verbatim}
+  data Vector el len where
+    Nil  :: Vector el Z
+    Cons :: el  -> Vector el len -> Vector el (S len)
+\end{Verbatim}
+One way to think of \texttt{Cons} is that it has type
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+  Cons :: (\eqtypett{slen}{S len}) => el -> Vector el len -> Vector el slen
+\end{Verbatim}
+Our new design allows arbitrary type equalities to be specified in 
+a type signature, with GADTs as a useful special case.
+In \cite{associated_synonyms} a number of restrictions are imposed on the form of equality constraints.
+We do not impose any restrictions; even constraints that do not involve
+any type functions are allowed, e.g. \texttt{Int $\sim$ Bool}.
+
+
+%-------------------------------------------------------------------------------
+\subsection{Summary} \label{sect:summary-spec}
+
+In general, a type function is introduced by a top-level \texttt{type family} 
+declaration.
+An optional kind signature may be used for both the argument types and the
+result type; for example: 
+\begin{Verbatim}
+  type family MonadRef (monad :: * -> *) :: (* -> *)
+\end{Verbatim}
+Otherwise, these kinds are assumed to be \texttt{*}.
+
+Like a regular Haskell 98 type synonym, a type function has an \emph{arity},
+given by the number of named arguments to the
+left of the ``\texttt{::}''.  For example \texttt{MonadRef} has arity 1, even though
+it has kind ``\texttt{(* -> *) -> * -> *}''.
+Like regular type synonyms, type-function applications must be \emph{saturated}: 
+they must be supplied with 
+at least as many type as prescribed by their arity.
+Again like type synonyms, over-application is of course allowed, 
+e.g. \texttt{MonadRef IO Int}.
+
+Unlike regular type synonyms, however, 
+type functions are open functions, whose definition is extended by 
+\texttt{type instance} declarations; for example:
+\begin{Verbatim}
+  type instance F [a] k = (a,k)
+\end{Verbatim}
+The part to the left of the ``='' is called the {\em definition head} and the part to the right
+the {\em definition body}. The head
+must have exactly as many type parameters as the arity of the type function.
+
+In order to ensure modularity, consistency of the type function definition
+and termination of type inference, a number of conditions must
+be imposed on the instances: 
+\begin{enumerate}
+\item Instance heads must not overlap.
+\item Type function applications in the body must be smaller than the head.
+\item Type function applications in the body must not occur inside other type
+      function applications.
+\end{enumerate}
+We return in more detail on these conditions when we discuss type checking.
+
+Just as Haskell has data types as well as type synonyms, 
+we also support \emph{data type families} as well as type functions. For example:
+\begin{Verbatim}
+  data family GMap k v
+  data instance GMap Int    v = GI (Map.Map Int v)
+  data instance GMap (a, b) v = GP (GMap a (GMap b v))
+\end{Verbatim}
+Like a \texttt{type instance}, there may be many
+\texttt{data instance} declarations for each data family, each having a different
+type pattern to the left of the ``\texttt{=}''.  The rest of
+the declaration is just like a regular Haskell data type declaration: it defines
+one or more constructors.  (They can even be GADTs!)
+
+Data type families are really only useful in association with type classes;
+we refer the reader to \cite{chakravarty:assoc-data} for details.
+In contrast to type functions, it is extremely straightforward to add 
+data type families to the type inference engine, and we do not discuss them
+further here.
+
+
+%-------------------------------------------------------------------------------
+% \subsection{Martin's DFA Example}
+% 
+% \tom{Martin, could you please add this example?}
+% 
+% \ms{here are some examples I'm playing around with, still half-baked though}
+% 
+% \subsubsection{GADTs + Type Functions: Resource Usage Verification}
+% 
+% The point of this example is to show that the combination of GADTs and type functions
+% lets us encode a resource usage analysis.
+% 
+% \begin{Verbatim}
+% data Exp = BoolExp -- etc
+% 
+% -- regular expressions
+% data OR r1 r2
+% data STAR r
+% 
+% -- resources
+% data O   -- open
+% data W   -- write
+% data R   -- read
+% data C   -- close
+% 
+% -- GADT for resource usage inference
+% data Cmd r  where
+%   Seq :: Cmd r1 -> Cmd r2 -> Cmd (r1,r2)
+%   Ite :: Exp -> Cmd r1 -> Cmd r2 -> Cmd (OR r1 r2)
+%   While :: Exp  -> Cmd r1 -> Cmd (STAR r1)
+%   Open :: Cmd O
+%   Write :: Cmd W
+%   Read :: Cmd R
+%   Close :: Cmd C
+% 
+% -- enforce that there's no read after a write
+% 
+% data TT  -- true
+% data FF  -- false
+% 
+% -- look for writes and then check for subsequent reads
+% type family Check r
+% type instance Check W = TT
+% type instance Check R = TT
+% type instance Check O = TT
+% type instance Check C = TT
+% type instance Check (W,r) = CheckR r  -- look for reads
+% type instance Check (R,r) = Check r
+% type instance Check (O,r) = Check r
+% type instance Check (C,r) = Check r
+% type instance Check ((r1,r2),r3) = Check (r1,(r2,r3))   -- normalize
+% type instance Check (OR r1 r2) = BoolOr (Check r1) (Check r2) -- check both branches
+% type instance Check (STAR r) = Check r
+% 
+% -- report fail if we find a read
+% type family CheckR r
+% type instance CheckR R = FF
+% type instance CheckR O = TT
+% type instance CheckR C = TT
+% type instance CheckR W = TT
+% type instance CheckR (r1,r2) = BoolOr (CheckR r1) (CheckR r2)
+% type instance CheckR (OR r1 r2) = BoolOr (CheckR r1) (CheckR r2)
+% type instance CheckR (STAR r) = checkR r
+% 
+% type family BoolOr b1 b2
+% type instance BoolOr TT TT = TT
+% type instance BoolOr FF TT = TT
+% type instance BoolOr FF FF = FF
+% type instance BoolOr TT FF = TT
+% 
+% 
+% -- define type function which takes into regular expression as argument
+% -- yields TT if regular expression conforms to a policy, otherwise return FF
+% 
+% 
+% check :: (Check r = TT) => Cmd r -> Cmd r
+% check x = x
+% \end{Verbatim}
+
+
+%-------------------------------------------------------------------------------
+% \subsection{Associated Type Functions}
+% 
+% Associated type functions, previously called associated types, are a special
+% case of type functions. The associated type function declaration is part of a
+% type class declaration and its parameters must be the class parameters (in
+% order). The kinds of these parameters can be inferred, as usual for type class
+% parameters. The other difference with stand-alone type functions is that a 
+% {\em default definition } may---much like those for methods---be supplied.
+% 
+% Type class instances must give a definition for each associated type function
+% of the class, unless a default definition has been given. The parameters in the
+% type function instance head must be the class instances parameters.
+% 
+% \paragraph{Restrictions on instance heads and contexts}
+% 
+
+
+
+% ==========================================================================
+\section{Technical challenges} \label{sec:technical-challenges}
+
+To add type functions to Haskell we must explain how to adapt the 
+type inference engine to accommodate them.  Parts of this turned out to be very
+easy but, somewhat to our surprise, other parts were much harder than we
+anticipated.  One of the main contributions of this paper is to identify
+just what is hard, although we have space only to sketch our solution.
+
+%-------------------------------------------------------------------------------
+\subsection{The easy part: type inference}
+
+Consider the problem of doing pure type inference (i.e. with no types
+declared by the programmer) in the presence of type functions.
+
+This is an easy problem.  Recall that the \texttt{type instance} declarations
+are restricted (Section~\ref{sect:summary-spec}) 
+so that they can be regarded as a left-to-right rewrite
+system that is (a) confluent and (b) terminating.
+Type inference is conventionally done using unification 
+(see \cite{pj-shields:arbitrary-rank} for a tutorial).  
+When type functions are added, we modify the unifier so that when it
+tries to unify two types, it first \emph{normalises} them using the rewrite
+rules.  
+
+If performed too early, this normalisation may get ``stuck''.
+For example, consider inferring the type for 
+\begin{center}
+\tt \verb+\+c -> (insert 'x' c, length c)
+\end{center}
+where \texttt{insert} was defined in Section~\ref{sec:type-classes-and-functions},
+and \texttt{length} has its usual type:
+\begin{Verbatim}
+  insert :: Collects c => Elem c -> c -> c
+  length :: [a] -> Int
+\end{Verbatim}
+Initially, type inference assigns an unknown type $\alpha$ to \texttt{c}.
+The \texttt{insert} call requires us to unify \texttt{Char} (the type of
+\texttt{'x'}) with $\texttt{Elem}~\alpha$ (the argument type of \texttt{insert}).
+Since we do not know what $\alpha$ is, normalisation gets stuck.  But all
+is well, because ``later'', the call \texttt{length c} forces $\alpha$ to be unified
+with $\texttt{[}\beta\texttt{]}$; and now the stuck normalisation can proceed,
+rewriting $\texttt{Elem}~\texttt{[}\beta\texttt{]}$ to $\beta$.
+
+So all we need is a way to suspend stuck unifications, and try them again 
+later.  That is, we must gather as-yet-unsatisfied equality constraints from
+the term, and attempt to solve them later.  Happily, Haskell already requires us
+to gather type-class constraints from the term, so all the plumbing is
+already in place.
+
+All that remains is to consider generalisation.  Consider the definition
+\begin{Verbatim}
+  f = \c -> insert 'x' c
+\end{Verbatim}
+When we come to generalise \texttt{f}, the stuck unification is still stuck!
+But that is easy: just as we abstract over \emph{type class} constraints in this 
+situation, so we abstract over \emph{equality} constraints, to give the type
+$$\texttt{f} :: \forall a. (\texttt{Collects}~ a, \texttt{Elem}~a \sim \texttt{Char}) \implies a \to a$$
+
+% \simon{I didn't understand all this part that follows; do we need it?}
+% \tom{It's a different take on what you wrote above. Let's drop it.}
+% While this approach yields principal types, it is is unsatisfactory for
+% three reasons:
+% \begin{enumerate}
+% \item The syntactical form may be rather complex, e.g. \texttt{Sum Z Z \~{} Z}. The equivalent empty context
+%       is much easier on the eye. Similarly, the alternate signature \texttt{f :: Char} is more familiar.
+%       Moreover, the signature context (partially) defers the well-typing proof to the callers of
+%       a function. 
+% 
+%       In order to accommodate the issue, we impose a minimality criterium on 
+%       inferred signature contexts:
+% \begin{definition}[Minimality]
+% We say that environment is minimal iff the following two conditions are met:
+% \begin{itemize}
+% \item There are no redundant equations: 
+% %        \[ \forall e \in \tenv : \tenv \setminus \{ e \} \neq \tenv \] 
+% \item Substituting a unification variable for any other type alters the proof strength of the environment:
+% %        \[ \forall \alpha \in \vars{\tenv}: \forall t\not= \alpha.~  \tenv \neq \tenv \cup \{\eqtype{\alpha}{t}\} \]
+% i.e.
+% %        \[ \forall \alpha \in \vars{\tenv}: \not\exists t\not= \alpha.~  \tenv \turns \eqtype{\alpha}{t}  \]
+% \end{itemize}
+% \end{definition}
+% 
+% \item No warning is issued for dead code. A signature's context
+%       may be unsatisfiable, e.g. \texttt{Char \~{} Int}. In a well-typed program,
+%       it is impossible to actually execute a function with an unsatisfiable context.
+%       Usually, programmers do not intend to write dead code and appreciate to be notified about it
+%       by the compiler.
+% 
+%       Hence, we require inferred contexts not to be inconsistent:
+%       \begin{definition}[Inconsistency]
+%       An environment is inconsistent iff:
+%       % \[ \exists S, T \neq S, \tup{c}, \tup{d}. \tenv \turns \eqtype{S~\tup{c}}{T~\tup{d}} \]
+%       where neither $c$ nor $d$ contains any skolems
+%       \end{definition}
+% 
+% \item 
+%       The top-level function's context has to be empty. The equational context
+%       of a function is a way to (partially) defer the well-typing proof to the
+%       function's callers.  If the proof is never completed, it is not safe to execute
+%       the program. Hence, in line with the minimality criterium, we prefer empty
+%       contexts to be empty.
+% \end{enumerate}
+
+%-------------------------------------------------------------------------------
+\subsection{The hard part: type checking}
+
+Alas, we cannot live with type inference alone. Type checking is necessary as well, 
+for a number of
+reasons:
+\begin{itemize}
+\item Programmers want to write signatures, as a form of specification or
+      documentation of their program.
+\item Full type inference is infeasible for a number of type system features,
+      notably for GADTs \cite{gadt-short}.
+\end{itemize}
+
+\noindent Consider again the \texttt{vconcat} function:
+\begin{Verbatim}
+  vconcat :: Vector e n -> Vector e m -> Vector e (Sum n m)
+  vconcat Nil         l   = l
+  vconcat (Cons x xs) ys  = Cons x (vconcat xs ys)
+\end{Verbatim}
+Let us focus on the first equation alone, the case for \texttt{Nil}.
+We know that \texttt{l} is of type \texttt{Vector e m}.  The program type
+checks if we can show that \texttt{l} is also of type \texttt{Vector e (Sum n
+m)}. If we drop the identical parts, this boils down to showing that \texttt{m}
+equals \texttt{Sum n m}. How can we establish this equality?
+The pattern match \texttt{Nil} makes available the (local) 
+assumption \eqtypett{n}{Z}.  So we want to deduce that
+$$\texttt{n $\sim$ Z} \implies \texttt{m $\sim$ Sum n m}$$
+And this holds, of course, because we can make use of the top-level 
+type-function equations for \texttt{Sum}:  
+\[ 
+\begin{array}{c}
+(\forall ys . \texttt{Sum Z}~ys \sim ys),\\
+(\forall xs,ys . \texttt{Sum}~(\texttt{S}~xs)~ys \sim \texttt{S}~(\texttt{Sum}~xs~ys)) 
+\end{array} \models \texttt{n}\sim\texttt{Z} \implies \texttt{m}\sim \texttt{Sum n m}
+\]
+Similar reasoning applies to the \texttt{Cons} case.
+
+In general, type checking is reduced to an entailment check among type equations
+with respect to an equational theory:
+\[ E_t \models E_g \implies E_w \]
+where
+\begin{itemize}
+ \item $E_t$ (top-level equations) refers to the type function theory, 
+       i.e. the top-level type function definitions.  These equations 
+       may involve universal quantification; e.g. $\forall ys . \texttt{Sum Z}~ys \sim ys$.
+ \item $E_g$ are the given equations arising from type annotations and
+     GADT pattern matchings, for example \eqtypett{n}{Z}.  These equations
+     are over monotypes, with no universal quantification.
+ \item $E_w$ are the wanted equations arising out of expressions,
+      for example \eqtypett{m}{Sum n m}.  Again, the equations are over monotypes.
+\end{itemize}
+
+%-------------------------------------------------------------------------------
+\subsection{The type checking strategy}\label{sec:strategy}
+
+The type inference strategy was to use the top-level equations $E_t$ to normalise
+the wanted constraints $E_w$.  But we cannot do this for type checking, \emph{because
+the additional given constraints $E_g$ do not necessarily form a terminating, confluent
+rewrite system}, particularly when combined with $E_t$:
+\begin{enumerate}
+\item They are not properly oriented to ensure termination. E.g. the
+      TRS formed by top-level equation \texttt{F Bool = Int} and
+      given equation \eqtypett{Int}{F Bool} is clearly looping.
+\item They may well be inconsistent (i.e. non-confluent) with respect to each other
+      or the top-level equations. E.g. the
+      TRS formed by top-level equation \texttt{F Bool = Int} and
+      given equation \eqtypett{F Bool}{Char} is not consistent.
+\end{enumerate}
+
+The solution of these issues is to transform the given equations $E_g$ into an
+equivalent set of equations $E_g'$ that \emph{does} satisfy all the necessary
+properties. In TRS-terminology, the problem of finding an such an $E_g'$ is
+known as the {\em completion} problem.
+
+Unfortunately, there is no off-the-shelf completion algorithm that suits our
+needs. Existing completion procedures are either undecidable \cite{word_problem} or restricted to
+systems of ground equations \cite{plaisted:completion}.
+What we require is a completion algorithm that is (1)
+decidable and (2) takes into account the non-ground top-level equations.
+In addition, we want to exploit the injectivity property of Haskell type
+constructors (usually not considered in TRS). 
+We have therefore devised a novel completion algorithm that satisfies all our
+requirements; this algorithm is our main technical contribution.
+
+Our completion algorithm comprises the following steps, which are applied exhaustively:
+\begin{itemize}
+\item \textsc{Top}: $E_g$ is normalised with respect to $E_t$, e.g. \eqtypett{Int}{F Bool}
+      is normalised to \eqtypett{Int}{Char} with respect to \texttt{F Bool = Char},
+      exposing the inconsistency.
+\item \textsc{Trivial}: Trivial equations are dropped, e.g. \eqtypett{F a}{F a}, avoiding trivial
+      non-termination.
+\item \textsc{Decomp}: Non-essential type constructors are dropped , e.g. \eqtypett{(F a,F b)}{(Int,Bool)}
+      becomes \eqtypett{F a}{Int} and \eqtypett{F b}{Bool}.
+\item \textsc{Swap}: Equations are oriented properly, i.e. we prefer a function application over a variable
+      over a type constructor on the left-hand side,
+      e.g. \eqtypett{Int}{F Bool} becomes \eqtypett{F Bool}{Int}.
+\item \textsc{Subst}: of $E_g$ are substituted in each other, exposing inconsistencies. E.g
+      \eqtypett{F a}{Int} is substituted in \eqtypett{F a}{Char},resulting in \eqtypett{Int}{Char}.
+\end{itemize}
+
+Moreover, our completion algorithm successfully deals with particularly
+difficult given equations like \eqtypett{F Int}{[G (F Int)]}. From left-to-right,
+the equation is non-terminating (the left-hand side occurs in the right-hand
+side), while the \textsc{Swap} rule rejects the right-to-left orientation.
+Our solution is to break the equation into two new equations: \eqtypett{F
+Int}{[a]} and \eqtypett{G [a]}{a} where \texttt{a} is a skolem constant.
+This is a proper strongly-normalising TRS. 
+
+An inconsistency discovered during completion, e.g. \eqtypett{Int}{Char}, means
+that no evidence can be provided to support the given equations. While not
+ill-typed, the code under consideration is effectively unreachable.\footnote{Our implementation
+raises an error to alert the programmer.}
+
+% \ms{
+% earlier there was a little example which explained the problem.
+% \begin{itemize}
+%   \item $E_t$ is ~~~\texttt{F (G Int) = Int}.
+%   \item $E_g$ is ~~~\texttt{F (G Int) = G Int}.
+% \end{itemize}
+% %
+% TRS $E_T$ (interpreted from left to right) is confluent and terminating.
+% Challenge we have to add $E_g$. How to orient?
+% If we orient $E_g$ from right to left, the overall TRS is non-confluent.
+% If we orient from left to right, we face non-termination.
+% }
+
+
+% In conclusion, the overall type checking algorithm consists of three steps:
+% \begin{enumerate}
+% \item The given equations $E_g$ are completed with respect to $E_t$, yielding $E_g'$.
+% \item The left- and righ-hand sides of the equations in $E_w$ are normalised
+%       with respect to $E_t \cup E_g'$, yielding $E_w'$.
+% \item We verify whether all equations in $E_w'$ are of the form $\eqtype{\tau}{\tau}$. If so,
+%       the program is well-typed. Otherwise, it is ill-typed.
+% \end{enumerate}
+% 
+% \begin{itemize}
+%   \item Easy to guarantee that $E_t$ is canonical, but $E_g$ may break this property.
+%        For example,
+% \begin{itemize}
+%   \item $E_t$ is ~~~\texttt{F (G Int) = Int}.
+%   \item $E_g$ is ~~~\texttt{F (G Int) = G Int}.
+% \end{itemize}
+% 
+% \item Challenge: How to orient, complete equations?
+% 
+%  \item Eg \texttt{F (G Int) -> G Int} and
+%        \texttt{F (G Int) -> Int} overlap (non-confluence).
+%  \item \texttt{G Int -> F (G Int)} leads to non-termination
+% 
+% \end{itemize}
+% 
+% 
+% \begin{itemize}
+%  \item Key insight: We normalize 
+% \\ \texttt{F (G Int) = Int}, \texttt{F (G Int) = G Int}
+% \\
+% to the form
+% \begin{Verbatim}
+% F a = Int, G Int = a,
+% G Int = b, G Int = c, F c = b
+% \end{Verbatim}
+% 
+%  \item On the above, we apply the transformation rule
+% $$\texttt{T a = b, T a = c ==> b=c}$$
+%  \item This yields
+% \begin{Verbatim}
+% F Int = Int, G Int = Int,
+% a = Int, b = Int, c =Int
+% \end{Verbatim}
+% \item The resulting system is in canonical normal form.
+% 
+% \item Insight: Completion via constraint solving.
+% 
+% \tom{Martin, what do you mean by this insight? Are you referring to a CHR encoding of the completion algorithm?
+%     }
+% 
+% \end{itemize}
+
+%-------------------------------------------------------------------------------
+\subsection{Restrictions on type function definitions}
+
+We already mentioned that a number of conditions must be imposed on the top-level 
+type function definitions for reasons of soundness and completeness of our type
+checking strategy.  The ground rules are these:
+\begin{description}
+\item[Modularity] \texttt{type instance} declarations may be added one at a time,
+and must be individually accepted or rejected.  It is not acceptable to require
+a global analysis of all the \texttt{type instance}, followed by a ``yes'' or ``no'' answer.
+\item[Arbitrary given constraints]  We may place restrictions on the \texttt{type instance}
+definitions, but we should place no restrictions on the additional given constraints $E_g$,
+because pattern matching on a GADT can give rise to arbitrary constraints.
+\item[Simplicity]  The simpler the rules, the better.
+\end{description}
+As an example of the need for arbitrary given constraints $E_g$ consider the 
+following program:
+\begin{Verbatim}
+  data Eq a b where 
+    EQ :: EQ a a
+
+  f :: Eq (F a) (G a) -> Int
+  f EQ = ...
+\end{Verbatim}
+where \texttt{F} and \texttt{G} are type functions
+In the right hand side of \texttt{f}, we have the given equation $\texttt{F a}\sim\texttt{G a}$,
+and clearly we could have given rise to an arbitrary such equation simply by choosing 
+a different type signature for \texttt{f}.
+
+\paragraph{Confluence}
+
+The TRS-based type checking strategy requires that the top-level equations are
+confluent. For terminating rewrite systems, confluence is a decidable property:
+the test is based on the normalisation of critical pairs \cite{critical-pairs}. For reasons
+of modularity and simplicity\footnote{from the points of view of programmers
+and compiler writers}, we propose more restrictive properties:
+\begin{enumerate}
+\renewcommand{\labelenumi}{1\alph{enumi}.}
+\item The heads of type function definitions do not contain (nested) type functions.
+\item The heads of type function definitions may not overlap.
+\end{enumerate}
+The first of these is analogous to requiring that the patterns in an ordinary
+function definition use only variables and constructors, but not functions.
+
+The second ensures that only one equation can match, and hence their order
+does not matter.  Remember that, unlike Haskell function definitions, but like
+instance declarations, the \texttt{type instance} declarations for a type 
+function are not required to occur all together, and hence are un-ordered.
+For example, the rule excludes this non-confluent overlap:
+\begin{Verbatim}
+    type instance F Int  = Bool
+    type instance F Int  = Char 
+\end{Verbatim}
+but also excludes this set of confluent definitions:
+\begin{Verbatim}
+    type instance F Int  = G Bool
+    type instance F Int  = G Char 
+
+    type instance G Bool = ()
+    type instance G Char = ()
+\end{Verbatim}
+
+% \tom{a less restrictive confluence checker is also possible and does not affect 
+%      our strategy
+%     }
+
+\paragraph{Termination}
+
+Next to confluence, termination of the TRS is essential for the completeness of
+our type checking strategy. The main principle for establishing termination in
+rule-based languages (to which type definitions belong) is that of decreasing
+calls \cite{term-rewrite-all-that}.
+A level-mapping assigns a value to all function calls; and all rules
+must satisfy the property that the level mappings of all calls in the
+right-hand side are smaller than the level-mapping of the rule-head. 
+State-of-the-art termination analysers, e.g. \cite{aprove}, are capable of automatically inferring
+level-mappings in terms of various well-founded orders \cite{deschreye} .
+% \ms{Hmh, as far as I know in most cases there's no ``automatic'' inference,
+% the term ordering must be explicitly provided by the programmer}
+
+For reasons of modularity and simplicity, we propose not implement a state-of-the-art
+termination analysis, but rather to impose two simple conditions on all individual type definition clauses:
+
+\begin{enumerate}
+\renewcommand{\labelenumi}{2\alph{enumi}.}
+\item The number of symbols (type constructors and schema variables) in each type function call in the body, is
+      smaller than the number of the head.
+\item The number of occurrences of any schema variable in each type function call in the body, is smaller than
+      the number of the head.
+\end{enumerate}
+
+\paragraph{Completion}
+
+Perhaps surprisingly, confluence and termination of the top-level equations is not enough. 
+We must still account the completion of the given equations. Let's consider
+a single \texttt{type instance} that respects all the above conditions:
+\begin{Verbatim}
+  type instance H [[a]] = H (G a) 
+\end{Verbatim}
+and the single given equation \eqtypett{G Int}{[[Int]]}. The completion algorithm preserves this given equation, and
+yet the union of the two equations is not terminating:
+$\texttt{H [[Int]]} \rightarrowtail \texttt{H (G Int)} \rightarrowtail \texttt{H [[Int]]} \rightarrowtail \ldots$.
+
+It turns out that the problem is caused by the nested function call \texttt{H (G a)}. 
+We have gained much insight by expressing our problem as a set of Constraint Handling
+Rules (CHRs); in that setting, a nested function call corresponds to a 
+``non-range restricted simplification rule'', which is known to be 
+symptomatic of termination problems \cite{theory-of-overloading-journal}.
+
+Our current solution is simple, if brutal; we add one further restriction:
+\begin{enumerate}
+\renewcommand{\labelenumi}{3.}
+\item No type function call may occur inside another type function call in a type definition clause.
+\end{enumerate}
+Sadly, this restriction renders illegal a 
+class of useful (usually closed) functions, e.g.:
+\begin{Verbatim}
+  type instance Mult Z     m = Z
+  type instance Mult (S n) m = Sum (Mult n m) m
+\end{Verbatim}
+Perhaps a more relaxed rule would suffice, a question we leave for future work.
+
+% \begin{itemize}
+% \item Reject ``nested left hand sides''
+%
+% \begin{Verbatim}
+% type instance F (G a) = H a
+% \end{Verbatim}
+%
+% \ms{say more, point out connection to CHRs?}
+% above corresponds to the multi-headed simplification rule
+% 
+% \begin{Verbatim}
+% rule G a b, F b c <==> H a c
+% \end{Verbatim}
+%
+% \item Reject ``nested right hand sides''
+%
+% \end{itemize}
+
+%-------------------------------------------------------------------------------
+\subsection{Type-directed compilation}
+
+In a type-directed compiler, the type checker's task goes beyond providing a
+simple yes (the program is well-typed) or no (it's not). It must also generate
+the necessary type information to enable the desugaring of the source language
+into the strongly-typed intermediate language.
+Hence, we adapt our type checking algorithm to generate type information for
+System F$_C$ \cite{system_fc}. This is an extension of System F, which has been specifically
+designed as a practical compiler backed for Haskell, and is in actual use in
+GHC. 
+
+\paragraph{Encoding}
+
+System F$_C$ already has the essential ingredients, type functions and equality
+coercions, which have already proven their usefulness for encoding GADTs and
+associated type synonyms. 
+
+System F$_C$'s type functions and their definition are essentially identical to
+those in the source language, but the equality coercions deserve a little
+explanation. Thanks to its syntax-directedness, type checking in System F$_C$ is
+much cheaper than in Haskell: declared and inferred types are checked for
+syntactic equivalence, e.g.  $\texttt{Int} \equiv \texttt{Int}$. 
+% Because the
+% System F$_C$ type checker is invoked repeatedly during compilation, efficiency
+% is an important aspect.
+
+% There simply is no time for the {\em inference} of complicated equivalence
+% proofs for non-syntactical equivalences like \eqtypett{F Int}{Bool}.
+
+However, the inference of non-syntactical equivalence proofs, like \eqtypett{F
+Int}{Bool}, is problematic in System F$_C$. The reason is that the set of equational
+axioms in System F$_C$ may be inconsistent. In particular, the internally consistent
+set of type function clauses may be at odds with the \texttt{newtype} axioms. 
+\begin{example}
+The \texttt{newtype X = Int} is encoded in System F$_C$ as an axiom \eqtypett{X}{Int}, which conflicts
+with the type function:
+\begin{Verbatim}
+    type instance F X    = Char
+    type instance F Int  = Bool
+\end{Verbatim}
+We can show that \texttt{F X} is both equal to \texttt{Char} and \texttt{Bool},
+the former via the first clause of \texttt{F} and the latter via the
+\texttt{newtype} axiom and the second clause.
+\end{example}
+
+Fortunately, it is not necessary to repeat a proof that was already made by the
+Haskell type checker. The Haskell type checker can create a witness $\gamma$
+for the proof. Now the System F$_C$ type checker can simply check the proof,
+based on its witness, rather than to infer it anew. 
+This avoids the unsoundness pitfall and, as a bonus, checking a proof is also much
+cheaper than inferring it.
+
+In System F$_C$, evidence is represented by a {\em coercion} $\gamma$, a special form
+of types whose kind is an equation, e.g. $\gamma : \eqtypett{F Int}{Bool}$
+means that $\gamma$ is evidence for the equation \eqtypett{F Int}{Bool}. Coercion constants
+are denoted $C$ and coercion variables $\mathit{co}$. 
+
+In System F$_C$, a unique coercion constant is associated with every type
+function clause, e.g. \texttt{C : type instance F Int = Bool}. Similarly, 
+a given equational constraint, translates to a coercion variable, e.g.
+\begin{Verbatim}
+    id :: forall a b . a ~ b => a -> b
+    id = \x -> x
+\end{Verbatim}
+is encoded in System F$_C$ as:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+    id :: forall a b . \eqtypett{a}{b} => a -> b
+    id x = id = $\Lambda$(a:*).$\Lambda$(b:*).$\Lambda$(co:\eqtypett{a}{b}).$\lambda$(x:a).(...)
+\end{Verbatim}
+
+In order to type check an expression \texttt{x} whose inferred and expected
+types are \texttt{a} and \texttt{b} respectively, it has to be {\em
+cast} with the appropriate the evidence: $\cast{\texttt{e}}{\gamma}$ where $\gamma$ has kind
+\eqtype{a}{b}.
+Because types are eventually erased, these casts do not incur any runtime
+overhead.
+
+\begin{example}
+The full encoding of the above \texttt{id} function in System F$_C$ is:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+    id = $\Lambda$(a:*).$\Lambda$(b:*).$\Lambda$(co:\eqtypett{a}{b}).$\lambda$(x:a).($\cast{\texttt{x}}{\texttt{co}}$)
+\end{Verbatim}
+\end{example}
+
+Complex coercions can be constructed from primitive coercions with 
+coercion constructors:
+\begin{itemize}
+\item $\sym{\gamma}$ has kind \eqtype{a}{b} if $\gamma$ has kind \eqtype{b}{a}.
+\item $\trans{\gamma_1}{\gamma_2}$ has kind \eqtype{a}{c} if $\gamma_1$ has kind \eqtype{a}{b} and $\gamma_2$ has kind \eqtype{b}{c}.
+\item $T~\gamma$ has kind \eqtype{T~a}{T~b} if $\gamma$ has kind \eqtype{a}{b}, where $T$ is a type constructor.
+\item $\decomp{T,i}{\gamma}$ has kind \eqtype{a_i}{b_i} if $\gamma$ has kind \eqtype{T~\bar{a}}{T~\bar{b}}, where $T$ is a type constructor.
+\end{itemize}
+
+\begin{example}
+Using the previously defined type function \texttt{F}, the program:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+    main :: F Int
+    main = id True  
+\end{Verbatim}
+is encoded in System F$_C$ as:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+    main :: F Int
+    main = id $@$ Bool $@$ (F Int) $@$ ($\sym{\texttt{C}}$) True
+\end{Verbatim}
+where type applications are denoted by $@$.
+\end{example}
+
+\paragraph{Coercion generation}
+
+Given the appropriate coercions, the System F$_C$ encoding of a Haskell program
+is a pretty straightforward matter. The hard part is of course the generation
+of these appropriate coercions, a task of the Haskell type checker.
+
+Whenever the Haskell type checker constructs a wanted equation
+\eqtype{\tau_1}{\tau_2}, i.e. to equate the inferred and expected types
+$\tau_1$ and $\tau_2$ of an expression \texttt{e}:
+\begin{enumerate}
+\item it creates a fresh {\em unknown} coercion $\gamma$ of kind \eqtype{\tau_1}{\tau_2},
+\item it inserts a cast in the code:  $\cast{\texttt{e}}{\gamma}$, and
+\item it associates the coercion with the wanted equation, denoted $\gamma : \eqtype{\tau_1}{\tau_2}$.
+\end{enumerate}
+
+Whenever the type checker discharges a wanted equation, it fills in the unknown
+coercion, e.g. $\gamma := \gamma'$ where $\gamma'$ has the same kind as $\gamma$.
+This is the {\em hard} part: how do we track the coercions of the top-level and given equations
+through the rewriting process of our type checking algorithm? 
+
+Firstly, it's not a simple matter of matching up some given equation with a {\em whole}
+wanted equation. Our algorithm is based on rewriting {\em individually} the
+left- and right-hand sides of a wanted equation, i.e. $\tau_1 \rightarrowtail^*
+\tau$ and $\tau_2 \rightarrowtail^* \tau$, to obtain a trivial equation of the
+form \eqtype{\tau}{\tau}.
+
+Hence, we must construct two coercions $\gamma_1$ and $\gamma_2$, one to
+justify each rewriting, i.e. $\gamma_1 : \eqtype{\tau_1}{\tau}$ and $\gamma_2
+: \eqtype{\tau_2}{\tau}$. From these two coercions we can then determine
+the unknown coercion: $\gamma := \trans{\gamma_1}{\sym{\gamma_2}}$.
+
+\begin{example}
+Given these two clauses:
+\begin{Verbatim}
+    C1 : type instance F Int  = Bool
+    C2 : type instance F Char = Bool
+\end{Verbatim}
+the type checker rewrites the left- and right-hand sides of
+the wanted equation $\gamma : \eqtypett{F Int}{F Char}$ to \texttt{Bool}
+with coercions \texttt{C1} and \texttt{C2} respectively. Hence, the unknown
+coercion $\gamma$ is determined as $\trans{\texttt{C1}}{\sym{\texttt{C2}}}$.
+\end{example}
+
+Secondly, we have to account for the completion phase. In the completion phase,
+the given equations are transformed. Hence, it's corresponding evidence has
+to be transformed accordingly. For that purpose, all the steps in the completion algorithm
+of Section \ref{sec:strategy} have to be augmented with coercion transformations.
+For example: 
+\begin{itemize}
+\item $\gamma : \eqtypett{Bool}{F Int}$ transformed with the \textsc{Swap} step,
+becomes $\sym{\gamma} : \eqtypett{F Int}{Bool}$,
+\item $\gamma : \eqtypett{(F a,F b)}{(Int,Bool)}$ decomposed with \texttt{Decomp},
+becomes $\decomp{\texttt{(,),1}}{\gamma} : \eqtypett{F a}{Int}$ and 
+        $\decomp{\texttt{(,),2}}{\gamma} : \eqtypett{F b}{Bool}$.
+\end{itemize}
+
+
+%===============================================================================
+\section{Type functions versus functional dependencies} \label{sec:type-function-fds}
+
+One of the most hotly debated questions in the latest standardisation process of the
+Haskell language (Haskell Prime \cite{haskell-prime}) is:
+\begin{quote}
+        Should Haskell Prime adopt either functional dependencies or associated type synonyms? 
+\end{quote}
+There is little sense in providing two features for expressing functional
+relations.  The above question now subsumed by a new one: 
+\begin{quote}
+        Should Haskell Prime adopt either functional dependencies or {\em type functions}?
+\end{quote}
+We see three possible reasons for preferring type functions: 
+\begin{enumerate}
+\item Type functions are inherently more familiar to functional programmers: 
+      it is a small step from functions at the value level to functions at the
+      type level.
+
+\item Type functions have their uses outside of type classes. Similar encodings
+      with functional dependencies are rather bloated.
+
+\item While functional dependencies have been around for quite a while now,
+      it seems type checking for them is still rather ill-understood. In contrast,
+      our prototype implementation of type functions type checks has no problems
+      with GHC's open bugs related to functional dependencies.
+\end{enumerate}
+
+\noindent However, before we consider the question from the point of view of language and
+compiler design (as the above arguments do), we first have to study a more
+pressing matter:
+\begin{quote}
+        Is either of functional dependencies or type functions more expressive
+        than the other?
+\end{quote}
+
+\noindent While we do not yet have a formal result, we claim that both language features
+are indeed equally expressive. In the remainder of this section we justify our
+claim constructively and present translations both ways. Hence, language
+designers and compiler writers can happily disagree: the first group gets to
+choose what language feature to program in and the second group what language
+feature to implement.
+
+%-------------------------------------------------------------------------------
+\subsection{From functional dependencies to type functions}
+
+We claim that every program involving functional dependencies can be re-expressed
+to one involving only type functions.  This can often by done in an idiomatic
+way; for example, consider the way in which we re-expressed the two-parameter
+\texttt{Collects} class using a single-parameter class together with a type function
+(Section~\ref{sec:type-classes-and-functions}).  But it is less clear how
+to translate classes with multiple or bi-directional 
+functional dependencies, such as
+\begin{Verbatim}
+  class C a b | a -> b, b -> a where ..
+\end{Verbatim}
+Furthermore, if one starts with an existing program, the idiomatic translation
+is somewhat invasive because every occurrence of \texttt{Collects} must be changed
+to remove a type parameter, and new equality constraints must sometimes be added.
+For example,
+\begin{Verbatim}
+merge :: (Collects c1 e, Collects c2 e) => c1 -> c2 -> c2
+\end{Verbatim}
+must become that of Section \ref{sec:equality-constraints}:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+merge :: (Collects c1, Collects c2, \eqtypett{Elem c1}{Elem c2}) => c1 -> c2 -> c2
+\end{Verbatim}
+
+Thus motivated, we have developed an alternative, minimally invasive
+translation scheme from functional dependencies to type functions. 
+The scheme is minimally invasive because it only
+affects \texttt{class} and \texttt{instance} declarations, and leaves all else
+untouched.
+
+It works as follows.  
+In the \texttt{class} declaration each functional dependency $\bar{a} \rightarrow b$
+is replaced by: (1) a new (associated) type function $F~\bar{a}$ and (2) a context
+constraint $F~\bar{a} \sim b$. In every \texttt{instance} the proper type function
+instance is added.
+
+\begin{example}
+The transformed type class for collections is:
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`$=3\catcode`\_=8}]
+  class \eqtypett{Elem c}{e} => Collects c e where
+    type Elem c
+
+  instance Collects [e] e where
+    type Elem [e] = e
+
+  instance Collects BitSet Char where
+    type Elem BitSet = Char 
+\end{Verbatim}
+\end{example}
+% For lack of space we do not present our more general, but also more complex
+% translation scheme that tackles the elimination of dependent parameters
+% and undecidable instances. Section \ref{sec:type-classes-and-functions} illustrates
+% this scheme, with the elimination of parameter \texttt{e} from the \texttt{Collects} class.
+
+%-------------------------------------------------------------------------------
+\subsection{From type functions to functional dependencies}
+
+At first sight, the second part of the question should be answered negatively:
+as type functions do not have to be associated with type classes they are
+strictly more expressive. However, we can of course consider a fresh type class
+with functional dependencies (but no methods) to replace a stand-alone type family.
+
+\begin{example}
+The stand-alone type function \texttt{Sum} could be replaced by:
+\begin{Verbatim}
+  class Sum a b c | a b -> c
+
+  instance Sum Zero b b
+  instance Sum a b c => Sum (Succ a) b (Succ c)
+\end{Verbatim}
+\end{example}
+
+In general, we can replace an $n$-ary type function with an $(n+1)$-ary type
+class, with a functional dependency from the $n$ first arguments to the last
+one. Every function instance becomes a class instance where the $n$ arguments
+of the LHS make up the $n$ first arguments and the RHS becomes the $(n+1)$th
+argument. Any function calls in the RHS have to be flattened into relational form
+in the instance context.
+
+Matters become more complicated when data types are involved.  For example, 
+the following is perfectly legal in our system:
+\begin{Verbatim}
+  data T c = MkT [Elem c]
+\end{Verbatim}
+That is, a value of type \texttt{T c} is a \texttt{MkT} constructor 
+wrapping a list of elements of collection type \texttt{c}.  Notice that
+no type-class constraints are involved here.  It is unclear how to
+translate this to functional dependencies. Certainly, we must add a 
+new type parameter to the data type \texttt{T}, but then we need a
+way to express the connection between the two parameters. Something like this, perhaps?
+\begin{Verbatim}
+  data Collects c e => T c e = MkT [e]
+\end{Verbatim}
+But it is not clear that the \texttt{Collects c e} context on this
+declaration has the ``right'' effect. Similar complications arise with type
+synonyms and \texttt{newtype}s; see \cite[Chapter 5]{iavor}.
+A substantial advantage of our approach is that these complications
+go away. 
+
+%===============================================================================
+
+% %===============================================================================
+% \section{Formal Language Definition}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Syntax}
+% 
+% \tom{
+% We define a little language which:
+% 1) is a minimal extension of the lambda-calculus
+% 2) illustrates the usefulness of type functions
+% Either of type classes or GADTs are necessary for 2). Based on 1), we prefer GADTs.
+% However, GADTs do not motivate the openness of type functions.
+% Do we avoid kinds in the formal language and just consider * kinds in type functions?
+% Do we need the family declaration? The type instance could be enough.
+% }
+% 
+% The syntax of the source language is given in Figure\ref{fig:source}. The
+% notation $\bar{a}$ means the sequence $a_1 \cdots a_n$ for some $n$.
+% 
+% Although we give the syntax of qualified and quantified types
+% in an uncurried way, we also sometimes use the equivalent curried notation, thus:
+% \[
+% \begin{array}{rcl}
+% \bar{\pi} \Rightarrow \tau & ~~~\equiv~~~ & \pi_1 \Rightarrow \cdots \Rightarrow \pi_n \Rightarrow \tau \\
+% \forall \bar{a} . \rho& ~~~\equiv~~~ & \forall a_1 \cdots \forall a_n . \rho \\
+% \bar{\tau} \rightarrow \tau & ~~~\equiv~~~ & \tau_1 \rightarrow \cdots \tau_n \rightarrow \tau
+% \end{array}
+% \]
+% We accomodate function types $\tau_1 \rightarrow \tau_2$ by regarding them as the curried
+% application of the function type constructor to two arguments, thus $(\rightarrow)~\tau_1~\tau_2$.
+% We use $(\fv{x})$ to denote the free variables of a structure $x$, which may be an expression,
+% type term or environment.
+% 
+% The unusual features of the source language all concern type functions and equational constraints. The arity
+% of a type function is given by the number of arguments of the defining \texttt{fdecl}.
+% The syntax of types includes $\eta$, the saturated application of an associated
+% type. Note that such a saturated application can be of higher kind, if the result kind
+% $\kappa$ in the defining $tdecl$ is not $\star$. However, as a simplifying assumption to 
+% reduce the notational burden, we elide all mention of kinds.
+% 
+% For reasons of uniformity, GADT type refinements must be written explicitly as equational constraints.
+% Thus, the well-known GADT for a simply-typed language must be written as:
+% \begin{Verbatim}
+% data Term a where
+%    Lit :: forall a. a ~ Int => Int -> Term a 
+%    IsZ :: forall a. a ~ Bool => Term Int -> Term a
+%    ...
+% \end{Verbatim}
+% rather than:
+% \begin{Verbatim}
+% data Term a where
+%    Lit :: Int -> Term Int 
+%    IsZ :: Term Int -> Term Bool
+%    ...
+% \end{Verbatim}
+% Moreover, for simplicity we do not consider nested patterns in case expressions.
+% 
+% \begin{figure}[h!]
+% \centering\framebox{
+% \begin{minipage}{0.9\textwidth}
+% \textbf{Symbol Classes} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% % $\gamma$ & $\rightarrow$ & $\langle$coercion variable$\rangle$ \\
+% $a, b$ & $\rightarrow$ & $\langle$type variable$\rangle$ \\
+% $S, T$ & $\rightarrow$ & $\langle$type constructor$\rangle$ \\
+% $F, G$ & $\rightarrow$ & $\langle$type function$\rangle$ \\
+% $K$    & $\rightarrow$ & $\langle$data constructor$\rangle$ \\
+% $x, f$ & $\rightarrow$ & $\langle$term variable$\rangle$ \\
+% \end{tabular} \\
+% \ \\
+% \textbf{Expressions} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $e$ & $\rightarrow$ & $x$ $|$ $K$ $|$ $e_1~e_2$ $|$ $\lambda x :: \tau . e$ $|$ $\textbf{let}~x :: \sigma = e_1~\textbf{in}~e_2$  \\
+%     & $|$ & $\textbf{case}~e :: \tau_1~\textbf{of}~\overline{p \rightarrow e} :: \tau_2$ $|$ $e :: \sigma$ \hfill $\langle$expression$\rangle$ \\
+% $p$ & $\rightarrow$ & $K~\bar{x}$ $|$ $x$ \hfill $\langle$pattern$\rangle$ \\
+% \end{tabular}  \\
+% \ \\
+% \textbf{Declarations} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $fdecl$ & $\rightarrow$ & $\textbf{type family}~F~\bar{x}$ \hfill $\langle$function declaration$\rangle$ \\
+% $finst$ & $\rightarrow$ & $\textbf{type instance}~F~\bar{\tau}~=~\tau$ \hfill $\langle$function instance$\rangle$ \\
+% $gadt$  & $\rightarrow$ & $\textbf{data}~T~\bar{a}~\textbf{where}$ \hfill $\langle$data declaration$\rangle$ \\
+%         &               & $~~~~\overline{K :: \forall \bar{a},\bar{b} . \bar{\pi} \Rightarrow \bar{\tau} \rightarrow T~\bar{a}} $ \\
+% \end{tabular} \\
+% \ \\
+% \textbf{Types} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $\tau$ & $\rightarrow$ & $a$ $|$ $T$ $|$ $\tau_1~\tau_2$ $|$ $\eta$ \hfill $\langle$monotype$\rangle$ \\
+% $\eta$ & $\rightarrow$ & $F~\bar{\tau}$ \hfill $\langle$function application$\rangle$ \\
+% $\pi$ & $\rightarrow$ & $\tau_1 \sim \tau_2$ \hfill $\langle$equality constraint$\rangle$ \\
+% $\rho$ & $\rightarrow$ & $\bar{\pi} \Rightarrow \tau$ \hfill $\langle$qualified type$\rangle$ \\
+% $\sigma$ & $\rightarrow$ & $\forall \bar{a}.\rho$ \hfill $\langle$type scheme$\rangle$ \\
+% $\theta$ & $\rightarrow$ & $\forall \bar{a}.\pi$ \hfill $\langle$constraint scheme$\rangle$ \\
+% \end{tabular} \\
+% \ \\
+% \textbf{Environments} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $\Gamma$ & $\rightarrow$ & $\overline{x:\sigma}$ \hfill $\langle$type environment$\rangle$ \\
+% $\Theta$ & $\rightarrow$ & $\overline{\theta}$ \hfill $\langle$instance environment$\rangle$ \\
+% \end{tabular}
+% 
+% \end{minipage}
+% }
+% 
+% \caption{Syntax of expressions and types}\label{fig:source}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Type System}
+% 
+% Figure \ref{fig:typing} presents the typing rules for our type system.
+% The main judgement has the form $\Theta | \Gamma \vdash e : \sigma$ meaning
+% ``in type environment $\Gamma$, and instance environment $\Theta$ the expression $e$
+% has type $\sigma$''.
+% 
+% The type environment $\Gamma$ is a set of typings $x : \sigma$ and $K : \sigma$. It is
+% initialized with the GADT declarations.
+% 
+% The instance environment $\Theta$ is a set of constraint schemes $\theta$ that
+% hold in $e$. The instance environment is initialized with the type family instances using
+% the rule:
+% \[
+%         \inferrule*
+%                 {\textbf{type instance}~F~\bar{\tau}~=~\tau \\
+%                  \bar{a} = \fv{\bar{\tau}}
+%                 }
+%                 {\forall \bar{a} . F~\bar{\tau} \sim \tau } 
+% \]
+% It is extended with simple constraints $\pi$ by moving underneath a qualified type (rule ($\Rightarrow$I) of Figure~\ref{fig:typing}).
+% 
+% The major novelty in the typing rules is Rule (\textsc{Conv}), which permits type conversion between types $\tau_1$ and $\tau_2$
+% if we have $\Theta \vdash \tau_1 \sim \tau_2$. The auxiliary judgement $\Theta \vdash \theta$ defines equality entailment. These
+% rules are also given in Figure~\ref{fig:typing} and include the four standard equality axioms (\textsc{Refl}), (\textsc{Symm}), (\textsc{Trans}) 
+% and (\textsc{Subst}). The last of these allows equal types to be wrapped in an arbitrary context: for example, if $\tau_1 \sim \tau_2$,
+% then $\mathit{Tree}~(\mathit{List}~\tau_1) \sim \mathit{Tree}~(\mathit{List}~\tau_2)$.
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta | \Gamma \vdash e : \sigma$} \\
+% \\
+%         \inferrule*[Right=(Var)]
+%                 {(x:\sigma) \in \Gamma}
+%                 {\Theta | \Gamma \vdash x : \sigma} 
+% \hspace{2cm}
+%         \inferrule*[Right=(Let)]
+%                 { \Theta | \Gamma \vdash e_1 : \sigma_1 \\
+%                   \Theta | \Gamma[x:\sigma_1] \vdash e_2 : \sigma_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash \textbf{let}~x :: \sigma = e_1~\textbf{in}~e_2 : \sigma_2} \\
+% \\
+%         \inferrule*[Right=(DCon)]
+%                 {(K:\sigma) \in \Gamma}
+%                 {\Theta | \Gamma \vdash K : \sigma} 
+% \hspace{2cm}
+%         \inferrule*[Right=(Conv)]
+%                 { \Theta | \Gamma \vdash e : \tau_1 \\
+%                   \Theta \vdash \tau_1 \sim \tau_2
+%                 }
+%                 { \Theta | \Gamma \vdash e : \tau_2} \\
+% \\
+%         \inferrule*[Right=($\rightarrow$I)]
+%                 { \Theta \vdash \tau_1 \\
+%                   \Theta | \Gamma[x:\tau_1] \vdash e : \tau_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash \lambda x :: \tau_1 . e : \tau_1 \rightarrow \tau_2}
+% \hspace{1cm}
+%         \inferrule*[Right=($\rightarrow$E)]
+%                 { \Theta | \Gamma \vdash e_1 : \tau_1 \rightarrow \tau_2 \\
+%                   \Theta | \Gamma \vdash e_2 : \tau_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash e_1~e_2 : \tau_1} \\
+% \\
+%         \inferrule*[Right=($\Rightarrow$I)]
+%                 { \Theta, \pi | \Gamma \vdash e : \rho
+%                 }
+%                 { \Theta | \Gamma \vdash e : \pi \Rightarrow \rho}
+% \hspace{1cm}
+%         \inferrule*[Right=($\Rightarrow$E)]
+%                 { \Theta | \Gamma \vdash e : \pi \Rightarrow \rho  \\
+%                   \Theta \vdash \pi
+%                 }
+%                 { \Theta | \Gamma \vdash e : \rho} \\
+% \\
+%         \inferrule*[Right=($\forall$I)]
+%                 { \Theta | \Gamma \vdash e : \sigma \\
+%                   a \not\in \fv{\Theta} \cup \fv{\Gamma}
+%                 }
+%                 { \Theta | \Gamma \vdash e : \forall a . \sigma }
+% \hspace{1cm}
+%         \inferrule*[Right=($\forall$E)]
+%                 { \Theta | \Gamma \vdash e : \forall a . \sigma \\
+%                   \Theta \vdash \tau 
+%                 }
+%                 { \Theta | \Gamma \vdash e : [\tau/a]\sigma } \\
+% \\
+%         \inferrule*[Right=(Sig)]
+%                 { \Theta | \Gamma \vdash e : \sigma \\
+%                   \fv{\sigma} = \emptyset
+%                 }
+%                 { \Theta | \Gamma \vdash (e :: \sigma) : \sigma } \\
+% \\
+%         \inferrule*[Right=(Case)]
+%                 { \Theta | \Gamma \vdash e : \tau_1 \\
+%                   \Theta | \Gamma \vdash p_i \rightarrow e_i : \tau_1 \rightarrow \tau_2
+%                 }
+%                 { \Theta | \Gamma \vdash (\textbf{case}~e :: \tau_1~\textbf{of}~\overline{p \rightarrow e} :: \tau_2) : \tau_2} \\
+% \\
+% \\
+%         \fbox{$\Theta |\Gamma \vdash p \rightarrow e : \tau_1 \rightarrow \tau_2$} \\
+% \\
+%         \inferrule*[Right=(PVar)]
+%                 {\Theta | \Gamma [x : \tau_1] \vdash e : \tau_2}
+%                 {\Theta | \Gamma \vdash x \rightarrow e : \tau_1 \rightarrow \tau_2} \\
+% \\
+%         \inferrule*[Right=(PCon)]
+%                 { \Theta | \Gamma \vdash K : \bar{\pi} \Rightarrow \bar{\tau} \rightarrow \tau_1 \\
+%                   \Theta, \bar{\pi} | \Gamma [\overline{x : \tau}] \vdash e : \tau_2
+%                 }
+%                 {\Theta | \Gamma \vdash K~\bar{x} \rightarrow e : \tau_1 \rightarrow \tau_2} \\
+% \\
+% \\
+%         \fbox{$\Theta \vdash \sigma$} \\
+% \\
+%         \inferrule*[Right=(WF-Var)]
+%                 {
+%                 }
+%                 { \Theta \vdash a }
+% \hspace{2cm}
+%         \inferrule*[Right=(WF-Con)]
+%                 {
+%                 }
+%                 { \Theta \vdash T }
+% \hspace{2cm}
+%         \inferrule*[Right=(WF-App)]
+%                 { \Theta \vdash \tau_1 \\
+%                   \Theta \vdash \tau_2
+%                 }
+%                 { \Theta \vdash \tau_1 \tau_2 } \\
+% \\
+%         \inferrule*[Right=(WF-Spec)]
+%                 { \Theta \vdash \sigma \\
+%                   a \not\in \fv{\Theta}
+%                 }
+%                 { \Theta \vdash \forall a . \sigma }
+% \hspace{2cm}
+%         \inferrule*[Right=(WF-Mp)]
+%                 { \Theta, \pi \vdash \rho
+%                 }
+%                 { \Theta \vdash \pi \Rightarrow \rho } \\
+% \\
+%         \inferrule*[Right=(WF-Fun)]
+%                 { \overline{\Theta \vdash \tau} \\
+%                   F~\textrm{is a type family}
+%                 }
+%                 { \Theta \vdash F~\bar{\tau} } \\
+% \\
+% \\
+%         \fbox{$\Theta \vdash \theta$} \\
+% \\
+%         \inferrule*[Right=(Mono)]
+%                 { \theta \in \Theta
+%                 }
+%                 { \Theta \vdash \theta }
+% \hspace{2cm}
+%         \inferrule*[Right=(Spec)]
+%                 { \Theta \vdash \forall a . \theta
+%                 }
+%                 { \Theta \vdash [\tau/a]\theta }
+% \hspace{2cm}
+%         \inferrule*[Right=(Refl)]
+%                 { 
+%                 }
+%                 { \Theta \vdash \tau \sim \tau } \\
+% \\
+%         \inferrule*[Right=(Symm)]
+%                 { \Theta \vdash \tau_1 \sim \tau_2 
+%                 }
+%                 { \Theta \vdash \tau_2 \sim \tau_1 } 
+% \hspace{2cm}
+%         \inferrule*[Right=(Subst)]
+%                 { \Theta \vdash [\tau_1/a] \pi 
+%                   \Theta \vdash \tau_1 \sim \tau_2 
+%                 }
+%                 { \Theta \vdash [\tau_2/a] \pi }
+% \hspace{2cm}
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Typing rules for expressions}\label{fig:typing}
+% \end{figure}
+% 
+% 
+% 
+% %===============================================================================
+% \section{Formal Treatment of Type Checking}
+% 
+% The addition of the rule (\textsc{Conv}) to type expressions and of equality axioms
+% has a significant impact on type inference. We need to normalise type terms
+% according to 1) the type family instances and 2) the signature contexts.
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Basic Type Checking}
+% 
+% The program context $\Theta_P$ is a constant, populated by the type family
+% instance declarations. Similarly, $\Gamma_P$ is populated by the GADT
+% data constructor signatures.
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta_g ~|~ \Gamma \vdash e : \tau ~|~ \Theta_w$}
+% \\
+% \\
+%         \inferrule*[Right=(Var)]
+%                 {(x : \forall \bar{a} . \bar{\pi} \Rightarrow \tau) \in \Gamma \\
+%                  \bar{b}~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash x : [\bar{b}/\bar{a}] \tau ~|~ [\bar{b}/\bar{a}]\bar{\pi} } \\
+% \\
+%         \inferrule*[Right=(Con)]
+%                 {(K : \forall \bar{a} . \bar{\pi} \Rightarrow \tau) \in \Gamma_P \\
+%                  \bar{b}~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash K : [\bar{b}/\bar{a}] \tau ~|~ [\bar{b}/\bar{a}]\bar{\pi} } \\
+% \\
+%         \inferrule*[Right=($\rightarrow$I)]
+%                 { \Theta_g ~|~ \Gamma[x:\tau_1] \vdash e : \tau_2 ~|~ \Theta \\
+%                 }
+%                 { \Theta_g ~|~ \Gamma \vdash \lambda x :: \tau_1 . e : \tau_1 \rightarrow \tau_2 ~|~ \Theta } \\
+% \\
+%         \inferrule*[Right=($\rightarrow$E)]
+%                 { \Theta_g ~|~ \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 \\
+%                   \Theta_g ~|~ \Gamma \vdash e_2 : \tau_2 ~|~ \Theta_2 \\
+%                   a~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash e_1~e_2 : a ~|~ \Theta_1, \Theta2, \tau_1 \sim \tau_2 \rightarrow a} \\
+% \\
+%         \inferrule*[Right=(Let)]
+%                 { \Theta_g ~|~ \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 \\
+%                   \Theta_P, \Theta_g \Vdash Gen(\Gamma; \Theta_1 \Rightarrow \tau_1) \preceq \sigma \\ 
+%                   \Theta_g ~|~ \Gamma[x:\sigma_1] \vdash e_2 : \tau_2 ~|~ \Theta_2 \\
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (\textbf{let}~x :: \sigma = e_1~\textbf{in}~e_2) : \tau_2 ~|~ \Theta_2} \\
+% \\
+%         \inferrule*[Right=(Case)]
+%                 { \Theta_g ~|~  \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 \\
+%                   \Theta_g ~|~  \Gamma \vdash p_i :: \tau_1 \rightarrow e_i :: \tau_2 ~|~ \Theta_{2,i} 
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (\textbf{case}~e :: \tau_1~\textbf{of}~\overline{p \rightarrow e} :: \tau_2) : \tau_2 ~|~ \Theta_1,\overline{\Theta_{2}}} \\
+% \\
+%         \inferrule*[Right=(Sig)]
+%                 { \Theta_g,\bar{\pi} ~|~ \Gamma \vdash e : \tau_1 ~|~ \Theta_1 \\
+%                   \Theta_P, \Theta_g \Vdash Gen(\Gamma; \Theta_1 \Rightarrow \tau_1) \preceq \forall \bar{a} . \bar{\pi} \Rightarrow \tau  \\
+%                   \bar{b}~\textrm{fresh} 
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (e :: \forall \bar{a} . \bar{\pi} \Rightarrow \tau) : [\bar{b}/\bar{a}]\tau ~|~ [\bar{b}/\bar{a}]\bar{\pi}} \\
+% \\
+% \\
+%         \fbox{$\Theta_g ~|~ \Gamma \vdash p :: \tau_1 \rightarrow e :: \tau_2 ~|~ \Theta_w$}
+% \\
+% \\
+%         \inferrule*[Right=(PVar)]
+%                 {\Theta_g ~|~ \Gamma[x : \tau_1] \vdash e : \tau ~|~ \Theta
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash x :: \tau_1 \rightarrow e :: \tau_2 ~|~ \Theta, \tau \sim \tau_2 } \\
+% \\
+%         \inferrule*[Right=(PCon)]
+%                 { \Theta_g ~|~ \Gamma[\bar{x : \tau}] \vdash e : \tau ~|~ \Theta \\
+%                   (K : \forall \bar{a}.\bar{\pi} \rightarrow \bar{\tau} \rightarrow [\bar{a}/\bar{\tau'}]]\tau_1) \in \Gamma_P \\
+%                   \Theta_P, \Theta_g \Vdash \Theta \Rightarrow \tau \preceq [\bar{\tau'}/\bar{a}]\bar{\pi} \Rightarrow \tau_2  
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash K~\bar{x} :: \tau_1 \rightarrow e :: \tau_2 ~|~ \emptyset } \\
+% \\
+% \\
+% Gen(\Gamma; \rho) = \forall \bar{a} . \rho \textrm{ where } \bar{a} = \fv{\rho} \setminus \fv{\Gamma}
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Type checking rules}\label{fig:checking}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Entailment Checking}
+% 
+% \[ 
+%         \inferrule*
+%                 { \Theta_P, \Theta_G \Vdash_E [\overline{\beta}/\overline{a_1}]\overline{\pi_1}, [\overline{\beta}/\overline{a_1}]\tau_1 \sim \tau_2 \\
+%                   \compl{\Theta_g, \overline{\pi_2}} = \Theta_G \\
+%                   \overline{\beta}~\textrm{fresh}
+%                 }
+%                 {\Theta_P,\Theta_g \Vdash \forall \overline{a_1} . \overline{\pi_1} \Rightarrow \tau_1 \preceq \forall \overline{a_1} . \overline{\pi_1} \Rightarrow \tau_1}
+% \]
+% 
+% We introduce unification variables $\alpha, \beta$ which are meta type variables.
+% 
+% Table~\ref{tab:entailment} contains the rules for the actual entailment
+% checking.  The first five rules are standard. The base case, rule
+% \textsc{(E-Empty)}, is an empty set of wanted equations. Rule \textsc{E-Decomp}
+% eliminates top-level data constructors and exposes the equations on the
+% underlying arguments. Unification variables are eliminated by rules
+% \textsc{E-Unif-L} and \textsc{E-Unif-R}. In addition, we also need rule \texttt{E-Refl}
+% to eliminate equations like $F~a \sim F~a$ and $a \sim a$.
+% Note that rule \textsc{E-Decomp} does not apply to $F~a \sim F~b$;
+% while type constructors are injective, type functions are not. 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta_P, \Theta_G \Vdash_E \Theta_w$}
+% \\
+% \\
+%         \inferrule*[Right=(E-Empty)]
+%                 { 
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \emptyset} 
+% \hspace{2cm}
+%         \inferrule*[Right=(E-Refl)]
+%                 { \Theta_P, \Theta_G \Vdash_E \overline{\pi}
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \tau \sim \tau, \overline{\pi}} \\
+% \\
+%         \inferrule*[Right=(E-Decomp)]
+%                 { \Theta_P, \Theta_G \Vdash_E \tau_{1,1} \sim \tau_{2,1}, \cdots, \tau_{1,n} \sim \tau_{2,n}, \overline{\pi}
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E T~\overline{\tau_1} \sim T~\overline{\tau_2}, \overline{\pi}} \\
+% \\
+%         \inferrule*[Right=(E-Unif-L)]
+%                 { \Theta_P, \Theta_G \Vdash_E [\tau/\alpha]\overline{\pi}
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \alpha \sim \tau, \overline{\pi}} 
+% \hspace{2cm}
+%         \inferrule*[Right=(E-Unif-R)]
+%                 { \Theta_P, \Theta_G \Vdash_E [\tau/\alpha]\overline{\pi}
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \tau \sim \alpha, \overline{\pi}} \\
+% \\
+%         \inferrule*[Right=(E-RW-L)]
+%                 { \Theta_P, \Theta_G \Vdash_E \tau_1' \sim \tau_2, \overline{\pi} \\
+%                   \tau_1 \rightarrowtail_{\Theta_P,\Theta_G} \tau_1'
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \tau_1 \sim \tau_2, \overline{\pi}} \\
+% \\
+%         \inferrule*[Right=(E-RW-R)]
+%                 { \Theta_P, \Theta_G \Vdash_E \tau_1 \sim \tau_2', \overline{\pi} \\
+%                   \tau_2 \rightarrowtail_{\Theta_P,\Theta_G} \tau_2'
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E T~\overline{\tau_1} \sim T~\overline{\tau_2}, \overline{\pi}} \\
+% \\
+%         \fbox{$\tau_1 \rightarrowtail_\Theta \tau_2$}
+% \\
+% \\
+%         \inferrule*
+%                 { \forall \bar{a}. \tau_1 \sim \tau_2 \in \Theta
+%                 }
+%                 {\tau\{[\bar{\tau'}/\bar{a}]\tau_1\} \rightarrowtail_\Theta \tau\{[\bar{\tau'}/\bar{a}]\tau_2}\} \\
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Entailment checking}\label{tab:entailment}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Completion}
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \inferrule*[Right=(C-Refl)]
+%                 { \compl{\overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{\tau \sim \tau,\overline{\pi}} = \Theta_G} \\
+% \\
+%         \inferrule*[Right=(C-Decomp)]
+%                 { \compl{\tau_{1,1} \sim \tau_{2,1}, \cdots, \tau_{1,n} \sim \tau_{2,n}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{T~\overline{\tau_1} \sim T~\overline{\tau_2}, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Orient-V)]
+%                 { \compl{a \sim T~\overline{\tau_1}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{T~\overline{\tau_1} \sim a, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Orient-F)]
+%                 { \compl{F~\overline{\tau_2} \sim T~\overline{\tau_1}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{T~\overline{\tau_1} \sim F~\overline{\tau_2}, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Subst)]
+%                 { \compl{\tau_1 \sim \tau_2, [\tau_2/\tau_1]\overline{\pi}} = \Theta_G \\
+%                   \occurs{\tau_1}{\tau_2}
+%                 }
+%                 {\compl{\tau_1 \sim \tau_2, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-FLoop)]
+%                 { \compl{\tau_1 \sim a, \tau_2 \sim a, \overline{\pi}} = \Theta_G \\\\
+%                   \occurs{\tau_1}{\tau_2} \\\\
+%                   F~\bar{\tau} \in \tau_2 \\ \tau_1 \in \bar{\tau} \\ a~\textrm{fresh} 
+%                 }
+%                 {\compl{\tau_1 \sim \tau_2, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Top-L)]
+%                 { (\forall \bar{a}. [\bar{a}/\bar{\tau'}]\tau_1 \sim [\bar{a}/\bar{\tau'}]\tau_1') \in \Theta_P \\\\
+%                  \compl{\tau_1' \sim \tau_2, \Theta} = \Theta_G
+%                 }
+%                 {\compl{\tau_1 \sim \tau_2, \Theta} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Top-R)]
+%                 { (\forall \bar{a}. [\bar{a}/\bar{\tau'}]\tau_2 \sim [\bar{a}/\bar{\tau'}]\tau_2') \in \Theta_P \\\\
+%                  \compl{\tau_1 \sim \tau_2', \Theta} = \Theta_G
+%                 }
+%                 {\compl{\tau_1 \sim \tau_2, \Theta} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Base)]
+%                 { \textrm{no other rule applies} 
+%                 }
+%                 {\compl{\Theta_G} = \Theta_G } \\
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Completion}\label{tab:completion}
+% \end{figure}
+% 
+% The occurs-check is defined as:
+% 
+% \[
+% \begin{array}{c}
+%         \inferrule*[Right=(O-Var)]
+%                 { \tau_1 \not\equiv a 
+%                 }
+%                 {\occurs{\tau_1}{a}} 
+% \hspace{2cm}
+%         \inferrule*[Right=(O-Fun)]
+%                 { \tau_1 \not\equiv F~\overline{\tau_2}
+%                 }
+%                 {\occurs{\tau_1}{F~\overline{\tau_2}}} \\
+% \\
+%         \inferrule*[Right=(O-Con)]
+%                 { \tau_1 \not\equiv T~\overline{\tau_2} \\
+%                   \occurs{\tau_1}{\tau_{2,i}} 
+%                 }
+%                 {\occurs{\tau_1}{T~\overline{\tau_2}}} \\
+% \end{array}
+% \]
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Formal Properties of Completion}
+% 
+% \begin{theorem}[Soundness]
+% \end{theorem}
+% 
+% \begin{theorem}[Completeness]
+% \end{theorem}
+% 
+% \begin{theorem}[Termination]
+% \end{theorem}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Formal Properties of Type Checking}
+% 
+% \begin{theorem}[Soundness of type inference]
+% \end{theorem}
+% 
+% \begin{theorem}[Completeness of type inference]
+% \end{theorem}
+% 
+% %===============================================================================
+% \section{Formal Treatment of Compilation to F$_C$}
+% 
+% System F$_C$ \cite{system_fc}  is an extension of System F with type equality coercions that
+% allows for type preserving translation of GADTs, data families and also type
+% families. The core idea is to pass around explicit evidence for type
+% equalities. This evidence is used to justify sourcer-level casts encoding
+% non-syntactic equalities. System F$_C$ was designed as a practical compiler
+% backend for Haskell, and it is in actual use in GHC.
+% 
+% In this Section we show how our type checking algorithm can be augmented to
+% keep track of evidence, to allow for the automatic translation from our source
+% language to System F$_C$. 
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{System F$_C$ Syntax}
+% 
+% For reasons of simplicity, we omit the type passing aspect of F$_C$ and simply
+% extend our source language to encompass coercions.
+% Figure~\ref{fig:fc} depicts the System F$_C$ syntax.
+% 
+% \begin{figure}[h!]
+% \centering\framebox{
+% \begin{minipage}{0.9\textwidth}
+% \textbf{Symbol Classes} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% % $\gamma$ & $\rightarrow$ & $\langle$coercion variable$\rangle$ \\
+% $co$ & $\rightarrow$ & $\langle$coercion variable$\rangle$ \\
+% $g$ & $\rightarrow$ & $\langle$coercion constant$\rangle$ \\
+% \end{tabular} \\
+% \ \\
+% \textbf{Coercions} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $\gamma$ & $\rightarrow$ & $\tau$ $|$ $co$ $|$ $g$ $|$ $\sym{\gamma}$ $|$ $\trans{\gamma_1}{\gamma_2}$ $|$ $\tau~\gamma$ $|$ $F~\bar{\gamma}$ $|$ $\decomp{T_i}{\gamma}$ \hfill $\langle$coercion$\rangle$ \\
+% \end{tabular}  \\
+% \ \\
+% \textbf{Expressions} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $e$ & $\rightarrow$ & \ldots $|$ $\Lambda co :: \pi . e$ $|$ $e~\gamma$ $|$ $\cast{e}{\gamma}$ \hfill $\langle$expression$\rangle$ \\
+% $p$ & $\rightarrow$ & $K~\overline{co :: \pi}~\bar{x}$ $|$ $x$ \hfill $\langle$pattern$\rangle$ \\
+% \end{tabular}  \\
+% \ \\
+% \textbf{Declarations} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $finst$ & $\rightarrow$ & $\textbf{type instance}~g:F~\bar{\tau}~=~\tau$ \hfill $\langle$function instance$\rangle$ \\
+% \end{tabular} \\
+% \ \\
+% \textbf{Types} \\ 
+% \begin{tabular}{@{\extracolsep{5mm}}lcl}
+% $\pi$ & $\rightarrow$ & \ldots $|$ $\gamma : \tau_1 \sim \tau_2$ \hfill $\langle$equality constraint$\rangle$ \\
+% $\theta$ & $\rightarrow$ & \ldots $|$ $g : \forall \bar{a}.\pi$ \hfill $\langle$constraint scheme$\rangle$ \\
+% \end{tabular} \\
+% \end{minipage}
+% }
+% 
+% \caption{F$_C$ syntax}\label{fig:fc}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{System F$_C$ Well-Typing}
+% 
+% Figure~\ref{fig:fc:typing} depicts the System F$_C$ typing rules.
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta | \Gamma \vdash e : \sigma$} \\
+% \\
+%         \inferrule*[Right=(Var)]
+%                 {(x:\sigma) \in \Gamma}
+%                 {\Theta | \Gamma \vdash x : \sigma} 
+% \hspace{2cm}
+%         \inferrule*[Right=(Let)]
+%                 { \Theta | \Gamma \vdash e_1 : \sigma_1 \\
+%                   \Theta | \Gamma[x:\sigma_1] \vdash e_2 : \sigma_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash \textbf{let}~x :: \sigma = e_1~\textbf{in}~e_2 : \sigma_2} \\
+% \\
+%         \inferrule*[Right=(DCon)]
+%                 {(K:\sigma) \in \Gamma}
+%                 {\Theta | \Gamma \vdash K : \sigma} 
+% \hspace{2cm}
+%         \inferrule*[Right=(Cast)]
+%                 { \Theta | \Gamma \vdash e : \tau_1 \\
+%                   \Theta \vdash \gamma : \tau_1 \sim \tau_2
+%                 }
+%                 { \Theta | \Gamma \vdash (\cast{e}{\gamma}) : \tau_2} \\
+% \\
+%         \inferrule*[Right=($\rightarrow$I)]
+%                 { \Theta \vdash \tau_1 \\
+%                   \Theta | \Gamma[x:\tau_1] \vdash e : \tau_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash \lambda x :: \tau_1 . e : \tau_1 \rightarrow \tau_2}
+% \hspace{1cm}
+%         \inferrule*[Right=($\rightarrow$E)]
+%                 { \Theta | \Gamma \vdash e_1 : \tau_1 \rightarrow \tau_2 \\
+%                   \Theta | \Gamma \vdash e_2 : \tau_2 \\
+%                 }
+%                 { \Theta | \Gamma \vdash e_1~e_2 : \tau_1} \\
+% \\
+%         \inferrule*[Right=($\Rightarrow$I)]
+%                 { \Theta, co : \pi | \Gamma \vdash e : \rho \\
+%                   co \not\in \fv{\Theta}
+%                 }
+%                 { \Theta | \Gamma \vdash \Lambda co :: \pi . e : \pi \Rightarrow \rho}
+% \hspace{1cm}
+%         \inferrule*[Right=($\Rightarrow$E)]
+%                 { \Theta | \Gamma \vdash e : \pi \Rightarrow \rho  \\
+%                   \Theta \vdash \pi
+%                 }
+%                 { \Theta | \Gamma \vdash e ~ \pi : \rho} \\
+% \\
+%         \inferrule*[Right=($\forall$I)]
+%                 { \Theta | \Gamma \vdash e : \sigma \\
+%                   a \not\in \fv{\Theta} \cup \fv{\Gamma}
+%                 }
+%                 { \Theta | \Gamma \vdash e : \forall a . \sigma }
+% \hspace{1cm}
+%         \inferrule*[Right=($\forall$E)]
+%                 { \Theta | \Gamma \vdash e : \forall a . \sigma \\
+%                   \Theta \vdash \tau 
+%                 }
+%                 { \Theta | \Gamma \vdash e : [\tau/a]\sigma } \\
+% \\
+%         \inferrule*[Right=(Sig)]
+%                 { \Theta | \Gamma \vdash e : \sigma \\
+%                   \fv{\sigma} = \emptyset
+%                 }
+%                 { \Theta | \Gamma \vdash (e :: \sigma) : \sigma } \\
+% \\
+%         \inferrule*[Right=(Case)]
+%                 { \Theta | \Gamma \vdash e : \tau_1 \\
+%                   \Theta | \Gamma \vdash p_i \rightarrow e_i : \tau_1 \rightarrow \tau_2
+%                 }
+%                 { \Theta | \Gamma \vdash (\textbf{case}~e :: \tau_1~\textbf{of}~\overline{p \rightarrow e} :: \tau_2) : \tau_2} \\
+% \\
+% \\
+%         \fbox{$\Theta |\Gamma \vdash p \rightarrow e : \tau_1 \rightarrow \tau_2$} \\
+% \\
+%         \inferrule*[Right=(PVar)]
+%                 {\Theta | \Gamma [x : \tau_1] \vdash e : \tau_2}
+%                 {\Theta | \Gamma \vdash x \rightarrow e : \tau_1 \rightarrow \tau_2} \\
+% \\
+%         \inferrule*[Right=(PCon)]
+%                 { \Theta | \Gamma \vdash K : \bar{\pi} \Rightarrow \bar{\tau} \rightarrow \tau_1 \\
+%                   \Theta, \overline{co : \pi} | \Gamma [\overline{x : \tau}] \vdash e : \tau_2
+%                 }
+%                 {\Theta | \Gamma \vdash K~\overline{co :: \pi}~\bar{x} \rightarrow e : \tau_1 \rightarrow \tau_2} \\
+% \\
+% \\
+%         \fbox{$\Theta \vdash \gamma : \pi$} \\
+% \\
+%         \inferrule*[Right=(CoVar)]
+%                 { (co : \theta) \in \Theta
+%                 }
+%                 { \Theta \vdash co : \theta }
+% \hspace{2cm}
+%         \inferrule*[Right=(CoConst)]
+%                 { (g : \forall \bar{a} . \pi) \in \Theta
+%                 }
+%                 { \Theta \vdash g \bar{\tau} : [\bar{\tau}/\bar{a}]\pi}
+% \hspace{2cm}
+%         \inferrule*[Right=(CoRefl)]
+%                 { 
+%                 }
+%                 { \Theta \vdash \tau : \tau \sim \tau } \\
+% \\
+%         \inferrule*[Right=(CoSym)]
+%                 { \Theta \vdash \gamma : \tau_1 \sim \tau_2 
+%                 }
+%                 { \Theta \vdash \sym{\gamma} : \tau_2 \sim \tau_1 } 
+% \hspace{2cm}
+%         \inferrule*[Right=(CoTrans)]
+%                 { \Theta \vdash \gamma_1 : \tau_1 \sim \tau_2  \\
+%                   \Theta \vdash \gamma_2 : \tau_2 \sim \tau_3 
+%                 }
+%                 { \Theta \vdash \trans{\gamma_1}{\gamma_2} : \tau_1 \sim \tau_3 } \\
+% \\
+%         \inferrule*[Right=(CoApp)]
+%                 { \Theta \vdash \gamma : \tau_1 \sim \tau_2 
+%                 }
+%                 { \Theta \vdash \tau~\gamma : \tau~\tau_1 \sim \tau~\tau_2}
+% \hspace{2cm}
+%         \inferrule*[Right=(CoFApp)]
+%                 { \Theta \vdash \gamma_i : \tau_{1,i} \sim \tau_{2,i} 
+%                 }
+%                 { \Theta \vdash F~\bar{\gamma} : F~\bar{\tau_1} \sim F~\bar{\tau_2}} \\
+% \\
+%         \inferrule*[Right=(CoDecomp)]
+%                 { \Theta \vdash \gamma : T~\bar{\tau_1} \sim T~\bar{\tau_2} 
+%                 }
+%                 { \Theta \vdash \decomp{T_i}{\gamma} : \tau_{1,i} \sim \tau_{2,i}} \\
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{System F$_c$ typing rules}\label{fig:fc:typing}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Extended Type Checking}
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta_g ~|~ \Gamma \vdash e : \tau ~|~ \Theta_w ~ | ~ e_{F_C}$}
+% \\
+% \\
+%         \inferrule*[Right=(Var)]
+%                 {(x : \forall \bar{a} . \bar{\pi} \Rightarrow \tau) \in \Gamma \\
+%                  \bar{b}~\textrm{fresh} \\
+%                  \overline{co}~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash x : [\bar{b}/\bar{a}] \tau ~|~ \overline{co} : [\bar{b}/\bar{a}]\bar{\pi} ~|~ x ~ \overline{co} } \\
+% \\
+%         \inferrule*[Right=(Con)]
+%                 {(K : \forall \bar{a} . \bar{\pi} \Rightarrow \tau) \in \Gamma_P \\
+%                  \bar{b}~\textrm{fresh} \\
+%                  \overline{co}~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash K : [\bar{b}/\bar{a}] \tau ~|~ \overline{co} : [\bar{b}/\bar{a}]\bar{\pi} ~|~ K ~ \overline{co} } \\
+% \\
+%         \inferrule*[Right=($\rightarrow$I)]
+%                 { \Theta_g ~|~ \Gamma[x:\tau_1] \vdash e : \tau_2 ~|~ \Theta ~|~ e' \\
+%                 }
+%                 { \Theta_g ~|~ \Gamma \vdash \lambda x :: \tau_1 . e : \tau_1 \rightarrow \tau_2 ~|~ \Theta ~|~ \lambda x :: \tau_1 . e' } \\
+% \\
+%         \inferrule*[Right=($\rightarrow$E)]
+%                 { \Theta_g ~|~ \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 ~|~ e_1'\\
+%                   \Theta_g ~|~ \Gamma \vdash e_2 : \tau_2 ~|~ \Theta_2 ~|~ e_2'\\\\
+%                   a~\textrm{fresh}\\
+%                   co~\textrm{fresh}\\
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash e_1~e_2 : a ~|~ \Theta_1, \Theta2, co : \tau_1 \sim \tau_2 \rightarrow a ~|~ (\cast{e_1'}{co})~e_2' } \\
+% \\
+%         \inferrule*[Right=(Let)]
+%                 { \Theta_g ~|~ \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 ~|~ e_1' \\
+%                   \Theta_P, \Theta_g \Vdash Gen(\Gamma; \Theta_1 \Rightarrow \tau_1) \preceq \sigma ~|~ U ~|~ \overline{co}\\ 
+%                   \Theta_g ~|~ \Gamma[x:\sigma_1] \vdash e_2 : \tau_2 ~|~ \Theta_2 ~|~ e_2' \\
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (\textbf{let}~x :: \sigma = e_1~\textbf{in}~e_2) : \tau_2 ~|~ \Theta_2 ~|~ (\textbf{let}~x :: \sigma = \Lambda \overline{co} . U(e_1')~\textbf{in}~e_2')} \\
+% \\
+%         \inferrule*[Right=(Case)]
+%                 { \Theta_g ~|~  \Gamma \vdash e_1 : \tau_1 ~|~ \Theta_1 ~|~ e_1'\\
+%                   \Theta_g ~|~  \Gamma \vdash p_i :: \tau_1 \rightarrow e_i :: \tau_2 ~|~ \Theta_{2,i} ~|~ p_i' \rightarrow e_i'
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (\textbf{case}~e :: \tau_1~\textbf{of}~\overline{p \rightarrow e} :: \tau_2) : \tau_2 ~|~ \Theta_1,\overline{\Theta_{2}} ~|~ (\textbf{case}~e' :: \tau_1~\textbf{of}~\overline{p' \rightarrow e'} :: \tau_2)} \\
+% \\
+%         \inferrule*[Right=(Sig)]
+%                 { \Theta_g,\bar{\pi} ~|~ \Gamma \vdash e : \tau_1 ~|~ \Theta_1 ~|~ e' \\
+%                   \Theta_P, \Theta_g \Vdash Gen(\Gamma; \Theta_1 \Rightarrow \tau_1) \preceq \forall \bar{a} . \bar{\pi} \Rightarrow \tau ~|~ U ~|~ \overline{co}  \\
+%                   \bar{b}~\textrm{fresh} 
+%                 }
+%                 {\Theta_g ~|~  \Gamma \vdash (e :: \forall \bar{a} . \bar{\pi} \Rightarrow \tau) : [\bar{b}/\bar{a}]\tau ~|~ [\bar{b}/\bar{a}]\bar{\pi}
+%                  ~|~ (\Lambda \overline{co} . U(e') :: \forall \bar{a} . \bar{\pi} \Rightarrow \tau)
+%                 } \\
+% \\
+% \\
+%         \fbox{$\Theta_g ~|~ \Gamma \vdash p :: \tau_1 \rightarrow e :: \tau_2 ~|~ \Theta_w ~|~ p_{F_C} \rightarrow e_{F_C} $}
+% \\
+% \\
+%         \inferrule*[Right=(PVar)]
+%                 {\Theta_g ~|~ \Gamma[x : \tau_1] \vdash e : \tau ~|~ \Theta ~|~ e' \\
+%                  co~\textrm{fresh}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash x :: \tau_1 \rightarrow e :: \tau_2 ~|~ \Theta, co : \tau \sim \tau_2 ~|~ x \rightarrow (\cast{e'}{co}) } \\
+% \\
+%         \inferrule*[Right=(PCon)]
+%                 { \Theta_g ~|~ \Gamma[\bar{x : \tau}] \vdash e : \tau ~|~ \Theta ~|~ e' \\\\
+%                   (K : \forall \bar{a}.\bar{\pi} \rightarrow \bar{\tau} \rightarrow [\bar{a}/\bar{\tau'}]]\tau_1) \in \Gamma_P \\\\
+%                   \Theta_P, \Theta_g \Vdash \Theta \Rightarrow \tau \preceq [\bar{\tau'}/\bar{a}]\bar{\pi} \Rightarrow \tau_2 ~|~ U ~|~ \overline{co}
+%                 }
+%                 {\Theta_g ~|~ \Gamma \vdash K~\bar{x} :: \tau_1 \rightarrow e :: \tau_2 ~|~ \emptyset ~|~ K~\overline{co}~\bar{x} \rightarrow U(e') } \\
+% \\
+% \\
+% Gen(\Gamma; \rho) = \forall \bar{a} . \rho \textrm{ where } \bar{a} = \fv{\rho} \setminus \fv{\Gamma}
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Extended type checking rules}\label{fig:fc:checking}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Extended Entailment Checking}
+% 
+% \[ 
+%         \inferrule*
+%                 { \Theta_P, \Theta_G \Vdash_E [\overline{\beta}/\overline{a_1}]\overline{\pi_1}, [\overline{\beta}/\overline{a_1}]\tau_1 \sim \tau_2 ~|~ U\\
+%                   \compl{\Theta_g, \overline{co : \pi_2}} = \Theta_G \\
+%                   \overline{\beta}~\textrm{fresh} \\
+%                   \overline{co}~\textrm{fresh}
+%                 }
+%                 {\Theta_P,\Theta_g \Vdash \forall \overline{a_1} . \overline{\pi_1} \Rightarrow \tau_1 \preceq \forall \overline{a_1} . \overline{\pi_1} \Rightarrow \tau_1 ~|~ U ~|~ \overline{co}}
+% \]
+% 
+% Table~\ref{tab:fc:entailment} contains the rules for the actual entailment
+% checking.
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \fbox{$\Theta_P, \Theta_G \Vdash_E \Theta_w ~|~ U$}
+% \\
+% \\
+%         \inferrule*[Right=(E-Empty)]
+%                 { 
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \emptyset ~|~ [] } 
+% \hspace{2cm}
+%         \inferrule*[Right=(E-Refl)]
+%                 { \Theta_P, \Theta_G \Vdash_E \overline{\pi} ~|~ U 
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E co : \tau \sim \tau, \overline{\pi} ~|~ U \uplus [\tau/co]} \\
+% \\
+%         \inferrule*[Right=(E-Decomp)]
+%                 { \Theta_P, \Theta_G \Vdash_E co_1 : \tau_{1,1} \sim \tau_{2,1}, \cdots, co_n : \tau_{1,n} \sim \tau_{2,n}, \overline{\pi} ~|~ U \\
+%                   \overline{co}~\textrm{fresh}
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E co : T~\overline{\tau_1} \sim T~\overline{\tau_2}, \overline{\pi} ~|~ U \uplus [T~\overline{co}/co]} \\
+% \\
+%         \inferrule*[Right=(E-Unif-L)]
+%                 { \Theta_P, \Theta_G \Vdash_E [\tau/\alpha]\overline{\pi} ~|~ U
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \alpha \sim \tau, \overline{\pi} ~|~ U \uplus [\tau/\alpha]} 
+% \hspace{2cm}
+%         \inferrule*[Right=(E-Unif-R)]
+%                 { \Theta_P, \Theta_G \Vdash_E [\tau/\alpha]\overline{\pi} ~|~ U
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E \tau \sim \alpha, \overline{\pi} ~|~ U \uplus [\tau/\alpha]} \\
+% \\
+%         \inferrule*[Right=(E-RW-L)]
+%                 { \Theta_P, \Theta_G \Vdash_E co' : \tau_1' \sim \tau_2, \overline{\pi} ~|~ U \\
+%                   \tau_1 \rightarrowtail_{\Theta_P,\Theta_G} co' : \tau_1' ~|~ \gamma_L
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E co : \tau_1 \sim \tau_2, \overline{\pi} ~|~ U \uplus [\trans{\gamma_L}{co'} / co] } \\
+% \\
+%         \inferrule*[Right=(E-RW-R)]
+%                 { \Theta_P, \Theta_G \Vdash_E co' : \tau_1 \sim \tau_2', \overline{\pi} ~|~ U \\
+%                   \tau_2 \rightarrowtail_{\Theta_P,\Theta_G} co' : \tau_2' ~|~ \gamma_R
+%                 }
+%                 {\Theta_P, \Theta_G \Vdash_E co : \tau_1 \sim \tau_2, \overline{\pi} ~|~ U \uplus [\trans{co'}{\sym{\gamma_R}}/co] } \\
+% \\
+%         \fbox{$\tau_1 \rightarrowtail_\Theta co : \tau_2 ~|~ \gamma$}
+% \\
+% \\
+%         \inferrule*
+%                 { (g : \forall \bar{a}. \tau_1 \sim \tau_2) \in \Theta \\
+%                   co~\textrm{fresh}
+%                 }
+%                 {\tau\{[\bar{\tau'}/\bar{a}]\tau_1\} \rightarrowtail_\Theta co : \tau\{[\bar{\tau'}/\bar{a}]\tau_2\} ~|~ g~\bar{\tau'}} \\
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Extended entailment checking}\label{tab:fc:entailment}
+% \end{figure}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Extended Completion}
+% 
+% \begin{figure}
+% \centering
+% \framebox{
+% \begin{minipage}{\textwidth}
+% \begin{center}
+% $
+% \begin{array}{c}
+%         \inferrule*[Right=(C-Refl)]
+%                 { \compl{\overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{\gamma : \tau \sim \tau,\overline{\pi}} = \Theta_G} \\
+% \\
+%         \inferrule*[Right=(C-Decomp)]
+%                 { \compl{\decomp{T_1}{\gamma} : \tau_{1,1} \sim \tau_{2,1}, \cdots, \decomp{T_n}{\gamma} : \tau_{1,n} \sim \tau_{2,n}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{\gamma : T~\overline{\tau_1} \sim T~\overline{\tau_2}, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Orient-V)]
+%                 { \compl{\sym{\gamma} : a \sim T~\overline{\tau_1}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{\gamma : T~\overline{\tau_1} \sim a, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Orient-F)]
+%                 { \compl{\sym{\gamma} : F~\overline{\tau_2} \sim T~\overline{\tau_1}, \overline{\pi}} = \Theta_G
+%                 }
+%                 {\compl{\gamma : T~\overline{\tau_1} \sim F~\overline{\tau_2}, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Subst)]
+%                 { \compl{\gamma : \tau_1 \sim \tau_2, [\tau_2/\tau_1]\overline{\pi}} = \Theta_G \\
+%                   \occurs{\tau_1}{\tau_2} \\ 
+%                   \textbf{TODO: evidence}
+%                 }
+%                 {\compl{\gamma : \tau_1 \sim \tau_2, \overline{\gamma : \pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-FLoop)]
+%                 { \compl{\tau_1 : \tau_1 \sim a, \sym{\gamma} : \tau_2 \sim a, \overline{\pi}} = \Theta_G \\\\
+%                   \occurs{\tau_1}{\tau_2} \\\\
+%                   F~\bar{\tau} \in \tau_2 \\ \tau_1 \in \bar{\tau} \\ a~\textrm{fresh}  \\
+%                   \textbf{TODO: skolem substitution}
+%                 }
+%                 {\compl{\gamma : \tau_1 \sim \tau_2, \overline{\pi}} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Top-L)]
+%                 { (g : \forall \bar{a}. [\bar{a}/\bar{\tau'}]\tau_1 \sim [\bar{a}/\bar{\tau'}]\tau_1') \in \Theta_P \\\\
+%                  \compl{\trans{\sym{(g~\bar{\tau'})}}{\gamma} : \tau_1' \sim \tau_2, \Theta} = \Theta_G
+%                 }
+%                 {\compl{\gamma : \tau_1 \sim \tau_2, \Theta} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Top-R)]
+%                 { (g : \forall \bar{a}. [\bar{a}/\bar{\tau'}]\tau_2 \sim [\bar{a}/\bar{\tau'}]\tau_2') \in \Theta_P \\\\
+%                  \compl{\trans{\gamma}{g~\bar{\tau'}} : \tau_1 \sim \tau_2', \Theta} = \Theta_G
+%                 }
+%                 {\compl{\gamma : \tau_1 \sim \tau_2, \Theta} = \Theta_G } \\
+% \\
+%         \inferrule*[Right=(C-Base)]
+%                 { \textrm{no other rule applies} 
+%                 }
+%                 {\compl{\Theta_G} = \Theta_G } \\
+% \end{array}
+% $
+% \end{center}
+% \end{minipage}
+% }
+% \caption{Extended completion}\label{tab:fc:completion}
+% \end{figure}
+% 
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Formal Properties}
+% 
+% \begin{itemize}
+% \item Theorem: if well-typed program then resulting F$_C$ program is well-typed
+% \end{itemize}
+
+%===============================================================================
+% \section{Functional Dependencies}
+% 
+% \begin{Verbatim}
+% {- a class for collections `c' with elements `e' -}
+% class Col c e | c -> e where
+%   isEmpty   :: c -> Bool
+%   add      :: c -> e -> c
+%   head      :: c -> e
+%   tail      :: c -> c
+% 
+% {- lists are collections -}
+% instance Col [e] e where
+%   isEmpty  =  Prelude.null
+%   add      =  Prelude.flip (:)
+%   head     =  Prelude.head
+%   tail     =  Prelude.tail
+% 
+% {- add all elements from one collection to another -}
+% addAll :: (Col c1 e, Col c2 e) => c1 -> c2 -> c2
+% addAll c1 c2
+%         | isEmpty c1  =  c2
+%         | otherwise   =  addAll (tail c1) (add c2 (head c1))
+% \end{Verbatim}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{Translation Scheme}
+% 
+% \begin{Verbatim}
+% {- a class for collections `c' with elements `e' -}
+% class Elem c ~ e => Col c e where
+%   type Elem c
+%   isEmpty   :: c -> Bool
+%   add       :: c -> e -> c
+%   head      :: c -> e
+%   tail      :: c -> c
+% 
+% {- lists are collections -}
+% instance Col [e] e where
+%   type Elem [e] = e
+%   isEmpty  =  Prelude.null
+%   add      =  Prelude.flip (:)
+%   head     =  Prelude.head
+%   tail     =  Prelude.tail
+% 
+% {- add all elements from one collection to another -}
+% addAll :: (Col c1 e, Col c2 e) => c1 -> c2 -> c2
+% addAll c1 c2
+%         | isEmpty c1  =  c2
+%         | otherwise   =  addAll (tail c1) (add c2 (head c1))
+% \end{Verbatim}
+% 
+% Dropping the argument
+%===============================================================================
+\section{Related work} \label{sect:related}
+
+Existing languages with type functions differ on various accounts from Haskell
+type functions. They only offer a fixed set of predefined functions (e.g. ATS
+\cite{prog-theom}), type checking is incomplete (e.g. Cayenne
+\cite{augustsson98cayenne}, Epigram \cite{epigram}, Omega \cite{narrowing-omega}) or the programmer has
+to construct the proofs himself (e.g. LH \cite{lh05dmlproofs-tr}).
+Moreover, all these languages assume that type functions are closed.
+More closely related to our work is the Chameleon system described in~\cite{eadt}.
+Chameleon makes use of the Constraint Handling Rules (CHR)~\cite{fruehwirth:CHRs:jlp} 
+formalism for the specification
+of type class and type improvement relations. 
+CHR is a committed-choice language consisting of constraint rewrite rules.
+We expect to model open type functions via CHR rewrite rules 
+which hopefully allows us to transfer some of the existing CHR type inference
+results~\cite{theory-of-overloading-journal} to the type function setting. The hard part so far
+has been modelling the treatment of evidence in CHR, which is reasonably straightforward in
+our current TRS formalism.
+
+Both Neubauer et al. \cite{neubauer} and Diatchki \cite{iavor} propose a functional
+notation for type classes with a functional dependencies. However, this
+notation is essentially syntactical sugar for the conventional relational
+notation of type classes.  So these approaches gain the convenience
+of a functional notation, but miss the other advantages of our approach, especially
+concerning the use of type functions in the definition of data types.
+
+% In the presentation of our type checking algorithm we have departed from the
+% previously used Constraint Handling Rules (CHR) formalism (for type checking of
+% type classes \cite{theory-of-overloading-journal} and functional dependencies \cite{functional-dependencies-via-chr})
+% in favor of term rewriting. The latter is specifically geared towards
+% equations. However, we believe that a CHR formulation of our algorithm is
+% possible and will prove useful in the formulation of a unified theory of type
+% classes and equational constraints.
+% \ms{should we say somewhere: easier to generate evidence out of a type function than out of
+% a CHR proof?}
+
+%===============================================================================
+\section{Conclusion \& future work}
+
+We have presented type functions, open functions at the type level. While
+they're equally expressive as functional dependencies when used with type
+classes, type functions can also be put to good use with GADTs and phantom
+types. We sketched a type checking strategy based on completion and term
+rewriting. 
+Our implementation of type functions is available in the GHC HEAD branch,
+and is documented at
+\url{http://haskell.org/haskellwiki/GHC/Type_families}.
+
+In future work we would like to extend the decidable class of type functions.
+It seems that closed type functions would allow us to relax a number of current
+modularity restrictions. Moreover, they should allow for additional proof
+strength. For example, we cannot currently show that \texttt{\eqtypett{Sum a Zero}{a}}
+because \texttt{Sum} is an open function. Valid extensions of the function,
+like \texttt{Sum Int Zero = Bool}, do not satisfy this property.
+
+The further comparison of functional dependencies and type functions is of
+great interest. We believe that type functions are a better choice, from the
+point of view of both language design and type checking.
+
+Finally, the performance of the our type checking algorithm deserves further attention.
+In particular we should establish its worst and average time complexities, and the
+impact on programs that do not involve type functions.
+
+% Future Work:
+% \begin{itemize}
+% \item weaker conditions, heuristics \& tricks
+% \item closed functions
+% \item efficient implementation
+% \item rewriting libraries, existing code, type system hacks
+% \end{itemize}
+
+%=============================================================================
+\section*{Acknowledgments}
+
+We would like to thank Roman Leshchinskiy for his comments and for
+uprooting bugs in our preliminary implementation,
+and James Chapman for explaining the current state of Epigram.
+
+Part of this work was conducted during an internship of Tom Schrijvers at
+Microsoft Research Cambridge.
+%=============================================================================
+
+\bibliographystyle{abbrv}
+\bibliography{ifl2007}
+
+% \appendix
+% 
+% \section{More Examples}
+% 
+% %-------------------------------------------------------------------------------
+% \subsection{1+1=2}
+% 
+% \begin{Verbatim}
+%  {- type level natural numbers -}
+% data Zero
+% data Succ x
+% 
+% {- abbreviations -}
+% type One = Succ Zero
+% type Two = Succ (Succ Zero)
+% 
+% {- type level sum function -}
+% type family Sum n
+% type instance Sum Zero x     = x
+% type instance Sum (Succ x) y = Succ (Sum x y)
+% 
+% {- wrapper for phantom types `a' and `b'
+%    which are not inhabited by values
+% -} 
+% data a := b  =  T
+% 
+% {- hypothesis -}
+% hypothesis :: Sum One One := Two
+% hypothesis = T
+% 
+% {- for equality of types -}
+% test :: (a := a) -> ()
+% test _ = ()
+% 
+% {- actual proof: type checks iff hypothesis holds -} 
+% poof :: (
+% proof = test hypothesis
+% \end{Verbatim}
+
+
+\end{document}

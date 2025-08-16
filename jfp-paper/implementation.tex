@@ -1,0 +1,153 @@
+\label{s:evidence}
+We have fully implemented \OutsideIn{X} in a released version of the
+Glasgow Haskell Compiler (GHC, release 7.0).  GHC supports many type
+system extensions beyond those described here, including: scoped type
+variables, kind signatures, unboxed types, type-class defaults, 
+higher rank types, impredicative
+polymorphism, associated types, overlapping instances, functional
+dependencies, and implicit parameters.  Happily, the interaction between
+these features and the \OutsideIn{X} constraint solver is minimal,
+with the notable exception of functional dependencies and implicit parameters.
+Even they were accommodated without much trouble, although the details
+are beyond the scope of this paper.
+
+\subsection{Evidence}
+
+When solving type-class constraints, 
+GHC's type checker transforms the program by adding extra ``evidence parameters'' to overloaded  
+functions, and extra ``evidence arguments'' to applications of such functions.  For example, 
+consider
+\begin{code}
+  square :: Num a => a -> a
+  square x = x * x
+\end{code}
+then the type checker will add an implicit parameter to @square@, 
+and an implicit argument to the call of @(*)@,
+so that the definition is transformed to this:
+\begin{code}
+  square :: Num a -> a -> a
+  square d x = (*) d x x
+\end{code}
+Here @d@ is a tuple of the methods of the @Num@ class.
+
+GHC extends this evidence idea to \emph{all} constraints. When solving
+a constraint, it generates an evidence term that encodes the
+proof, and decorates the program with this evidence term, a process known as \emph{elaboration}.  
+This decoration is not \emph{ad hoc}:   
+GHC translates the original implicitly-typed 
+Haskell program into an \emph{explicitly-typed} program in a well-defined
+core language $FC_2$ \cite{sulzmann-et-al:fc,weirich-et-al:fc2}, an
+extension of System F.
+Typechecking $FC_2$ is easy and fast, involving none of the complexities
+of this paper.  In a perfect world there would be no point in type-checking
+the intermediate program, but in practice many, many compiler bugs are 
+caught by such a check.
+
+\subsection{Brief sketch of the implementation}
+
+\begin{figure}
+\begin{center}
+\begin{tabular}{llrr}
+ & \multicolumn{1}{r}{Lines of:} & Code & Comments \\
+\hline
+\multicolumn{4}{l}{\bf Constraint generation} \\		
+& @TcAnnotations.lhs@	&	 31 	&	 19 \\
+& @TcArrows.lhs@	&	 199 	&	 149 \\
+& @TcBinds.lhs@	&	 550 	&	 651 \\
+& @TcClassDcl.lhs@	&	 342 	&	 281 \\
+& @TcDefaults.lhs@	&	 61 	&	 41 \\
+& @TcDeriv.lhs@	&	 704 	&	 817 \\
+& @TcExpr.lhs@	&	 667 	&	 742 \\
+& @TcForeign.lhs@	&	 212 	&	 143 \\
+& @TcGenDeriv.lhs@	&	 1,075 	&	 922 \\
+& @TcHsType.lhs@	&	 539 	&	 507 \\
+& @TcInstDcls.lhs@	&	 453 	&	 748 \\
+& @TcMatches.lhs@	&	 389 	&	 277 \\
+& @TcPat.lhs@	&	 474 	&	 589 \\
+& @TcRnDriver.lhs@	&	 952 	&	 695 \\
+& @TcRules.lhs@	&	 61 	&	 69 \\
+& @TcSplice.lhs@	&	 649 	&	 662 \\
+& @TcTyClsDecls.lhs@	&	 872 	&	 748 \\
+& @TcTyDecls.lhs@	&	 102 	&	 225 \\
+& \multicolumn{1}{r}{\bf TOTAL}   &	 {\bf 8,332} 	&	{\bf 8,285} \\
+\\
+\multicolumn{4}{l}{\bf Constraint solver} \\
+& @TcSimplify.lhs@	&	 562 	&	 632 \\
+& @TcInteract.lhs@	&	 771 	&	 1,166 \\
+& @TcUnify.lhs@	        &	 591 	&	 776 \\
+& @TcCanonical.lhs@	&	 433 	&	 505 \\
+& \multicolumn{1}{r}{\bf TOTAL}	&	 {\bf 2,357} 	& {\bf 3,079} \\
+\\
+\multicolumn{4}{l}{{\bf Infrastructure} (type definitions, monads, error reporting)} \\
+& @Inst.lhs@	&	 269 	&	 259 \\
+& @FamInst.lhs@	&	 105 	&	 108 \\
+& @TcEnv.lhs@	&	 392 	&	 346 \\
+& @TcErrors.lhs@	&	 615 	&	 307 \\
+& @TcHsSyn.lhs@	&	 737 	&	 370 \\
+& @TcType.lhs@	&	 784 	&	 697 \\
+& @TcMType.lhs@	&	 825 	&	 805 \\
+& @TcSMonad.lhs@	&	 640 	&	 414 \\
+& @TcRnTypes.lhs@	&	 432 	&	 536 \\
+& @TcRnMonad.lhs@	&	 721 	&	 452 \\
+& \multicolumn{1}{r}{\bf TOTAL}	&	 {\bf 5,520} 	&	 {\bf 4,294} \\
+\hline
+& {\bf GRAND TOTAL}	&	 {\bf 16,209} 	&	{\bf 15,658} 
+\end{tabular}
+\end{center}
+\caption{GHC's type checker} \label{f:ghc}
+\end{figure}
+
+GHC's implementation is heavily influenced by the need to generate
+evidence, but the code still directly reflects the structure of the solver 
+described in this paper:
+\begin{itemize}
+\item A single pass generates constraints, just as described in
+Section~\ref{s:generating}.  The type checker deals with a very
+large source language: the syntax tree has dozens of data types
+and hundreds of constructors.  As a result, the constraint generator
+has many lines of code, but it is mostly very simple. Moreover
+it required very little alteration when we switched to \OutsideIn{X}.
+For example, the bidirectional propagation of type 
+information needed to support higher-rank inference remains 
+untouched \cite{pj-shields:arbitrary-rank}.
+
+\item The main practical refinement to the constraint generator is that
+it performs on-the-fly unification using side effects,
+just like a conventional Damas-Milner type inference algorithm 
+\cite{pj-shields:arbitrary-rank}.  In the vastly common case, this
+unifier can solve the equality constraint on the spot, but if it
+has any difficulty -- for example, if a type family is involved or if it is asked
+to unify a variable not belonging in the current set of touchable variables -- 
+it bales out by adding a new, unsolved, equality constraint to the accumulating 
+set of constraints.
+
+\item 
+A single module, @TcSimplify@, solves implication constraints, using the 
+generic algorithm described in Section~\ref{s:outsidein:solver}.
+
+\item
+It in turn needs to solve flat constraints, so here the solver
+has to know the specifics of the constraints (Section~\ref{s:concrete}).
+The first step is to canonicalise each constraint, as described in 
+Section~\ref{s:canonicalization-rules}, implemented in @TcCanonical@.
+The structure of canonical constraints is so useful for the rest of the solver
+that GHC defines a separate data type for them, used
+only internally in the solver.
+
+\item Then the canonical constraints are solved
+using the pairwise interaction rules of Section~\ref{s:interaction-rules}.
+The interaction solver, implemented by @TcInteract@, 
+works by maintaining an \emph{inert set} of
+(canonical) constraints that have no pairwise interactions, 
+and a \emph{work set} of un-processed (canonical) constraints.  
+We repeatedly take a constraint from the work set, interact it with
+each member of the inert set, and add any ``reaction products'' back to
+the work set.
+\end{itemize}
+Figure~\ref{f:ghc} summarizes the line count for the type checker.
+The constraint-generation code is voluminous but simple. The constraint
+solver is much smaller (albeit still substantial), and is 
+insensitive to new source-language constructs.  The higher
+ratio of comments to code in the constraint solver reflects
+its relative subtlety.
+

@@ -1,0 +1,38 @@
+We have already implemented a variation of the algorithm and the solver described in this 
+paper and we plan to integrate our implementation in GHC. 
+
+% We envision several research 
+% directions for future work. 
+
+
+% \subsection{More expressive constraint implication solvers} 
+% 
+% We have seen in Section~\ref{s:classification} that our algorithm fails to accept
+% some programs with principal types. It is worth exploring ways to improve our implication
+% constraint solving strategy to accept more programs with principal types, when the 
+% implication admits a most general solution. 
+% 
+% There are clearly many possibilities for further improvement. For instance consider the 
+% constraint $\beta \sim @Int@ \supset \alpha \sim @Bool@$ (arising from the code in Example~\ref{ex:incompleteness}). There is really only one solution for $\alpha$, 
+% namely that $[\alpha \mapsto @Bool@]$. Another example for improvement is the following: 
+% \[ (\alpha \sim @Int@ \supset \beta \sim @Int@) \land (\alpha \sim @Bool@ \supset \beta \sim @Bool@) \] 
+% Independently viewed, the first constraint admits both $[\beta \mapsto @Int@]$ or $[\beta \mapsto \alpha]$ as 
+% solutions. Similarly, the second admits $[\beta \mapsto @Bool@]$ or $[\beta \mapsto \alpha]$. The only ``compatible'' 
+% substitution with both is $\beta \mapsto \alpha$.
+% 
+% Having an improved implication constraint solver is a very interesting direction 
+% for future research, and there exists an extensive literature on simultaneous 
+% rigid E-unification~\cite{Veanes97,Degtyarev2000167,DBLP:conf/csl/DegtyarevV95,DBLP:conf/cade/TiwariBR00,DBLP:journals/jacm/GallierNRS92,beckert:cade94}
+% and equality constraint abduction~\cite{maher,DBLP:conf/lpar/MaherH08} that could serve as a source of ideas for improvement. 
+% 
+% \subsection{Towards pluggable type systems} 
+
+Our ambitious plan is to eventually support extensibility of a type inference system 
+that supports local assumptions with new forms of constraints and interactions with 
+each other. The implication constraint infrastructure sets the ground for this but 
+there remain many open problems to address in future work such as how to combine multiple 
+constraint domains, how to specify language extensions and have existing library code
+use them, and how to ensure type safety. 
+
+
+

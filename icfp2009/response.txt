@@ -1,0 +1,63 @@
+We would like to thank the reviewers for their insightful comments 
+that will help us clarify our points. Below, with (Ri: ...) we 
+address a question of reviewer i.
+
+R1: We believe that our system will indeed be robust to the addition
+    of higher-rank types as offered by (say) GHC.  However, concerning
+    the 'subst' example, *no* type inference system known to us
+    infers higher-rank types in the absence of annotations, let alone
+    if GADTs are involved! Example (no GADTs):
+      data Box = forall a. Box a
+      subst f (Box x) = f x
+    No system infers subst :: forall a. (forall b. b->a) -> Box -> a
+
+R1: Rule Let on p5 relies on an invariant: the betas are always
+    part of the untouchables of any pimpls in F_1. Hence, they will not
+    be instantiated when solving those pimpls. We will clarify this
+    invariant.
+
+R1&2&3: An "open" type annotation is one that contains free
+        occurrences of lexically-scoped type variables.  There are
+        examples where open annotations are necessary to select a
+        particular among the multiple typings from the natural system
+        of Fig. 2.  If open annotations are supported, we conjecture
+        that the suggested theorem -- that every typing derivation of
+        the unrestricted type system can be recovered -- holds.
+        However, while our implementation supports open annotations,
+        for simplicity the language in the paper does not, and hence
+        the suggested theorem fails.  We will be more explicit about
+        this issue in the revised version.
+
+R1: Proper implications never become simple, because we never simplify
+    the LHS to see whether they could be simple. Hence, we have a very
+    simple and clear syntactic criterion, that is independent of the
+    way in which constraints are generated. The alternative, trying
+    to simplify them, would be more fragile and involved.
+
+R1: Fig. 4 indeed contains an error (thank you!).  
+    We opt for the solution that pushes the types from the case to 
+    the pattern rule.
+
+R1: "You say that solveConstraints is the final step...".  There are
+    two calls to solveConstraints, the top-level one and the call in
+    solveProper. Neither does repeated solving (as you suggest) but
+    neither call needs a substitution returned from
+    solveConstraints. (In the real system, which does evidence
+    generation, the evidence is returned, but that is not germane
+    here.)
+
+R2 & R3: It is indeed not necessary to mix constraint generation and
+    solving, as in "The Essence of ML Type
+    Inference" by Pottier and Remy in ATTAPL, using "def" and "x<=ty" 
+    constraints. We were actually already planning to adopt that approach 
+    in a new implementation, and we will add a reference. 
+
+R2: As we only have flat patterns, exhaustiveness checking can be done
+    by checking whether all omitted patterns are unreachable.
+
+R2: We omitted evidence manipulation for simplicity and space reasons.
+    It is indeed an extra output of the typechecking process, not a
+    separate pass, and forms part of the new implementation we are preparing. 
+
+R2: We will be explicit about the undecidability (it is wrt 
+    the unrestricted GADT type system).

@@ -1,0 +1,69 @@
+\contentsline {section}{\numberline {1}Introduction}{4}{section.1}
+\contentsline {section}{\numberline {2}The challenge we address}{6}{section.2}
+\contentsline {subsection}{\numberline {2.1}The challenge of local constraints}{7}{subsection.2.1}
+\contentsline {subsection}{\numberline {2.2}Local assumptions from type signatures with constraints}{9}{subsection.2.2}
+\contentsline {subsection}{\numberline {2.3}The challenge of axiom schemes}{10}{subsection.2.3}
+\contentsline {subsection}{\numberline {2.4}Summary}{12}{subsection.2.4}
+\contentsline {section}{\numberline {3}Constraint-based type systems}{12}{section.3}
+\contentsline {subsection}{\numberline {3.1}Syntax}{12}{subsection.3.1}
+\contentsline {subsection}{\numberline {3.2}Typing rules}{14}{subsection.3.2}
+\contentsline {subsection}{\numberline {3.3}Type soundness}{16}{subsection.3.3}
+\contentsline {subsection}{\numberline {3.4}Type inference, informally}{16}{subsection.3.4}
+\contentsline {subsection}{\numberline {3.5}Type inference, precisely}{17}{subsection.3.5}
+\contentsline {subsubsection}{\numberline {3.5.1}Generating constraints}{18}{subsubsection.3.5.1}
+\contentsline {subsubsection}{\numberline {3.5.2}Solving constraints}{19}{subsubsection.3.5.2}
+\contentsline {subsubsection}{\numberline {3.5.3}The top-level inference algorithm}{19}{subsubsection.3.5.3}
+\contentsline {subsection}{\numberline {3.6}Soundness and principality of type inference}{20}{subsection.3.6}
+\contentsline {subsubsection}{\numberline {3.6.1}Soundness}{20}{subsubsection.3.6.1}
+\contentsline {subsubsection}{\numberline {3.6.2}Principality}{21}{subsubsection.3.6.2}
+\contentsline {subsection}{\numberline {3.7}Evidence}{23}{subsection.3.7}
+\contentsline {section}{\numberline {4}Constraint-based type systems with local assumptions}{24}{section.4}
+\contentsline {subsection}{\numberline {4.1}Making local assumptions available}{25}{subsection.4.1}
+\contentsline {subsection}{\numberline {4.2}{\tt let} should not be generalized}{25}{subsection.4.2}
+\contentsline {subsubsection}{\numberline {4.2.1}The problem and the alternative options}{28}{subsubsection.4.2.1}
+\contentsline {paragraph}{{\bf GenAll}{}: abstract over all the constraints}{28}{section*.2}
+\contentsline {paragraph}{{\bf NoQual}: Generalization without qualified types}{30}{section*.3}
+\contentsline {paragraph}{{\bf PartQual}{}: Restricted qualified types and generalization}{30}{section*.4}
+\contentsline {subsubsection}{\numberline {4.2.2}Let should not be generalized}{31}{subsubsection.4.2.2}
+\contentsline {subsubsection}{\numberline {4.2.3}Impact on existing Haskell programs}{32}{subsubsection.4.2.3}
+\contentsline {paragraph}{The boot libraries.}{32}{section*.5}
+\contentsline {paragraph}{Packages on Hackage}{33}{section*.6}
+\contentsline {paragraph}{Summary}{33}{section*.7}
+\contentsline {subsection}{\numberline {4.3}A new problem: The lack of principal types}{33}{subsection.4.3}
+\contentsline {section}{\numberline {5}Type inference with {\rm {\sc OutsideIn}(X)}\xspace }{34}{section.5}
+\contentsline {subsection}{\numberline {5.1}Type inference, informally}{34}{subsection.5.1}
+\contentsline {subsection}{\numberline {5.2}Overview of the {\rm {\sc OutsideIn}(X)}\xspace solving algorithm }{35}{subsection.5.2}
+\contentsline {subsection}{\numberline {5.3}Top-level algorithmic rules}{36}{subsection.5.3}
+\contentsline {subsection}{\numberline {5.4}Generating constraints}{36}{subsection.5.4}
+\contentsline {subsection}{\numberline {5.5}Solving constraints}{38}{subsection.5.5}
+\contentsline {subsection}{\numberline {5.6}Soundness and principality of type inference}{40}{subsection.5.6}
+\contentsline {section}{\numberline {6}Incompleteness and ambiguity}{43}{section.6}
+\contentsline {subsection}{\numberline {6.1}Incompleteness due to ambiguity}{43}{subsection.6.1}
+\contentsline {subsection}{\numberline {6.2}Incompleteness due to inconsistency}{44}{subsection.6.2}
+\contentsline {subsection}{\numberline {6.3}Incompleteness and principal types}{45}{subsection.6.3}
+\contentsline {subsection}{\numberline {6.4}Guess-free completeness}{46}{subsection.6.4}
+\contentsline {subsection}{\numberline {6.5}Our position on incompleteness and ambiguity}{47}{subsection.6.5}
+\contentsline {section}{\numberline {7}Instantiating X for GADTs, type classes, and type families}{48}{section.7}
+\contentsline {subsection}{\numberline {7.1}Preliminaries}{48}{subsection.7.1}
+\contentsline {subsection}{\numberline {7.2}Solving equality constraints is tricky}{50}{subsection.7.2}
+\contentsline {subsection}{\numberline {7.3}The simplifier}{50}{subsection.7.3}
+\contentsline {subsection}{\numberline {7.4}Rewriting constraints}{52}{subsection.7.4}
+\contentsline {subsubsection}{\numberline {7.4.1}Canonicalization rules}{53}{subsubsection.7.4.1}
+\contentsline {subsubsection}{\numberline {7.4.2}Binary interaction rules}{57}{subsubsection.7.4.2}
+\contentsline {subsubsection}{\numberline {7.4.3}Simplification rules}{59}{subsubsection.7.4.3}
+\contentsline {subsubsection}{\numberline {7.4.4}Top-level reaction rules}{60}{subsubsection.7.4.4}
+\contentsline {subsubsection}{\numberline {7.4.5}Soundness and principality}{62}{subsubsection.7.4.5}
+\contentsline {subsubsection}{\numberline {7.4.6}Termination}{63}{subsubsection.7.4.6}
+\contentsline {section}{\numberline {8}Related work}{63}{section.8}
+\contentsline {subsection}{\numberline {8.1}Constraint-based type inference}{63}{subsection.8.1}
+\contentsline {subsection}{\numberline {8.2}The special case of GADTs}{64}{subsection.8.2}
+\contentsline {subsubsection}{\numberline {8.2.1}Practical compromises for GADT type inference}{65}{subsubsection.8.2.1}
+\contentsline {subsection}{\numberline {8.3}The special case of multi-parameter type classes}{66}{subsection.8.3}
+\contentsline {subsection}{\numberline {8.4}Solving equalities involving type families}{66}{subsection.8.4}
+\contentsline {subsection}{\numberline {8.5}Let generalization for units of measure and type families}{67}{subsection.8.5}
+\contentsline {subsection}{\numberline {8.6}Ambiguity}{68}{subsection.8.6}
+\contentsline {section}{\numberline {9}Future Work}{69}{section.9}
+\contentsline {subsection}{\numberline {9.1}Skolem escape checks}{69}{subsection.9.1}
+\contentsline {subsection}{\numberline {9.2}More expressive constraint implication solvers}{70}{subsection.9.2}
+\contentsline {subsection}{\numberline {9.3}Towards pluggable type systems}{71}{subsection.9.3}
+\contentsline {section}{References}{71}{section*.8}

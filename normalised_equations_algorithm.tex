@@ -1,0 +1,2404 @@
+% \documentclass{llncs}
+% \pagestyle{plain}
+% \textwidth      150mm
+% \textheight     210mm
+% \oddsidemargin  -2mm
+% \evensidemargin -2mm
+
+\documentclass[preprint]{sigplanconf}
+\usepackage[all]{xy}
+\usepackage{amssymb,amsmath,amsfonts}
+\usepackage{code}
+\usepackage{enumerate}
+\usepackage{fancyvrb}
+\usepackage{latexsym}
+\usepackage{url}
+% \usepackage{version}
+
+% ICFP citation style %%%%%%%
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+
+\renewcommand{\baselinestretch}{0.98}
+
+% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+% \setlength{\parsep}{\parskip}
+% \setlength{\topsep}{0cm}
+% \setlength{\parindent}{0cm}
+
+
+% -------------------------
+% \input{macros-ms}
+
+% ------------  Rules  ----------------
+
+\newcommand{\failRule}{\textbf{Fail}}
+\newcommand{\decompFail}{\textbf{DecompFail}}
+\newcommand{\occurscheckRW}{\textbf{OccursCheck}}
+
+\newcommand{\cleanup}{\textbf{Cleanup}}
+\newcommand{\normalise}{\textbf{Normalise}}
+
+\newcommand{\lflat}{\textbf{LFlat}}
+\newcommand{\lflatL}{\textbf{LFlatL}}
+\newcommand{\lflatR}{\textbf{LFlatR}}
+
+\newcommand{\wflat}{\textbf{WFlat}}
+\newcommand{\wflatL}{\textbf{WFlatL}}
+\newcommand{\wflatR}{\textbf{WFlatR}}
+
+\newcommand{\orient}{\textbf{Orient}}
+\newcommand{\decompRule}{\textbf{Decomp}}
+
+\newcommand{\gtop}{\textbf{Top}}
+\newcommand{\triv}{\textbf{Triv}}
+
+\newcommand{\SubstFun}{\textbf{SubstFun}}
+\newcommand{\glocalRW}{\textbf{SubstVar}}
+
+\newcommand{\unify}{\textbf{Unify}}
+
+
+% ----------------------------
+\newcommand{\uvars}[1]{\mathit{uvars}(#1)}
+\newcommand{\dom}[1]{\mathit{dom}(#1)}
+
+\newcommand{\tenv}{E}   % Envt *are* sets of equations
+\newcommand{\ba}{\begin{array}}
+\newcommand{\ea}{\end{array}}
+\newcommand{\bda}{\[\ba}
+\newcommand{\eda}{\ea\]}
+\newcommand{\turns}{\, \vdash \,}
+\newcommand{\tlabel}[1]{\mbox{(#1)}}
+\newcommand{\fig}[3]
+        {\begin{figure*}[t]#3\
+        \caption{\label{#1}#2}\ \hrulefill\ \end{figure*}}
+\newcommand{\myirule}[2]{{\renewcommand{\arraystretch}{1.2}\ba{c} #1
+                      \\ \hline #2 \ea}}
+\newcommand{\sgap}{\quad}
+
+% -------------------------
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+%%  \DeclareMathSymbol{\tenv}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\fix}[1]{\textbf{fix}(#1)}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\eqname}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\rewrite}[2]{#1 \to #2}
+\newcommand{\trs}[1]{R({#1)}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\tenv]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+\newcommand{\ftv}{\mathit{ftv}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\tenv]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\to}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+\newcommand{\vars}[1]{\mathit{vars}(#1)}
+
+\newcommand{\trewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3}^{*} #2}
+\newcommand{\brewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3} #2}
+\newcommand{\prewrite}[3]{\stackrel{#3}{\rightarrowtail}_{#2} #1}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%   Uncomment these when moving to sigplan
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{claim}{Claim}
+% \newtheorem{proof}{Proof}
+\newenvironment{proof}[0]{\noindent\textit{Proof.}\hspace{3mm}}{\hfill$\Box$}
+
+%\newtheorem{example}{Example}
+\newcounter{example}
+\newenvironment{example}[0]{%
+  \refstepcounter{example}\par\noindent\textbf{Example~\theexample}. }{\hfill$\Box$}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{{\em {\small $\spadesuit$} #1}}
+%\newcommand{\authornote}[1]{}
+%\newcommand{\authornote}[1]{\emph{[#1]}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\dimitris}[1]{\authornote{[DV: #1]}}
+
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+\newcommand{\tom}[1]{\authornote{[TOM: #1]}}
+
+\conferenceinfo{ICFP'08}{22--24 September 2008, Victoria, BC, Canada}
+\copyrightyear{2008}
+
+% \makeatletter
+% \if \@preprint
+%   \def \@copyrightspace {%
+%     \@float{copyrightbox}[b]%
+%     \vbox to 1in{%
+%       \vfill
+%       \LARGE--- DRAFT --- DRAFT ---
+%       \vfill}%
+%     \end@float}
+% \fi
+% \makeatother
+
+\title{Type Checking with Open Type Functions \\ A new algorithm}
+
+\authorinfo{Tom Schrijvers\thanks{Post-doctoral researcher of the Fund for Scientific Research - Flanders.}}{K.U.Leuven, Belgium}{{\tt tom.schrijvers@cs.kuleuven.be}}
+\authorinfo{Simon Peyton Jones}{Microsoft Research Cambridge, UK}{{\tt simonpj@microsoft.com}}
+\authorinfo{Manuel Chakravarty}{UNSW, Australia}{{\tt chak@cse.unsw.edu.au}}
+\authorinfo{Martin Sulzmann}{ITU, Denmark}{{\tt martin.sulzmann@gmail.com}}
+
+\begin{document}
+
+\maketitle
+
+\keywords
+Haskell, type checking, type functions, type families
+
+\makeatactive
+
+\bibliographystyle{plainnat}
+
+%==============================================================================%
+
+
+\section{Introduction}
+This document combines
+\begin{itemize} 
+\item the new algorithm for type checking and type inference with type
+      functions, developed by Simon and Martin, July 2008, with 
+\item Manuel's description of what he's implemented.
+\end{itemize}
+
+Almost all the tricky cases in the ICFP paper, especially concerning phase
+ordering, and the two very complicated skolem rules, go away.
+
+
+
+\section{Syntax}
+
+%==============================================================================%
+\begin{figure}
+\bda{lcll}
+  \mbox{Type function constructors} & F, G \\
+  \mbox{Data type (DT) constructors} & S, T \\
+  \mbox{Skolem variables} & a,b \\
+  \mbox{Hindley-Milner unification variables} & \delta \\
+  \mbox{Evidence constants} & f \\
+  \mbox{Evidence variables} & g, w \\
+  \mbox{Schema Variables} & x,y 
+\eda
+\bda{lrcl}
+  \mbox{Type variables} & x,y & ::= & a \mid \delta \\
+  \mbox{Types} 
+     & s,t,u,v & ::= & x \mid F~t_1 ... t_n \mid S~t_1 ... t_n \\
+  \multicolumn{2}{l}{\mbox{Function-free types}~~~c,d}
+  & ::= & x \mid S~c_1 ... c_n \\
+  \mbox{Evidence}
+  & \gamma & ::= & f~\tup{t} \mid g \mid w \mid F~\bar{\gamma} \mid S~\bar{\gamma} \mid t \\
+  && \mid &
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{S_i}{\gamma} \\
+\\
+   \mbox{Top level equations} & e^t & ::= & f~\overline{x} : \eqname{F~\overline{c}}{t}  \\
+   \mbox{Local equations} & e^l & ::= & \gamma :^l \eqtype{s}{t}  \\
+   \mbox{Wanted equations} & e^w & ::= & w :^w \eqtype{s}{t}  \\
+   \mbox{Equation flag} & \epsilon & ::= & l ~|~ w \\
+\\
+   \mbox{Equation sets} & E & ::= & E_t \cup E_g \\
+   & E_g & ::= & e^l_1 \ldots e^l_n \\
+   & E_t & ::= & e^t_1 \ldots e^t_n \\
+\mbox{Substitution} & \theta & ::= & [t_1/x_1,...,t_n/x_n]
+\eda
+
+Shorthands:\quad
+$\ba{ll}
+ \overline{t} \equiv t_1 ... t_n                 & \mbox{Sequence}
+\\ \overline{t/x} \equiv [t_1/x_1,...,t_n/x_n]   & \mbox{Substitution}
+\ea$
+
+\caption{Syntax} \label{f:syntax}
+\end{figure}
+Figure~\ref{f:syntax} gives the syntax. Concerning types, note the following points:
+\begin{itemize}
+\item We distinguish \emph{skolem variables} $a,b$ from Hindley-Milner \emph{unification variables}
+$\delta$.  A \emph{type variable} $x,y$ can be either of the two.
+\item We distinguish algebraic data type constructors $S,T$ from type functions $F,G$.
+The latter are always saturated, and are not subject to a decomposition rule.
+\item We use $c,d$ to range of function-free types.
+\end{itemize}
+
+\noindent We distinguish between \emph{top-level}, 
+\emph{local} and \emph{wanted}
+equations:
+\begin{itemize}
+\item Top-level equations are of form $f~\overline{x} : \eqname{F~\overline{c}}{t}$,
+where $f$ is a evidence constant.
+\item Local equations are of form $\gamma :^l \eqtype{s}{t}$, where $\gamma$ is a
+evidence term. An invariant not expressed by the syntax is this: a local
+equation never mention a unification variable.
+\item Wanted equations are of form $w :^w \eqtype{s}{t}$, where $w$ is an
+always an evidence variable (not an evidence term).  We typically use ``w''
+as the evidence variable in a wanted constraint.
+Only wanted equations contain unification variables, $\delta$.
+\end{itemize}
+
+\begin{figure}
+\bda{lrcl}
+  \mbox{Hole}
+     & \Box \\
+  \mbox{Contexts} 
+     & \mathbb{S},\mathbb{T} & ::= & \Box \mid  x \mid F~\mathbb{T}_1 ... \mathbb{T}_n  \mid S~ \mathbb{T}_1 ... \mathbb{T}_n\\
+  \mbox{DT contexts} 
+     & \mathbb{C}             & ::= & S~ \mathbb{C}_1' ... \mathbb{C}_n' \\
+  \mbox{DT' contexts} 
+     & \mathbb{C}'             & ::= & \Box \mid t \mid S~ \mathbb{C}_1' ... \mathbb{C}_n' \\
+  \mbox{Function contexts} 
+     & \mathbb{F}             & ::= & F~ \mathbb{T}_1 ... \mathbb{T}_n\\
+\eda
+\caption{Type Contexts} \label{f:context}
+\end{figure}
+
+
+\section{Checking and inference}
+
+The constraint solver has two variants, or ``modes'':
+\begin{description}
+\item[Checking mode] (Section~\ref{sec:checking-mode}): from locals, prove wanteds. 
+\item[Inference mode] (Section~\ref{sec:inference-mode}): without being 
+given any locals, simplify wanteds as much as possible.
+\end{description}
+
+\subsection{Inference mode} \label{sec:inference-mode}
+
+Inference mode arises when inferring the most general type for a function
+that has not been given an explicit user type signature.  For example, 
+suppose $@insert@ : \forall c. c \to @Elem@~c \to c$, where @Elem@ is a type function.
+Now consider this function:
+\begin{code}
+  f c = (insert c 'x', insert c 'y')
+\end{code}
+When we do type inference on @f@ we'll give @c@ the type $\delta_c$, where
+$\delta_c$ is a fresh unification variable, and then infer the type of the 
+RHS.  That will yield the type $(\delta_c, \delta_c)$, along with the two
+``wanted'' constraints
+$$w_1:\eqtype{@Char@}{@Elem@~\delta_c},\; w_2:\eqtype{@Char@}{@Elem@~\delta_c}$$
+The constraint solver, working in inference mode,
+simplifies these to 
+$$w_1:\eqtype{@Char@}{@Elem@~\delta_c},\; w_2 = w_1$$
+Finally, we abstract over the remaining constraint and generalise, to 
+get the type for @f@:
+$$ @f@ : \forall c. (\eqtype{@Char@}{@Elem@~c}) \Rightarrow c \to (c,c)$$
+
+\subsection{Checking mode} \label{sec:checking-mode}
+
+Checking mode typically arises when
+checking that a function has a given, user-specified type. In the example, 
+suppose that the programmer specified @f@'s type:
+\begin{code}
+  f :: (Elem c ~ Char) => c -> (c,c)
+  f c = (insert c 'x', insert c 'y')
+\end{code}
+Now, from the local constraint $g:\eqtype{@Elem@~c}{@Char@}$ we must
+deduce the wanted constraints 
+$$w_1:\eqtype{@Char@}{@Elem@~\delta_c},\; w_2:\eqtype{@Char@}{@Elem@~\delta_c}$$
+This succeeds producing bindings
+$$w_1 = \sym{g}, \; w_2 = \sym{g}$$
+Checking mode also arises:
+\begin{itemize}
+\item In the alternatives of a pattern-match on a GADT.  
+Each alternative adds some local (given) constraints, and from them
+we must deduce the wanted constraints from the body of the alternative.
+\item In the arguments of a higher-rank function; or, more generally, 
+at a subsumption test. For example, suppose
+$$g : (\forall c. (\eqtype{@Char@}{@Elem@~c}) \Rightarrow c \to c) -> @Int@$$
+Then consider an application
+$$@g@~e$$
+Then, like the case alternatives, we must check that the constraints arising in
+$e$ can be satisfied by the local constraint $\eqtype{@Char@}{@Elem@~c}$.
+\end{itemize}
+
+\subsection{Checking mode and unification variables}
+
+We know that checking mode interacts badly with unification variables.
+For example, consider our old friend
+\begin{code}
+  data Exp a where
+    Lit :: Int -> Exp Int
+    ...
+
+  eval e = case e of 
+             Lit i -> i
+\end{code}
+So $@Lit@ : \forall a. (\eqtype{a}{@Int@}) \Rightarrow @Int@ \to @Int@$.
+What type does @eval@ have (assuming just that one equation)?
+It could be $@eval@ : @Exp@~ a \to a$ or $@eval@ : @Exp@~ a \to @Int@$.
+We just can't tell. 
+
+In terms of the constraint solver, the checking problem for
+the case alternative is this, assuming $@Exp@~\delta_e$ is the type of $e$ and $\delta_r$ is
+the result type of @eval@:
+$$\begin{array}{l}
+E_l = g : \eqtype{\delta_e}{@Int@} \\
+E_w = w : \eqtype{\delta_r}{@Int@}
+\end{array}
+$$
+There are two solutions: $\delta_r = \delta_e$, and $\delta_r = @Int@$.
+
+The two solutions are incomparable.  So GHC insists on a type
+signature for @eval@.  It also insists that any other variable free in
+@eval@'s definition also has a type signature, or at least a rigid
+type.  More generally, we propose that:
+\begin{itemize}
+\item A local constraint never mentions a unification variable.
+This invariant is maintained throughout.
+\item In checking mode, if the local constraints include any equalities, 
+no wanted constraint may mention a unification variable
+that is free in the environment.
+\end{itemize}
+By ``the environment'' we mean not only the type environment $\Gamma$, but
+also the type of the expression under consideration, so $\delta_r$ is implicated
+in the example.  
+In the case of a GADT match, GHC guarantees these constraints as follows
+\begin{itemize}
+\item The type of the scrutinee must be rigid.
+\item The result type of the @case@ must be rigid.
+\item The type of any variable free in the case alterantive must be rigid.
+One way to guarantee that (used by GHC) is to excise from the environment any
+variables with wobbly types.
+\end{itemize}
+Note that if the local constraints are empty, or contain only constraints
+that are not equalities (such as class constraints with no 
+equality superclasses, recursively), then the restriction does not apply.
+
+However, it \emph{is} OK to have unification varibles 
+involved in checking-mode -- i.e., mentioned in the
+wanted equations. For example,
+even if @eval@ has a type signature, the RHS of an alternative might allocate
+lots of unification variables that end up in the constraints --- but they are 
+local to that particular alternative.
+
+
+The bottom line is that, assuming GHC-style restrictions in checking mode, then 
+whether doing checking or inference if you see $\eqtype{\delta}{@Int@}$, it 
+really is ok to set $\delta := @Int@$.
+
+%==============================================================================%
+\section{The Constraint-Solver Algorithm} \label{sec:solver}
+
+
+The constraint solver has inputs:
+\begin{itemize}
+\item $E_t$, the top level equations
+\item $E_l$, the local equations
+\item $E_w$, the wanted constraints
+\end{itemize}
+In checking mode, the solver finds a principal
+substitution $\Theta$ for wanted evidence variables $w$, and $\Phi$
+for unification variables $\delta$, such that
+$$ E_t, E_l \vdash \Theta(\Phi(E_w)) $$
+
+The constraint solver has three steps:
+\begin{enumerate}
+\item \emph{Normalise} the equations (both local and wanted together).
+Normalisation is described in Section~\ref{sec:normalise}, and transforms each
+constraint individually without interaction with other constraints.
+
+\item \emph{Propagation} allows information to move from one equation to
+another (Section~\ref{sec:propagation}).  
+Propagation can generate new equations that are not normal, so the new
+constraints must immediately be normalised.
+
+\item \emph{Unflattening} reverses the effect of the flattening
+performed during normalisation (Section~\ref{sec:unflatten}).  
+It is only necessary in checking mode.
+\item \emph{Unification} constructs a substitution for unification
+variables that solves any remaining wanted equations
+(Section~\ref{sec:unify}).
+\end{enumerate}
+The results are: a residual set of wanted equations, $E_w'$;
+a set of binding $\Theta$ for wanted evidence variables; and
+a substitution $\Phi$ for unification variables.  
+In checking mode, we check that $E_w'$ is empty; that is there are
+no remaining unsolved wanted equations. In inference mode, 
+the remaining wanted equations constitute the result.
+
+The following invariant is important:
+\begin{quote}
+The Normalisation and Propagation steps do not distinguish between skolem variales and 
+unification variables. Only the Finalisation step treats them differently.
+\end{quote}
+
+We have written the steps as if normaliation precedes propagation,
+but in fact a propagate step may generate new equations that
+must be normalised, so the two steps must alternate.
+
+The normalisation and propagation steps both rewrite a emph{configuration}
+consisting of:
+\begin{itemize}
+\item $E = E_l \cup E_w$, a set of equations, consisting of some local equations $E_l$
+and some wanted equations $E_w$.
+\item A set $\Theta$ of \emph{evidence equations}; see Section~\ref{s:evidence-eqns}.
+      Invariant: whenever a wanted variable $w$ appears in $dom(\Theta)$ then 
+                it may never simultaneously bind an equation in $E_w$. 
+Indeed, the algorithm proceeds by solving wanted equations, 
+augmenting $\Theta$ on each occasion with a binding that expresses the proof.
+
+\item $\Sigma$, a substitution 
+from skolem variables $a$ to types $F~c_1\ldots c_n$, 
+where $c_i$ are function-free types. Invariant: $\Sigma$ mentions
+no unification variables whatsoever.
+
+The bindings in $\Sigma$ are written $a := t$.
+This substitution grows monotonically, is acyclic, but not idempotent.   
+When solving is complete, it is applied to the 
+evidence equations to eliminate all skolem variables.
+
+Although the substitution $\Sigma$ is not necessarily idempotent, the notation
+$\Sigma(t)$ means the repeated application of the substitution $\Sigma$ to the
+type $t$ until a fixpoint is reached.
+\end{itemize}
+Although it's OK to mix all the constraints together for normalisation
+and propagation, it's also fine
+to \emph{first} apply normalisation and propagation to the local constraints, 
+and \emph{then} apply it to the wanted constraints.  The wanteds never rewrite the givens.
+
+
+
+%-------------------------------------------------------------------------------
+\subsection{Evidence} \label{s:evidence-eqns}
+
+Most rewrite steps transform an equation (the old equation) into one or more
+new equations. In the case of given equations, we can define the evidence of
+the new equations in terms of the old equation's evidence. In the case of
+wanted equations, it's exactly the other way around. Yet, there is a common
+principle behind both: an equation relating the new and the old evidence. In
+the case of the wanted equations, this equation is solved for the old evidence,
+and in case of given equations for the new evidence(s). 
+
+For instance, for the
+\decompRule{} rule (see later), the constraint 
+$\gamma : \eqtype{T~t_1\ldots t_n}{T~s_1\ldots s_n}$
+is rewritten, with an accompanying equation describing how
+the evidence is connected:
+$$
+\mbox{where} ~\gamma  =  T~\gamma_1 \cdots \gamma_n
+$$
+Now, 
+\begin{itemize}
+\item If original constraint is ``wanted'', we can regard this equation
+directly as a description for how to construct $\gamma$ from $\gamma_1 \ldots \gamma_n$.
+\item If the original constraint is ``given'', we can regard this equation
+as an (indirect) description for how to construct $\gamma_1\ldots \gamma_n$ from $\gamma$, thus:
+$$
+\gamma_i = \decomp{T_i}{\gamma}
+$$
+\end{itemize}
+In this way, a single specification serves for both given and wanted constraints.
+
+
+\subsection{Normalisation} \label{sec:normalise}
+
+The purpose of normalisation is to transform equations into \emph{normal equations}:
+\begin{definition}{(Normal Equations)}
+An equation $\eqtype{s}{t}$ is a {\em normal equation} iff 
+\begin{enumerate} 
+\item It has one of these forms:
+\begin{itemize}
+\item $\eqtype{F~\overline{c}}{d}$ 
+\item $\eqtype{x}{d}$
+\end{itemize}
+where $F$ is a type function, 
+$c, d$ are function-free types, 
+and $x$ is a type variable.
+\item $s$ \emph{dominates} $t$, written $s \gg t$.
+\item $s$ is not a sub-term of $t$.
+\end{enumerate}
+\end{definition}
+We say that $t_2$ \emph{dominates} $t_1$, written $t_2 \gg t_1$ iff
+$$\begin{array}{rcll}
+F~\overline{c} & \gg & d \\
+x & \gg & c & \mbox{($c$ not a variable)}\\
+x & \gg & y & \mbox{(if $x>y$)}
+\end{array}
+$$
+This relation relies on the existence of 
+an arbitrary, but total, order on type variables, written $x>y$.
+For example, lexicographic ordering on the name of the variable would do fine.
+
+The normalisation algorithm can be written thus:
+$$\begin{array}{rcl}
+\normalise & = & \fix{\decompRule{} ~|~ \orient{} ~|~ \lflat{} ~|~ \cleanup{}} \\
+\cleanup & = & \fix{\triv ~|~ \failRule}  \\
+\end{array} $$
+\orient{} establishes the orientation. \lflat{} and \wflat{} assume the
+orientation, maintain it, and additionally establish the
+flattening. Finally, \cleanup{} discards 
+trivial equations and reports inconsistencies.
+% \simon{Why don't we simplify this by writing 
+% Normalise = fix(Decomp, Swap, LFlat, WFlat, Cleanup)?}
+
+In practice we use
+\[ \normalise =  \begin{array}[t]{l}
+  \fix{\decompRule{}} \circ \fix{\orient{}} \\
+  \circ\, \fix{\lflat{} ~|~ \wflat{} ~|~ \cleanup{}}
+\end{array}
+\]
+because of (a) efficiency: non of the other rules enables \decompRule{};
+and (b) it makes it slightly easier to state swapping rules that do not flip-flop.
+
+\subsubsection{Decomposition}
+The \decompRule{} rule decomposes equalities on DT constructors.
+
+\bda{ll}
+(\decompRule)
+& \gamma : \eqtype{T~t_1~\cdots~t_n}{T~s_1~\cdots~s_n} 
+\\
+& \Longrightarrow 
+
+\left\{ \begin{array}{l}
+\gamma_1 : \eqtype{t_1}{s_1} \\ 
+\ldots \\ 
+\gamma_n : \eqtype{t_n}{s_n} \\
+\gamma = T~\gamma_1 \cdots \gamma_n
+\end{array} \right.
+\eda
+where $T$ is an injective type constructor.
+
+
+\subsubsection{Orientation}
+
+The \orient{} rule orients equations so that they are more useful as left-to-right
+rewrite rules.  In general, we want either a type function
+$F~\tup{s}$ or type variable $x$ on the left-hand-side. 
+If that isn't the case,
+but there is one on the right-hand-side, then we swap the sides of the
+equation. The case where both sides 
+have a data type constructor is dealt with
+by the \decompRule{} rule.
+\bda{lrcl}
+\mbox{(\orient)}
+& \gamma_1 : \eqtype{t_1}{t_2}
+& \Longrightarrow &
+\begin{array}{l}
+\gamma_2  : \eqtype{t_2}{t_1} \\
+\gamma_1 = \sym{\gamma_2}
+\end{array} \\
+& \multicolumn{3}{l}{\mbox{if $t_2 \gg t_1$}}
+\eda
+
+Here are some examples of when \orient{} will fire (or not):
+$$\begin{array}{rl}
+\eqtype{b}{a} & \mbox{yes} \\
+\eqtype{a}{b} & \mbox{no} \\
+\\
+\eqtype{a}{F~@Int@} & \mbox{yes} \\
+\eqtype{a}{@[Int]@} & \mbox{no} \\
+\eqtype{@[Int]@}{a} & \mbox{yes} \\
+\end{array}$$
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Flattening}
+
+The flattening rules give a name to every nested type-function 
+application.  The first rules apply to local equations.
+$$
+\lflat = \lflatL ~|~ \lflatR
+$$
+\bda{lrcl}
+\mbox{(\lflatL)}
+& \gamma :^l \eqtype{\mathbb{F}[G~\overline{c}]}{t}
+& \Longrightarrow &
+\left\{ \begin{array}{l}
+  \gamma  :^l \eqtype{\mathbb{F}[a]}{t} \\
+  id :^l \eqtype{G~\overline{c}}{a} \\
+  a := G~\overline{c}
+\end{array} \right. \\
+& \multicolumn{3}{l}{\mbox{where $\overline{c}$ are function-free types}} \\ 
+\\[1mm]
+\mbox{(\lflatR)}
+& \gamma :^l \eqtype{t}{\mathbb{T}[G~\overline{c}]}
+& \Longrightarrow &
+\left\{ \begin{array}{l}
+  \gamma  :^l \eqtype{t}{\mathbb{T}[a]} \\
+  id :^l \eqtype{G~\overline{c}}{a} \\
+  a := G~\overline{c}
+\end{array} \right. \\
+& \multicolumn{3}{l}{\mbox{where $\overline{c}$ are function-free types}} \\ 
+% & \multicolumn{3}{l}{\mbox{Note: $t$ will be a type function application}} \\ 
+\\[1mm]
+\eda
+Notice that
+\begin{itemize}
+\item The LHS of \lflatL{} applies only to equations that have a 
+function application at the top of the LHS; hence the context $\mathbb{F}$.
+If there is a data type application at the top, we apply 
+\decompRule{} or \orient{} instead.
+
+\item For efficiency, it is best to run \lflatR{} after \orient{} to avoid the 
+      spurious application of \lflatR{} on equations of the form $\eqtype{a}{G~\overline{c}}$.
+
+\item By matching on $G~\overline{c}$, where the $\overline{c}$ are function-free, we enforce a
+deepest-first flattening regime.  This in turn ensures that the domain of $\Sigma$ 
+is function-free.  Furthermore, since the these rules apply only to local
+equations, which do not mention unification variables, it follows that
+$\Sigma$ never mentions unification variables either. Thus the invariant
+mentioned in Section~\ref{sec:solver} is maintained.
+\end{itemize}
+
+For flattening a wanted equation, we use a different rule:
+$$
+\wflat = \wflatL ~|~ \wflatR
+$$
+\bda{lrcl}
+\mbox{(\wflatL)}
+& w :^w \eqtype{\mathbb{F}[G~\overline{c}]}{t}
+& \Longrightarrow &
+\left\{ \begin{array}{l}
+  w_1 :^w \eqtype{\mathbb{F}[\delta]}{t} \\
+  w_2 :^w \eqtype{G~\overline{c}}{\delta} \\
+  w = \trans{\mathbb{F}[w_2]}{w_1}
+\end{array} \right. \\
+& \multicolumn{3}{l}{\mbox{where $\overline{c}$ are function-free types}} \\ 
+\\[1mm]
+\mbox{(\wflatR)}
+& w :^w \eqtype{t}{\mathbb{T}[G~\overline{c}]}
+& \Longrightarrow &
+\left\{ \begin{array}{l}
+  w_1 :^w \eqtype{t}{\mathbb{T}[\delta]} \\
+  w_2 :^w \eqtype{G~\overline{c}}{\delta} \\
+  w = \trans{w_1}{\sym{\mathbb{T}[w_2]}}
+\end{array} \right. \\
+& \multicolumn{3}{l}{\mbox{where $\overline{c}$ are function-free types}} \\ 
+\\[1mm]
+
+\eda
+Notice that 
+\begin{itemize}
+\item Compared to the \lflat{} rules, the \wflat{} rules 
+(a) introduce a fresh unification variable rather than a
+fresh skolem; (b) extend $\Theta$ with a binding for the wanted $w$; 
+(c) do not extend $\Sigma$ with a binding for the skolem.
+\item For efficiency, it is best to run \wflatR{} after \orient{} to avoid the 
+      spurious application of \lflatR{} on equations of the form $\eqtype{a}{G~\overline{c}}$.
+\end{itemize}
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Discarding Trivial Equations}
+
+We allow ourselves to discard trivial local and wanted equations:
+\bda{lrcl}
+(\triv)
+& w :^w \eqtype{s}{s} 
+& \Longrightarrow &
+\begin{array}{l}
+\langle\textit{nothing}\rangle \\
+w := id 
+\end{array} \\
+\eda
+and 
+\bda{lrcl}
+(\triv)
+& g :^l \eqtype{s}{s} 
+& \Longrightarrow &
+\langle\textit{nothing}\rangle
+\eda
+
+\dimitris{We are assuming also that probably at this point 
+$g$ is not mentioned anywhere else in the constraint, so it is 
+safe to discard the binding for it, correct? Also, by our invariant
+$w$ can't already be bound in $\Theta$ so it's safe to equate it to $id$.} 
+\simon{Well, $g$ is a term not a variable, so it can't be ``mentioned''.
+I'm not sure this is worth saying.}
+
+
+%% \bda{lrcl}
+%% (\triv)
+%% & g :^\epsilon \eqtype{s}{s} 
+%% & \Longrightarrow &
+%% \begin{array}{l}
+%% \langle\textit{nothing}\rangle \\
+%% g = id 
+%% \end{array} \\
+%% \eda
+
+
+
+Note that in the case of a trivial wanted equation, there is no new evidence
+to solve for. In the case of trivial local equation, there is no old evidence
+to solve for. In both cases the equation is redundant and we simply forget it.
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Inconsistency Detection}
+
+Where inconsistency is obvious, it is desirable to report it early,
+and we provide two rules to do so:
+         \[ \failRule ::= \decompFail
+                    ~|~ \occurscheckRW
+        \]
+The first check concerns non-matching data type constructors.
+\begin{description}
+\item[(\decompFail)] Signal inconsistency:
+$$
+\gamma :^\epsilon \eqtype{T_1~t_1~\cdots~t_n}{T_2~s_1~\cdots~s_m} 
+\quad \Longrightarrow \quad
+\textbf{raise}~\textit{error}
+$$
+where $T_1 \neq T_2$ are injective type constructors.
+\end{description}
+
+The second check is known as the {\em occurs-check} in the unification-based
+Hindley-Milner type inference algorithm.
+If the left hand side of an equation appears in its own right-hand side,
+under a data-type constructor, the equation is unsatisfiable, so we fail:
+\bda{rl}
+(\occurscheckRW) &  
+  \gamma   :^\epsilon  \eqname{x}{\mathbb{C}[x]} \quad \Longrightarrow \quad \textbf{raise}~\textit{error} \\
+\eda
+Notice that the occurs check never applies when the variable is under a type
+function, becuause type functions appear only on the left of
+a normalised equation.  
+We do \emph{not} reject an equation with a type function on the left,
+even if the RHS occurs in the LHS.  For example, $\eqtype{F~[x]}{x}$ 
+is not necessarily unsatisfiable,
+because it is possible that there is a top-level equation $g~x :
+\eqtype{F~[x]}{Int}$. 
+
+Because of orientation and flattening, the above rule's pattern hence
+completely covers all necessarily inconsistent occurs-check errors.
+
+If either rule fires with $\epsilon = l$, it means that the local
+constraints are \emph{inconsistent}.  For example:
+\begin{code}
+  f :: (Int ~ Bool) => Bool -> Bool
+  f x = x && 3
+\end{code}
+The local equation is inconsistent.  In principle, @f@ is well-typed, 
+but it can never be called (except in another inconsistent context)
+because calling it will give rise to the constraint $\eqtype{@Int@}{@Bool@}$
+which must be satisfied at the call site. However in practice we reject
+such programs as stupid.  The same issue can arise in a GADT pattern match,
+where it indicates an inaccessible branch, and we reject the program for
+the same reason.
+
+In, on the other hand $\epsilon = w$, it means that a wanted equation
+is \emph{unsatisfiable} and we reject the program.
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsection{Propagation} \label{sec:propagation}
+
+Propagation allows information to move from one equation to
+another.  A propagation step generates fresh equations that may not 
+be normal, so we immediately normalise the new equations.
+$$
+{\bf Solve} = \fix{\gtop ~|~ \SubstFun ~|~ \glocalRW}
+$$
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Applying Top-Level Equations}
+
+We apply the top-level equations as rewrite rules.  
+Suppose $f~ \bar{x} : \eqtype{F~\tup{c}}{s} \in E_t$; then
+these rules apply: 
+\bda{lrcl}
+\mbox{(\gtop)}
+& \gamma_1 :^{\epsilon} \eqname{F~\tup{c}[\tup{d}/\tup{x}]}{v} &
+ \Rightarrow  &
+\begin{array}{l}
+  \gamma_2 :^{\epsilon} \eqname{s[\tup{d}/\tup{x}]}{v} \\
+  \gamma_1 = \trans{f~\tup{d}}{\gamma_2}
+\end{array}
+\eda
+This rule applies to both local and wanted equations.  
+Notice that, because of normalisation,
+\begin{itemize}
+\item A top-level equation can apply only to the top level of the LHS of an equation.
+\item We only ever instantiate
+a top-level equation with function-free types -- hence the $\overline{d}$ in
+the rule.
+\end{itemize}
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Substituting Function Applications}
+
+We can substitute one equation with a function application in the LHS
+in another equation. Because of normalisation, the other equation also has the
+function application in the LHS. Hence, the rule amounts to finding two 
+equations with identical left-hand sides, and composing them transitively.
+$$\begin{array}{lrcl}
+\mbox{(\SubstFun)}
+& \begin{array}{l}
+     \gamma_1 :^{\epsilon_1} \eqname{F~\tup{c}}{d_1} \\
+     \gamma_2 :^{\epsilon_2} \eqname{F~\tup{c}}{d_2} \\
+  \end{array}
+& \Longrightarrow  &
+\begin{array}{l}
+  \gamma_1 :^{\epsilon_1} \eqname{F~\tup{c}}{d_1} \\
+  \gamma_3 :^{\epsilon_2} \eqname{d_1}{d_2} \\
+  \gamma_3 = \trans{\sym{\gamma_1}}{\gamma_2}
+\end{array} \\
+& \multicolumn{3}{l}{\mbox{if $\epsilon_1 \geq \epsilon_2$}}
+\end{array}
+$$
+
+Note that:
+\begin{itemize}
+\item Although we must apply \normalise{} to the new equation $\eqtype{d_1}{d_2}$,
+the flattening rules are not needed, since $c$ and $d$ are guaranteed
+function-free. 
+
+\item If possible, we always replace the \emph{wanted} constraint, 
+not the \emph{given} one.  This is expressed by the side 
+condition $\epsilon_1 \geq \epsilon_2$, where $l \geq w$.
+Notice that, since the rule is symmetric, we can always swap
+the roles of the two equations to make the side condition hold.
+
+The side condition is crucial for completeness.  Suppose we have the equations
+$$\gamma :^l \eqtype{F~a}{Int},\; w :^w \eqtype{F~a}{Int}$$
+This is soluble by applying the first equation to the second, to get
+$$
+\gamma :^l \eqtype{F~a}{Int},\; w_1 :^w \eqtype{Int}{Int},\; w = \trans{\gamma}{w_1}
+$$
+and now the $w_1$ equation is dealt with by (\triv).  But if we do it
+the other way around, we get
+$$
+\trans{\sym{w}}{\gamma} :^l \eqtype{Int}{Int},\; w :^w \eqtype{F~a}{Int}
+$$
+and now we are stuck.  Furthermore, putting wanted evidence variables $w$
+into the evidence terms in the locals amounts to assuming some of the
+very things we are trying to prove. So perhaps we might end up with a
+a bogus recursive proof like $w = w$.  Maybe we could prove this can't happen,
+but it's a source of anxiety.  The side condition $\epsilon_1 \geq \epsilon_2$
+rules it out.
+
+\item
+It is crucial to be able to substitute a local equation into a local. 
+      Example: 
+      \[ \gamma_1 :^l \eqtype{F\;a}{Int}, \gamma_2 :^l \eqtype{F\;a}{a} \vdash F\;Int \sim a \]
+      We must apply $\gamma_1$ to $\gamma_2$ in order to enable $a \sim Int$, which will substitute in 
+      the left-hand side of $\eqtype{F\;a}{a}$ yielding $\eqtype{F\;Int}{a}$ which 
+      solves our goal. 
+
+\item It is also essential to substitute a wanted into a wanted.
+       Assume we have toplevel equation $\eqname{F~Int}{Int}$ and wanted equations:
+       \[ \eqname{F~\delta}{\delta}, \eqname{F~\delta}{Int} \]
+       Here we are stuck, unless we use \SubstFun{}:
+       \[ \eqname{F~\delta}{\delta}, \eqname{\delta}{Int} \]
+       After using (\glocalRW) to substitue $\delta := Int$, we get:
+       \[ \eqname{F~Int}{Int} \]
+      which is solved with the toplevel equation.
+\end{itemize}
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{Substituting Type Variables}
+
+
+Similarly, we can substitute one local equation of form $\eqtype{x}{d}$
+in another one, 
+where $x$ is a type variable (skolem or unification variable, it makes no difference),
+again adjusting evidence as we do so.  
+\bda{lrcl}
+\mbox{(\glocalRW)}
+& \begin{array}{l}
+     \gamma_1 :^{\epsilon_1} \eqname{x}{d} \\
+     \gamma_2 :^{\epsilon_2} \eqname{\mathbb{T}[x]}{c} \\
+\end{array}
+& \Longrightarrow &
+\begin{array}{l}
+ \gamma_1 :^{\epsilon_1} \eqname{x}{d} \\
+ \gamma_3 :^{\epsilon_2} \eqname{\mathbb{T}[d]}{c} \\
+ \gamma_2 = \trans{\mathbb{T}[\gamma_1]}{\gamma_3}
+\end{array} \\
+ & \multicolumn{3}{l}{\mbox{if $\epsilon_1 \geq \epsilon_2$}}
+\eda
+Notice that:
+\begin{itemize}
+\item We must apply \normalise{} to the new equation, at least in the
+case where $\mathbb{T} = \Box$\footnote{In the implementation
+we take advantage of this; that is the difference 
+between (SubstVarVar) and (SubstVarFam).}.
+However flattening is preserved regardless of $\mathbb{T}$.
+\item The original equation $\eqtype{x}{d}$ is retained, so that it 
+remains ready to react subsequently with another equation.
+\item We need not substitute in the \emph{right} hand side of an equation.
+Doing so cannot expose a new opportunities for simplification, becuase
+there are no type function applications in the right hand side.  So there
+is only one (\glocalRW) rule, which substitutes in the \emph{left} hand side
+of another equation.
+\item The rule applies to both given and wanted equations, with the 
+usual evidence-generation convention (Section~\ref{s:evidence-eqns}).
+The side condition $\epsilon_1 \geq \epsilon_2$ is needed for
+exactly the same reasons as (\SubstFun).  
+
+Unlike (\SubstFun), in (\glocalRW) if $\epsilon_1 < \epsilon_2$,
+we can't necessarily do the 
+substitution the other way around (applying local to wanted).  For example
+$\gamma :^l \eqtype{F~a}{[b]},\; w_1 :^w \eqtype{a}{[c]},\; w_2 :^w \eqtype{b}{c}$.
+Were we to apply the $w_1$ substitution to the local, we'd learn $\eqtype{b}{c}$
+and could thereby discharge $w_2$.  But that still leaves $w_1$, 
+so it was not actually necessary to apply the wanted to the local.
+
+\item The rule applies equally to skolem variables and unification
+variables.  No Hindley-Milner unification is performed during propagation; instead
+(\glocalRW) propates any necessary equalities.
+\item It's crucial to be able to substitute a local equation in another
+local equation (not just in the wanteds); see Example~\ref{ex:tricky} in the Appendix.
+
+\item One might worry about termination.  For example, consider
+$$ E_g = \gamma_1 :  \eqtype{a}{b}, \;
+\gamma_2 :  \eqtype{b}{c}, \;
+\gamma_3 :  \eqtype{c}{b}
+$$
+If we substitute for $b$ in the first but {\em not} the third equation, we get
+$$\trans{\gamma_1}{\gamma_2} :  \eqtype{a}{c},\;
+\gamma_2 :  \eqtype{b}{c},\;
+\gamma_3 :  \eqtype{c}{b} 
+$$
+Now substitute for $c$ in the first but {\em not} the second equation to get
+$$
+\trans{\trans{\gamma_1}{\gamma_2}}{\gamma_3}  :  \eqtype{a}{b},\;
+\gamma_2  :   \eqtype{b}{c},\;
+\gamma_3  :   \eqtype{c}{b}
+$$
+This process can be repeated indefinitely. However, \emph{the (bogus)
+original equations $E_g$ 
+are not normalised}, because normalised equations between variables must satisfy 
+a global ordering (Section~\ref{sec:normalise}).  Using one possible global
+order $a > b > c$, for example, we would normalise $E_g$ to
+$$ E_g' = \gamma_1 :  \eqtype{a}{b}, \;
+\gamma_2 :  \eqtype{b}{c}, \;
+\sym{\gamma_3} :  \eqtype{b}{c}
+$$
+Now application of (\glocalRW) is sure to terminate, because
+no loop can be caused by repeated variable substitution because 
+we only substitue a variable for a non-variable term or a smaller variable. Hence,
+no sequence of substitutions will first eliminate a variable in the LHS and then put it back.
+
+\item In an earlier version there was a fix(G-Top) first, implying that you have
+      to apply top-level equations before local ones, to avoid a non-terminating interaction
+      between \gtop{} and \glocalRW{}.
+      This is no longer necessary: it is impossible to
+      put a function application back in the LHS with \glocalRW{}, which is necessary to
+      supply a new redex for \gtop{}.
+
+\item We do not apply the substitution to $\Sigma$ or $\Theta$. \tom{What about this?}
+\simon{We are saying that (\glocalRW) does not replace $x$ by $d$ in $\Sigma$ or $\Theta$.
+Do you think it should?}
+\end{itemize}
+
+%\TODO{Open question: do we need to substitute wanted equations too?} 
+%We really aren't sure.
+%There is clearly no harm in doing so, but it's horribly messy:
+%\begin{itemize}
+%\item What if that variable appeared in the locals?  Do we substitute
+%there too?  And if so, then unification variables appear in the locals.
+%\item We can't discard the wanted equation because we still need
+%a proof.  But to prevent repeated substitution, we'd need to 
+%remember that we'd ``used'' it for subsitution already. 
+%(Could it be needed again??)
+%\item Evidence manipulation would need thought.
+%\end{itemize}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Unflattening} \label{sec:unflatten}
+
+After propagation, we have a set of equations that are (a) normal and (b)
+inert with respect to the propagation rules.
+The {\em unflattening} step reverses the effect of $\lflat$: it
+applies $\Sigma$ to the wanted equations $E_w$ and the accumulated evidence $\Theta$,
+to completely eliminate the skolems introduced by flattening (Section~\ref{sec:unflatten}). 
+Note the following points:
+\begin{itemize}
+\item 
+It is not necesary to apply $\Sigma$ to the local equations, because we 
+discard them at this point: their work is done.
+\item
+Unflattening is only relevant in checking mode --- in inference mode there are no locals,
+and hence $\Sigma$ is empty.
+\item
+Remember that $\Sigma$ may not be idempotent
+so you may have to apply it recursively.  But the process should converge.
+\item
+No evidence need be adjusted.
+\end{itemize}
+Here is a potential complication, that turns out to be
+a non-problem.  Consider this:
+$$
+f~x :^t \eqtype{F~x}{()}; \;
+g :^l \eqtype{a}{@[@F~b@]@} \vdash
+w :^w \eqtype{a}{\delta}
+$$
+After normalisation and propagation we will get (omitting the top-level
+equation for clarity)
+$$
+\begin{array}{l}
+g :^l \eqtype{a}{@[@a'@]@},\; f~b :^l \eqtype{a'}{()} \vdash
+w_2 :^w \eqtype{\delta}{@[@a'@]@} \\
+\mbox{where}\; \Sigma = [a' := F~b],\; w = \trans{g}{w_2}
+\end{array}
+$$
+Now, arguably, we do \emph{not} want to substitute $\Sigma$ directly; rather we want
+to ``override'' it with the binding $a' := ()$ from the locals.
+To put it another way, we want to apply SubstVar on the \emph{right} hand
+sides.  (And note that using $\eqtype{a'}{()}$ requires evidence adjustment,
+unlike applying $\Sigma$, a significant complication.)
+
+We say ``arguably'' because it is perfectly sound to substitute $a' := F~b$;
+and perhaps this is an odd situation anyway.  So, rather than complicate
+the flattening step, we simply apply $\Sigma$ blindly.
+
+
+
+% ==========================================
+\section{Unification} \label{sec:unify}
+
+The {\em unification} step performs Hindley-Milner unification on the
+resulting wanted equations.  It turns out that unification is
+a delicate subject, and we devote a whole section to it.
+Fortunately, all of the rest of the solver can treat unification
+variables uniformly with any other variable, so the 
+trickiness is localised.
+
+The unification step generates a subtitution mapping
+unification variables to types \emph{that outlives the 
+constraint solving algorithm}; that is, the substitution is propagated
+to the rest of the type inference engine.  We call this substitution $\Phi$.
+Because unflattening has taken place,
+there is no danger of binding a unification variable to a type
+mentioning a skolem arising from flattening.
+
+When the unification step runs, flattening has taken place, so the
+equations are no longer in normal form.  However, since the range of
+$\Sigma$ contains no unfication variables, the flattened equations do
+satisfy the following \emph{post-flattening invariant}: 
+a unification variable can only
+appear in the argument of a type-function application if that
+application is the LHS of a constraint.
+
+We divide them into three categories:
+\begin{itemize}
+\item $w :^w \eqtype{\delta}{c}$, or $w :^w \eqtype{a}{\delta}$: 
+here we can unify unconditionally
+(modulo the occurs check); Section~\ref{sec:unify-uncond}.
+\item $w :^w \eqtype{F~\tup{c}}{\delta}$. This case is much more
+delicate; Section~\ref{sec:unify-delicate}.
+\item All other constraints are unsatisfiable.
+\end{itemize}
+
+\subsection{Unconditional unification} \label{sec:unify-uncond}
+
+If we have a wanted equation of form 
+$w :^w \eqtype{\delta}{t}$,
+we can unconditionally unify $\delta := c$:
+\bda{ll} (\unify) & \{w :^w  \eqtype{\delta}{c}\} \uplus E, \Theta, \Phi \\ 
+& \Longrightarrow \\
+& E[c/\delta], \Theta[w = id], \Phi[\delta := c] \\
+& \mbox{where $\delta \not\in c$}
+\eda 
+
+Note that 
+\begin{itemize}
+\item The type $t$ on the right hand side \emph{can have no unification 
+variables under a type function}, so the difficulties of 
+Section~\ref{sed:unify-delicate} cannot arise.  Hence it is
+safe to unify unconditionally.
+
+\item The unification step eagerly applies the substitution $[t/\delta]$
+to the entire set of wanted constraints, so that $\delta$ is completely
+eliminated.  The (\glocalRW) rule only applied the substitution to the \emph{left}
+hand side of each equation, so there may be occurrences of $\delta$ on the right.
+
+\item The wanted evidence $w$ is just the identity (at type $c$).
+\end{itemize}
+
+\subsection{Delicate unification} \label{sec:unify-delicate}
+
+We know from Andrew Kennedy's work that we have to be very careful with
+unifying constraints of form $$\eqtype{F~\overline{c}}{\delta}$$.
+Suppose we have a type family
+\begin{code}
+  type family F a 
+\end{code}
+Consider this term
+\begin{code}
+  \x.  let g = <rhs> in (g this, g that)
+\end{code}
+The idea is that @g@ is polymorphic, and is used at more than one type in its scope.
+While we are typechecking the body of the lambda, our environment $\Gamma$ looks like
+$$\Gamma = x:\delta$$
+where $\delta$ is a unification variable.  
+Now suppose that from type inference on @<rhs>@ we get 
+$$\begin{array}{l}
+@<rhs>@ : [\beta] \to \beta \\
+\mbox{with the wanted equation $(\eqtype{F~ \beta}{\delta})$}
+\end{array}$$
+The additional constraint arises a unification problem inside @<rhs>@.
+
+Now we're ready to see the problem.  When we see the constraint
+$(\eqtype{F~ \beta}{\delta})$ we might simply unify
+$\delta := F~\beta$, so $\Gamma$ is now $x:F~ \beta$.  Now when
+we generalize @g@, we see that $\beta$ is free in $\Gamma$, so we can't
+generalize over it.  So @g@ becomes monomorphic and the program is
+rejected.
+
+On the other hand, if we \emph{refrain} from identifying $\delta$ with $(F~\beta)$, 
+and instead \emph{quantify} over that constraint, and over $\beta$, we get
+$$
+  @g@ : \forall b.  (\eqtype{F~ b}{\delta}) \Rightarrow [b] \to b
+$$
+Now we can apply @g@ at two different types, say @Int@ and @Bool@.  That will give rise to constraints
+$$(\eqtype{\delta}{F~ @Int@}, \; \eqtype{\delta}{F~ @Bool@})$$
+These might both be satisfiable; e.g.
+\begin{code}
+  type instance F Int = Int
+  type instance F Bool = Int
+\end{code}
+That's it in a nutshell.  We must be very careful about unifying a
+unification variable that's in $\Gamma$.
+All this shows up, in a rather different guise, in Andrew Kennedy's thesis
+\url{http://research.microsoft.com/~akenn/units/ProgrammingLanguagesAndDimensions.pdf}
+See section 2.4
+\simon{How does this 
+problem manifest for fundeps?}
+
+In \emph{checking mode} there is no problem: we can 
+simply unify unconditionally.  \simon{I think this is true but I'm not
+certain how to justify it.}
+
+In \emph{inference mode}, we proceed as follows:
+Suppose we get final wanted equations $E_w'$.
+We can always quantify over $E_w'$ (modulo ambiguty -- see Section~\ref{s:ambiguity}),
+but we may be able to simplify $E_w'$ a little bit more.
+Suppose $$w :^w \eqtype{F~\overline{c}}{\delta} \in E_w'$$
+where
+\begin{itemize}
+\item $\delta$ is not mentioned in $\overline{c}$.
+\item $\delta$ is not free in the type environment (including
+the result type etc).  This is Andrew's point.
+\end{itemize}
+Then you can unify $\delta := F~\overline{c}$, set $w = id$, and remove
+the constraint from $E'$.
+
+Note that even unification variables introduced by flattening 
+can become free in the environment by way of the unconditional-unification
+rule (Section~\ref{sec:unify-uncond}).
+
+\subsection{Interaction with flattening}
+
+Continuing the theme of Section~\ref{sec:unify-delicate}, 
+suppose the constraint arising from @<rhs>@ was
+$\eqtype{\delta}{@Tree@~(F~\beta)}$, where
+$\delta$ is free in the environment $\Gamma$ as before.
+Then, it is \emph{sound} to generalise over the constraint to give
+$$@g@ : \forall b. (\eqtype{\delta}{@Tree@~(F~b)}) \Rightarrow [b] \to b$$
+But that's bad, because it hides the information that $\delta$ is absolutely definitely
+a @Tree@.  The best thing to do is to unify $\delta := @Tree@~\alpha$, where
+$\alpha$ is a fresh unification variable.  Now we get the type
+$$@g@ : \forall b. \eqtype{\alpha}{F~b} \Rightarrow [b] \to b$$
+Happily, this desirable outcome happens automatically.
+The $\eqtype{\delta}{@Tree@~(F~\beta)}$ does not satisfy the 
+post-flattening invariant (Section~\ref{sec:unify})!  Instead, we'll
+have two constraints $\eqtype{\delta}{@Tree@~\alpha}, 
+\eqtype{F~\beta}{\alpha}$.  The former is unified unconditionally
+(Section~\ref{sec:unify-uncond}), while the latter is treated
+by the rules of Section~\ref{sec:unify-delicate}.
+
+\subsection{Another thought}
+
+Does it matter (for correctness) that we do ``unconditional'' unification
+before ``delicate'' unification?  After all, if we had
+$$(\eqtype{F~c}{\delta},\, \eqtype{\delta}{@Maybe@~d}$$
+then if we did the delicate one first (i.e. $\delta := F~c$), that would leave us with
+the residual $\eqtype{F~c}{@Maybe@~d}$ which is just what we want.
+
+However, Manuel suggested this one:
+$$
+(\eqtype{F~c}{\delta}, \, \eqtype{\alpha}{@Maybe@~\delta})
+$$
+where $\alpha$ is free in the environment, but $\delta$ is not.
+Now if you do the delicate one first you may need to flatten, or something.
+
+
+
+\subsection{Random thoughts}
+
+\dimitris{Adding some related notes below, mostly to help my understanding. Maybe I should push
+this to the random thoughts section?} 
+When the unification variables are local we must make sure that the 
+solution the type-checker prefers does not matter, even in the presence 
+of dictionaries. For example, if we have: 
+\[ Read\;a, Int \sim a \vdash Int \sim \alpha, Read\;\alpha \] 
+it really does not matter whether the type checker chooses to unify $\alpha$ to 
+$a$ or $Int$, as a coherence theorem should give us that the evidence for 
+$Read\;a$ is the same dictionary as for $Read\;Int$. 
+
+On the other hand, in some other cases where ambiguity arises: 
+\[ F\;Int \sim  Bool, F\;Char \sim Bool \vdash F\;\alpha \sim Bool \] 
+we should reject the constraint in grounds of being ``too'' ambiguous. 
+(and indeed the algorithm does reject it). 
+
+A question is: how do we specify what ``too ambiguous'' means? 
+(Perhaps this is related to ``stable solutions''). 
+
+But another (artificial) example: 
+\[  \vdash \delta_1 \sim \delta_2 \] 
+ambiguous and has nothing to do with stable solutions, but we must not 
+set $\delta_1$ and $\delta_2$ to e.g. $Int$, but rather only unify $\delta_1$ to $\delta_2$. 
+
+Finally, we talk about finding a principal substitution, but the notion 
+of principal should be adapted I think to this setting to take care of
+the ambiguity. For example in the $F\;\alpha \sim Bool$ there exist 2 principal
+substitutions that work, but the program is rejected. 
+\dimitris{End of comments.}
+ 
+\section{Overview of the full-scale solver} 
+
+The plan is to integrate the algorithm described in this document with the 
+{\em OutsideIn} aproach described in the {\em Complete and Decidable Type Inference for GADTs} 
+paper (and type instance constraints for impredicativity, but we don't discuss this 
+yet in this paper). In particular we extend our syntax of constraints to include 
+implication constraints: 
+\[\begin{array}{llcl} 
+\text{Implications} & f & ::= & [\overline{\gamma}] \forall\overline{a} @.@ E_g \supset F \\ 
+                    & F & ::= & \{f\} \mid \{e\} | F \cup F | \emptyset 
+\end{array}\]
+Moreover we have the distinction between {\em simple} and {\em proper} constraints.
+\bda{rcl}
+    \mathit{simple}(E) & = & E \\
+    \mathit{simple}(F_1 \land F_2) & = & \mathit{simple}(F_1) \land \mathit{simple}(F_2) \\
+    \mathit{simple}([\bar{\alpha}](\forall \bar{b}. F)) & = & 
+                     [\bar{\alpha}]\forall \bar{b}. \mathit{simple}(F)  \\
+    \mathit{simple}([\bar{\alpha}](\forall \bar{b}. C \implies F)) & = & 
+                         \epsilon \quad C \not\equiv \epsilon
+\eda
+Type information is not allowed to flow from the rhs of a {\em proper} constraint 
+to the outside. For example we may not perform any unification of environment variables
+induced from the rhs of an implication constraint, as this may result in lack of principal
+types. (Similarly for type classes, we may not use a solved dictionary from the rhs of a 
+branch to solve a constraint arising from the outside program?) 
+
+The overall structure of the solver can be the following: 
+\begin{enumerate}
+  \item Canonicalize the constraints, zonk types 
+  \item Split into simple and propers 
+  \item Solve the simples (purely, using the solver in this paper) 
+  \item Apply the solutions via side-effect (delicate unification)
+  \item Solve each proper independently: 
+        \begin{itemize} 
+           \item Add its local equations, and solve its wanted (recursively)
+           \item Make sure no untouchable variable gets unified 
+        \end{itemize}
+\end{enumerate}
+
+Hence, the pure solver described in this paper remains mainly the same (we only have 
+to extend it to take care of simple implication constraints), and around it we may build
+the OutsideIn infrastructure. 
+
+\subsection{{\tt def} constraints} 
+
+In the OutsideIn paper we mix constraint generation with solving of simple constraints 
+for @let@-bound definitions. Instead we may extend our language of constraints with two 
+new forms: 
+\[\begin{array}{llcl} 
+                      & F & ::= & \ldots \mid @def@\;x : \varsigma\;@in@\;F \mid x \preceq \sigma \\
+ \text{Schemes}       & \varsigma & ::= & [\bar{\gamma}] \vdash F \Rightarrow \rho
+\end{array}\]
+Schemes are of the form $[\bar{\gamma}] \vdash F \Rightarrow \rho$ where 
+\begin{itemize} 
+   \item $\bar{\gamma}$ are the current environment variables 
+   \item $F$ is the set of constraints that the @let@-bound expression produces 
+   \item $\rho$ is the type that we produce for the @let@-bound expression 
+\end{itemize} 
+Intuitively, when we meet a @let@-bound definition, we ``pack'' together the 
+type of the definition, the produced constraint, and the environment variables 
+in a scheme. This information will be used later, during constraint solving, to 
+produce a polymorphic type for the @let@-bound variable. 
+
+In the body of the @let@ expression we may encounter instantiations of 
+the @let@-bound variable. Such instantiations produce constraints of the 
+form $x \preceq \sigma$. 
+
+During constraint canonicalization we eliminate those constraints as follows. 
+Assume we are given a constraint of the form: $@def@\;x : [\bar{\gamma}] \vdash F \Rightarrow \rho\;@in@\;F$
+\begin{enumerate}
+  \item We canonicalize $F$ to get $F_c$ 
+  \item We split $F_c$ to simple $F_s$ and proper $F_p$ 
+  \item We call our pure solver on $F_s$ 
+  \item We imperatively apply the solution on $\rho$ and $F_p$ and quantify over the 
+        part of the solution which cannot be applied imperatively. We hence form a 
+        polymorphic type for $x$ which does not involve implication constraints. 
+  \item We then canonicalize the body $F$ to get $F_b$. Any $x \preceq \sigma$ constraints in the body 
+        are normalized by taking the type of $x$, $\sigma_x$ and decomposing the instance relation
+        to simpler equality or implication constraints. 
+  \item We return the deferred implications from $F_p$ and the canonicalized body constraints.
+\end{enumerate} 
+
+Because the pure part of our solver deals with canonical constraints, it will never encounter
+those @def@ and $\preceq$ constraints, and hence no modifications are required in that part. 
+
+
+%==============================================================================%
+\section{Notes about the implementation}
+
+In practice, Manuel's implementation differs as follows.  I'm writing it
+down here to check that I understand it right. Then we have a chance of
+checking that the implementation does implement the specification above.
+
+\noindent As an implementation matter, Manuel takes advantage of
+the form of the LHS of a normal equality to split (\glocalRW) into 
+\begin{itemize}
+\item (SubstVarVar), when $\mathbb{T} = \Box$
+\item (SubstVarFam), when $\mathbb{T} = F~\mathbb{T}_1 \dots \mathbb{T}_n$
+\end{itemize}
+
+\noindent Then in finalisation he does this one step:
+for each equation $\eqtype{\delta}{c}$ or $\eqtype{F~\tup{c}}{\delta}$,
+unify with $\delta$ if
+\begin{itemize}
+\item $\alpha$ is in the set of unification variables introduced by 
+flattning, or
+\item the equation is a wanted equation
+\end{itemize}
+
+
+
+
+%==============================================================================%
+\section{Ambiguity} \label{s:ambiguity}
+
+Consider
+\begin{code}
+  rs :: (Read a, Show a) => String -> String
+  rs s = show (read s)
+\end{code}
+This function can never be called, because doing so leads to a
+constraints @(Read a, Show a)@ with no other way to figure out what
+@a@ is.  We say that the type is ambiguous.
+
+This section discusses what ambiguity means in our more general
+context.
+
+\subsection{Relaxed ambiguity}
+
+Consider this
+\begin{code}
+  class C a b where
+    op :: b -> a -> a
+
+  instance C [a] b
+    op _ x = x
+
+  instance Ord b => C (Maybe a) b
+    op _ x = x
+
+  f x = op undefined x
+\end{code}
+GHC currently infers the type
+\begin{code}
+  f :: C a b => a -> a
+\end{code}
+Despite the fact that @b@ is not mentioned after the @=>@, nor is
+there a functional dependency, @f@ can be called unambiguously, thus
+\begin{code}
+  f [True]
+\end{code}
+This call gives rise to the constraint @(C [Bool] b)@, for some undetermined
+type @b@, and the instance declaration fires happily.  However, the call
+@(f Nothing)@ will give the constraint @(Ord b)@, which cannot be discharged
+without knowing @b@.  Some calls are ambiguous and some are not.  GHC 
+defers this choice to the caller, unless it can readily see that \emph{every}
+call will be ambiguous.
+
+\subsection{Do not be too relaxed}
+
+However, the relaxed approach has a big disadvantage: \emph{you cannot
+write a type signature for @f@!}:
+\begin{code}
+  f :: C a c => a -> a
+  f x = op undefined x
+\end{code}
+Now GHC has no way to prove that the given constraint @(C a c)@ 
+proves the wanted constraint @(C a b)@, using plain syntactic matching.
+We get an error message like this
+\par{\small
+\begin{code}
+ Could not deduce (C a b) from the context (C a1 b)
+   arising from a use of `op' at Foo.hs:12:6-17
+ In the expression: op undefined
+ In the definition of `h': h x = op undefined
+\end{code}
+}
+\noindent This is very odd, indeed unacceptable: 
+\emph{a function definition for which GHC can infer a
+type, but where that same type is not acceptable as an explicit type signature}.
+
+So we propose the following:
+\begin{itemize}
+\item Every inferred type must be unambiguous.
+\item Every type written by the programmer must be unambiguous.
+\end{itemize}
+Now at least an inferred type is always acceptable as a type signature.
+The definition of @f@ above would be rejected with or without a type signature.
+
+\subsection{What is unambiguous?}
+
+What what exactly does ``unambiguous'' mean?  At first one might think 
+something like this:
+a type $\forall \overline{a}.C \Rightarrow \rho$ is unambiguous iff
+from $C$ we can deduce $C[\overline{b'/b}]$ where $\overline{b} = \overline{a} \setminus fv(\rho)$,
+and $\overline{b'}$ are fresh.  That is, freshen the variables in $C$ that
+are not mentioned in the type $\rho$, and check that you can can deduce
+the freshened $C'$ from $C$.
+
+But that is not enough.  Consider
+\begin{code}
+  type instance F [a] = Int
+
+  g :: C a => F [a] -> Int
+\end{code}
+Clearly this should be ambiguous.  Ganesh's example on Haskell Cafe is
+even more extreme, because there are no type-class constraints. 
+Suppose @f :: F a -> F a@. Then you might think that the definition
+\begin{code}
+  g :: F a -> F a
+  g = f
+\end{code}
+would be correct. But actually it's not type-correct, because we simply
+get a 'wanted' constraint $\eqtype{@(F a -> F a)@}{@(F@~\alpha@ -> F@~\alpha@)@}$,
+which we can't solve.  The type is ambiguous.  It's clearer in the
+functional-dependency world, where @g@'s type would be
+\begin{code}
+  class C a b | a->b 
+  f :: C a b => b -> b
+\end{code}
+which is more obviously ambiguous.  Even with type functions we
+can see the ambiguity more clearly if we write the type thus
+\begin{code}
+  f :: (F a ~ b) => b -> b
+\end{code}
+So here is the right definition of ambiguity:
+\begin{definition}[Unambiguity]
+The type $\forall \overline{a}. C \Rightarrow \rho$ is unambiguous iff
+$$ C, \eqtype{\rho}{\phi(\rho)} \turns \phi(C)$$
+where $\phi$ is renaming of $\overline{a}$.
+\end{definition}
+
+\subsection{Nested foralls}
+
+\simon{The rest is less formal}
+Very good: but what if $\rho$ has embedded foralls?
+
+We simply check the 'forall' components.
+That is, a type is unambiguous iff each of its components are unambiguous.
+Example.
+\begin{code}
+ h :: forall b. D b => (forall a. C a b => F [a] -> Int) 
+                       -> b -> Bool
+\end{code}
+We check that
+
+\begin{code}
+forall a. C a b => F [a] -> Int
+\end{code}
+is unambiguous (treating b as a Skolem).
+
+Then, we check that
+
+\begin{code}
+forall b. D b => skolem -> b -> Bool
+\end{code}
+is unambious (replacing the forall component by a skolem).
+
+TODO: will formalize.
+
+
+Unambiguity check:
+Instead of
+$$ C, \eqtype{\rho}{\phi(\rho)} \turns \phi(C)$$
+
+we can also check
+
+$$ C, \phi(C), \eqtype{\rho}{\phi(\rho)} \turns \eqtype{a}{\phi(a)}$$
+for each $a \in dom(\phi)$
+(as in a theory of overloading).
+
+
+Problematic examples:
+\url{http://www.haskell.org/pipermail/haskell-cafe/2008-April/041522.html},
+and
+\url{http://www.haskell.org/pipermail/haskell-cafe/2008-July/044998.html}.
+
+
+
+\section{Termination and completeness}
+
+\subsection{Strong termination conditions}
+
+Under the String Termation Conditions, we believe that our algorithm is
+complete and terminating.
+\begin{definition}[Strong Termination Condition] \label{def:wcc}
+The top-level equations $E_t$ satisfy the Strong Termination Condition iff
+\begin{enumerate}
+\item The equations have non-overlapping left-hand sides. I.e. for any two left-hand sides $s$ and $t$, there is no
+      substitution $\theta$ of schema variables such that $\theta s \equiv \theta t$.
+\item For each equation $g\, \overline{x} : \eqtype{F~\overline{c}}{t} \in E_t$, 
+either $t$ contains no type functions, or $t$ is of form $G~\overline{d}$ (where the $\overline{d}$ are function free),
+and \begin{enumerate}
+        \item the sum of the number of DT constructors and schema variables in 
+               the right-hand side is smaller than the similar sum in the left-hand side, and
+        \item the right-hand side has no more occurrences of any schema variable than the left-hand side.
+        \end{enumerate}
+\end{enumerate}
+\end{definition}
+
+\noindent These conditions are rather restrictive ---  for example, they exclude most of the examples
+in Section~\ref{sec:vappend} --- and we will consider more relaxed conditions in Section~\ref{sec:prop:relaxed}.
+However, they certainly ensure that the top-level equations are strongly normalising
+and, as we shall see in the following sub-sections, are enough to guarantee
+good properties for completion and solving.
+\begin{theorem}[Strong Normalisation 1]\label{th:wellbehavedness}
+Any set of top-level equations $E_t$ that satisfies the Strong Termination Condition
+is strongly normalising.
+\end{theorem}
+
+\begin{proof} (Sketch)
+We show termination by defining a term norm $|t|$ with a well-founded ordering,
+and showing that this norm decreases with each rewrite. 
+Since there are no critical pairs (non-joinable or otherwise) because of the
+non-overlap condition and the rewrite rules terminate, we have confluence.
+\end{proof}
+
+
+\subsection{Relaxed termination conditions}
+
+\begin{definition}[Relaxed Condition]
+The set of equations $E_t$ is \emph{strongly well behaved} iff equations in
+$E_t$ are of the form $g\, \overline{x} : \eqtype{F~\tup{c}}{s}$ and
+\begin{enumerate}
+\item No two left-hand sides overlap.
+\item For each subterm $G~\tup{t} \subseteq s$
+      \begin{enumerate}
+      \item there is no subterm $H~\tup{u} \subseteq G~\tup{t}$,
+      \item the sum of the number of DT constructors and schema variables 
+	is smaller than	the similar number in $\tup{c}$, and
+      \item there are not more occurrences of any schema variable $x$ than in $\tup{c}$. 
+      \end{enumerate} 
+\end{enumerate}
+\end{definition}
+All of the examples in the Examples section of the ICFP paper satisfy 
+this definition.
+Here are some smaller examples to illustrate:
+\par{\small
+\begin{code}
+-- These ones are ok
+type instance F x      = x
+type instance F [Bool] = F Char
+type instance F (a,b)  = (F a,F b)
+type instance F x      = (x,x) 
+
+-- These ones are not ok
+type instance F [Char] = F (F Char)  -- Nested fn
+type instance F [x]    = F [x]       -- Too many DT 
+type instance F Bool   = F [Char]    --   constructors
+\end{code}
+}\par
+
+\begin{theorem}
+  The Relaxed Condition ensures that the equations $E_t$ are strongly
+  normalising.
+\end{theorem}
+
+\begin{proof}
+Condition (1) ensures confluence.
+Conditions (2) ensure termination. Define the level-mapping of a
+ground function call as the sum of DT constructors and function applications in
+arguments of that term. Let the norm of a term be the multiset of
+level-mappings of all its function applications.  Let the order of norms be the
+usual multiset order: the greatest multiset is the one with the greatest
+cardinality of the greatest element; if the cardinality is the same, we look at
+the second greatest element and so on. The Relaxed Condition
+ensures that the norm of the term decreases under rewriting.
+\end{proof}
+
+\subsection{Loopy equations}
+
+\simon{This section is just transplanted from the ICFP paper.
+It almost certainly needs attention}
+
+Under the Relaxed top-level condition, we can get non-termination
+in the same way as before:
+\begin{verbatim}
+  Top:    F [a] = [F a]
+  Local:  [F v] ~ v
+\end{verbatim}
+General idea: try for a while, use some analysis on the remaining
+constraints.  \TODO{Describe the analysis.}
+
+The non-termination of the completion algorithm may be caused by equations of form
+$\eqtype{\alpha}{\mathbb{C}[\mathbb{F}[\alpha]]}$ in $E_g'$; we call them
+\emph{loopy equations}.  Termination can be recovered in a simple but brutal
+manner: (i) during completion, do not apply flattening to a loopy
+equation; and (ii) at the end of completion, discard all loopy equations.
+\simon{Need updating.}
+This change leads to alternative (b).  Both completion and solving are
+guaranteed to terminate, but since we have thrown away some of the provided
+evidence, solving may no longer be complete.  For example, suppose \bda{rcl}
+E_t & = & g_1~x : \eqtype{F~[x]}{Int},\,
+g_2~x : \eqtype{F~(T~x)}{[F~x]} \\
+E_g & = & g_3   : \eqtype{a}{T~(F~a)} \\
+\eda Then it is possible to show $E_t \cup E_g \turns \gamma :
+\eqtype{F~a}{@[Int]@}$ where
+$$\gamma = \trans{\trans{F~g_3}{g_2~(F~a)}}{
+    @[@\trans{F~(\trans{F~g_3}{g_2~(F~a)})}{g_1~(F~(F~a))}@]@}$$
+% \simon{Example simplified slightly}
+% \tom{Can we find a smaller example (smaller evidence)?}
+The completion algorithm on $E_g$ 
+yields first $\{ \eqtype{a}{T~\beta}, \eqtype{\beta}{[F~\beta]} \}$, and then, by discarding
+the loopy equation, to $\{ \eqtype{a}{T~\beta} \}$.
+Now if we attempt to solve the wanted equation, we first substitute $a$ for
+$T~\beta$, obtaining $\eqtype{T~\beta}{T~[Int]}$. After decomposing, we get
+stuck at $\eqtype{\beta}{[Int]}$. In other words, we are unable to discharge a
+wanted equation, even though there is a valid proof.
+
+
+Loopy equations remain problematic.
+\begin{example}
+Consider
+\begin{code}
+F [v1] ~ v2
+F v2 ~ v1
+\end{code}
+If we can prove that loopy equations always reduce
+to a single loopy equations (via the 'other' algorithm)
+then we also obtain a general loop check for 'this' algorithm.
+\end{example}
+
+
+\section{Abduction and Solving}
+
+\begin{enumerate}
+ \item
+No unification variables (the checking problem):
+given $C$ and $D$ {\em check} that $C \implies D$.
+
+\item
+Unification variables in the wanteds only: 
+given $C$ and $D$, {\em solve} $D$ such that $C \implies \phi(D)$
+for some substitution $\phi$.  This is the problem addressed
+by most of this paper.
+
+\item
+Unification variables in the locals \emph{and} the wanteds
+(the abduction problem, aka E-unification):
+given $C$ and $D$, find $\phi$ such that $\phi(C) \implies \phi(D)$.
+(In case of type classes, general constraints, find $B$ such that
+$(B \land C) \implies D$.
+\end{enumerate}
+
+The first problem we know how to attack (i.e.~we obtain completeness
+and termination under some restrictions).
+With the unified algorithm, the second problem is becoming more obvious.
+The third problem requires a different solving strategy.
+
+BUT: The second and third problem are "equally difficult". See below examples.
+\simon{I don't agree.  I think the third is much harder than the second.}
+
+\subsection{How to recover completeness/termination for second and third case}
+
+(Mostly random thoughts)
+
+Brute-force: defer unification.
+
+Can we come up with something better?
+
+In the ICFP paper, we characterize stable, principal solutions (and claim that
+the algorithm infers all such solutions). What's the connection to the earlier
+GADT inference approach where we restrict ourselves to intuitive, sensible solutions?
+
+Consider
+\begin{code}
+ a ~ Int implies tx ~ Int
+
+where a is Skolem and tx is a unification variable.
+
+Possible solutions are:
+
+tx ~ Int
+
+tx ~ a
+
+I believe that the algorithm will infer 
+the first solution which is not stable 
+I believe. The second solution is stable!?
+\end{code}
+
+
+What about solving several entailment problems?
+Is the notion of stability compositional?
+$IMP1$ and $IMP2$ may have each stable principal solutions.
+What about $IMP1 \land IMP2$?
+
+
+
+\subsection{Examples illustrating the second case}
+
+
+\begin{example}
+\begin{code}
+Consider this GADT classic:
+        data T a where 
+         MkT :: T Bool 
+       f :: T a -> Int
+       f x = ...
+        where g y = case x of
+                          MkT -> y && True
+
+We know that g can have many incomparable types:
+        a -> Bool
+        Bool -> Bool
+        Bool -> a
+        etc
+and there just isn't enough information to say 
+which is wanted. Even knowing the type of x and 
+the result type of the case isn't enough.
+The entailment problem induced by the pattern match is
+        a ~ Bool  =>  delta ~ Bool
+where x:T a, y:delta
+And of course this has two solutions, 
+delta=Bool and delta=a.
+\end{code}
+
+\end{example}
+
+\begin{example}
+
+Here is a GADT program which can be given an infinite set of maximal types.
+We say a type is {\em maximal} if there is no other more general type.
+We will use Haskell style syntax~\cite{haskell98} in all examples.
+%%In case of 
+%%GADT $\mathit{Erk~x~y~z}$ and constructor {\tt K} variable {\tt z} is refined by $\mathit{Char}$.
+%%\begin{example}\label{ex:running} 
+Consider the following program:
+\begin{code}
+data Erk x y z where 
+  K :: x -> y -> Erk x y Char
+f (K x y) = x:y
+\end{code}
+%
+The above generates
+the following implication constraint out of {\tt f}'s program text
+\[
+t_z=\mathit{Char} \implies t_y=[t_x]
+\]
+%
+where $t_x$, $t_y$ and $t_z$ denote the types of respectively \texttt{x},
+\texttt{y} and \texttt{z}.
+The constraint $t_z=\mathit{Char}$ follows from the constraint on the data
+constructor \texttt{K} in the definition of type \texttt{Erk x y z}. When
+the argument of \texttt{f} matches this data constructor, we know that this
+{\em assumption} constraint holds.
+
+The constraint $t_x=[t_z]^n \land t_y=[\mathit{Char}]^{n+1}$ is clearly
+a solution for any $n \geq 0$.
+That is, 
+\[(t_x=[t_z]^n \land t_y=[\mathit{Char}]^{n+1}) \implies (t_z=\mathit{Char} \implies t_y=[t_x])\]
+%
+which is equivalent to
+\[(t_x=[t_z]^n \land t_y=[Char]^{n+1} \land t_z=Char) \implies t_y=[t_x])\]
+%
+after applying the law that $C_1 \implies (C_2 \implies C_3)$ iff
+$C_1\land C_2 \implies C_3$.
+The last statement obviously holds.
+Each solution $t_x=[t_z]^n \land t_y=[\mathit{Char}]^{n+1}$ is maximal
+(i.e.~there is no solution that is more general) and corresponds to one of the maximal types
+$\forall t_z. \mathit{Erk}~[t_z]^{n}~[\mathit{Char}]^{n+1}~t_z \arrow [\mathit{Char}]^{n+1}$
+which we have seen before. Similarly, the maximal solution $t_y=[t_x]$ corresponds
+to the maximal type  $\forall t_x,t_z.\mathit{Erk}~ t_x~ [t_x]~t_z \arrow [t_x]$.
+
+
+When pattern matching over {\tt K x y} we may make use of the
+fact that {\tt z} has type $\mathit{Char}$. 
+Hence,
+function {\tt f} can be given the following set of types
+\bda{lcl}
+{\tt f} & :: & \forall t_z. \mathit{Erk}~[t_z]^{n}~[\mathit{Char}]^{n+1}~t_z \arrow [\mathit{Char}]^{n+1}
+\eda
+%
+for any $n \geq 0$. We write $[t]^n$ to denote a list of lists of \ldots lists (depth $n$) of $t$'s.
+Note it also has the type $\forall t_x,t_z.\mathit{Erk}~ t_x~ [t_x]~t_z \arrow [t_x]$.
+%%MS: was wrong before ${\tt f} :: \forall t_x.\mathit{Erk}~ t_x~ [t_x]~t_x \arrow [t_x]$.
+All these types are incomparable and there is no type which is 
+more general than any of the above types. 
+\end{example}
+
+\begin{example}
+\begin{code}
+class Foo a b where foo :: a->b->Int 
+instance Foo Int b              
+instance Foo a b => Foo [a] b  
+data Bar a = forall b. K a b 
+f (K x y) = foo x y    
+\end{code}
+
+{\tt foo~x~y} gives rise to $\mathit{Foo~t_x~t_y}$.
+
+We face here the (degenerated) implication constraint
+
+$$\forall t_y. \mathit{Foo~t_x~t_y}$$
+
+(lhs is True)
+
+Can be solved by 
+
+$$t_x = [Int]^n$$
+
+for $n \geq 0$.
+
+
+\end{example}
+
+\subsection{Examples illustrating the third case}
+
+Here's a multi-parameter type class example
+(similar examples exist for GADTs, type functions etc).
+
+\begin{example}
+
+Consider
+
+\begin{code}
+class F a b where
+  f :: a -> b -> Bool
+
+data T a b where
+    K :: F a b => a -> b -> T a b
+
+instance F a b => F [a] b
+
+g (K tx b) a = f a b
+\end{code}
+
+\begin{code}
+g's program text gives rise to
+
+F tx b implies F a b
+
+where
+
+g :: T tx b -> a -> Bool
+
+Possible solutions are:
+
+(1) F a b
+
+thus g :: F a b => T tx b -> a -> Bool
+
+
+(2) tx= [a]^n for n >= 0
+
+thus g :: T [a]^n b -> a -> Bool
+
+\end{code}
+
+Conclusion: Infinite number of incomparable solutions (well, the above types
+are all "maximal" but there's no most general (principal) type.
+
+\end{example}
+
+
+%===============================================================================
+
+%===============================================================================
+
+\bibliography{main}
+
+%===============================================================================
+
+\appendix
+
+\section{Examples}
+\simon{Martin, what points do these examples illustrate? 
+If they make points that are not covered, 
+let's move them into the main text, with commentary.}
+
+\begin{example} \label{ex:tricky}
+{\small
+\begin{Verbatim}
+
+Local = gamma1 : F (G Int) ~ Int
+        gamm2 : G Int ~ F (G Int)
+
+Wanted = g : F Int ~ Int
+
+
+Step1: Normalize local
+
+gamma1 : F a ~ Int   (1)
+id : G Int ~ a       (2)
+gamma2 : G Int ~ b   (3)
+id : F c ~ b         (4)
+id : G Int ~ c       (5)
+
+where
+
+ a := G Int
+ b := F c
+ c := G Int
+
+Step2: Start solving (locals only for the moment)
+
+-->> IdenticalLHS 2+5, giving (6)
+
+yields
+
+gamma1 : F a ~ Int   (1)
+id : G Int ~ a       (2)
+gamma2 : G Int ~ b   (3)
+id : F c ~ b         (4)
+
+id : a ~ c           (6)
+
+--> Apply (6)
+
+sym (F id) `comp` gamma1 : F c ~ Int   (1')
+id `comp` id : G Int ~ c               (2')
+gamma2 : G Int ~ b                     (3)
+id : F c ~ b                           (4)
+
+id : a ~ c                             (6)
+
+--> IdenticalLHS  1'+4, giving (7)
+
+sym (F id) `comp` gamma1 : F c ~ Int   (1')
+id `comp` id : G Int ~ c               (2')
+gamma2 : G Int ~ b                     (3)
+
+id : a ~ c                                       (6)
+sym id `comp` sym (F id) `comp` gamma1 : b ~ Int  (7)
+
+--> IdenticalLHS 3 + 2', giving (8)
+
+sym (F id) `comp` gamma1 : F c ~ Int   (1')
+id `comp` id : G Int ~ a               (2')
+gamma2 : G Int ~ b                     (3)
+
+id : a ~ c                                       (6)
+sym id `comp` sym (F id) `comp` gamm1 : b ~ Int  (7)
+sym gamma2 `comp` id :b ~ c                      (8)
+
+--> apply 7 on 8, giving (8')
+
+sym (F id) `comp` gamma1 : F c ~ Int   (1')
+id `comp` id : G Int ~ a               (2')
+gamma2 : G Int ~ b                     (3)
+
+id : a ~ c                                       (6)
+sym id `comp` sym (F id) `comp` gamm1 : b ~ Int  (7)
+sym (sym gamma2 `comp` id) `comp` 
+sym id `comp` sym (F id) `comp` gamm1 : c ~ Int  (8')
+
+Note that
+
+sym (sym gamma2 `comp` id) `comp` 
+sym id `comp` sym (F id) `comp` gamm1
+
+simplies to 
+
+gamm2 `comp` gamma1
+
+and
+
+sym (F id) `comp` gamma1
+
+simplifies to
+
+gamma`
+
+--> apply 8' on 1'
+
+sym (F (gamma2 `comp` gamm1)) `comp` gamma1 : F Int ~ Int
+
+and thus we prove the wanted equation!
+
+\end{Verbatim}
+}
+\end{example}
+
+
+In the new approach, there's no need to exhaustively apply top-level equations.
+Unlike in the icfp-approach. Recall Example 2.
+\begin{example}
+Suppose $g : \eqtype{F~[Int]}{F~Int} \in E_t$, and $E_g$ is as follows:
+$$
+\gamma_2  :   \eqtype{F~Int}{F~[Int]}, \; 
+\gamma_3  :   \eqtype{F~[Int]}{Bool}
+$$
+Thanks to flattening we can apply Top and the other rules in any order.
+\end{example}
+
+Recall Example 5.
+\begin{example}
+
+\end{example}
+Let $E_t = \{ \eqtype{H~[x]}{[Int]} \}$ and 
+    $E_g = \{ \eqtype{F~Int}{[Int]}, 
+              \eqtype{G~[Int]}{Int} \}$. 
+The wanted equations are:
+\[ \eqtype{F~\delta}{[G~(F~\delta)]},\; 
+   \eqtype{H~(F~\delta)}{[\delta]}   
+\]
+{\small
+\begin{code}
+Flattening of wanteds (locals are already flattened):
+
+F delta ~ [G (F delta)], H (F delta) ~ [delta]
+
+yields
+
+F delta ~ [a]
+G b ~ a
+F delta ~ b
+
+H c ~ [delta]
+F delta ~ c
+
+
+Point to note:
+
+a, b, c are *unification variables*
+
+So we have
+
+top
+
+H [x] ~ [Int]   (1)
+
+for any x
+
+locals:
+
+F Int ~ [Int]   (2)
+G [Int] ~ Int   (3)
+
+wanteds:
+
+
+F delta ~ [a]   (4)
+G b ~ a         (5)
+F delta ~ b     (6)
+
+H c ~ [delta]   (7)
+F delta ~ c     (8)
+
+
+The following operations are
+only performed on wanteds
+
+--> 4 + 6
+
+wanteds:
+
+
+F delta ~ [a]   (4)
+G b ~ a         (5)
+
+H c ~ [delta]   (7)
+F delta ~ c     (8)
+
+b ~ [a]         (9)
+
+--> Unify 9
+
+F delta ~ [a]   (4)
+G [a] ~ a       (5)
+
+H c ~ [delta]   (7)
+F delta ~ c     (8)
+
+--> 4 + 8
+
+F delta ~ [a]   (4)
+G [a] ~ a       (5)
+
+H c ~ [delta]   (7)
+
+c ~ [a]         (10)
+
+--> Unify 10
+
+
+F delta ~ [a]   (4)
+G [a] ~ a       (5)
+
+H [a] ~ [delta] (7)
+
+So we have
+
+top
+
+H [x] ~ [Int]   (1)
+
+for any x
+
+locals:
+
+F Int ~ [Int]   (2)
+G [Int] ~ Int   (3)
+
+wanteds:
+
+F delta ~ [a]   (4)
+G [a] ~ a       (5)
+
+H [a] ~ [delta] (7)
+
+--> 1 on 7
+
+yields
+
+ [delta] ~ [Int]  (11)
+
+yields  via decomp
+
+ delta ~ Int      (12)
+
+--> Unify 12
+
+F Int ~ [a]   (4)
+G [a] ~ a       (5)
+
+--> 2 + 4
+
+ [a] ~ [Int]
+
+yields (via decomp)
+
+  a ~ Int
+
+--> Unify
+
+remaining wanteds are
+
+ G [Int] ~ Int (5)
+
+which can be obviously matched by local 3.
+
+Done!
+ 
+\end{code}
+}
+
+
+\begin{example}
+TODO: Example why flattening for wanteds is slightly different.
+If we would use the 'local' flattening approach,
+then we possibly introduce unification variables in locals,
+something we definitely want to avoid.
+
+\end{example}
+
+\end{document}

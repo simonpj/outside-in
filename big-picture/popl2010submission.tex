@@ -1,0 +1,2920 @@
+%% \documentclass[nocopyrightspace,preprint,onecolumn,10pt]{sigplanconf}  % Horrible one-column style
+\documentclass[preprint,blockstyle]{sigplanconf}                          % Two-column style
+
+%% \usepackage{hyperref} 
+\usepackage{enumerate}
+\usepackage{abbrev}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{pstricks}
+\usepackage{latexsym} 
+%% less space consuming enumerates and itemizes
+\usepackage{mdwlist} 
+%% \usepackage{stmaryrd} 
+\usepackage{amsfonts} 
+\usepackage{amssymb} 
+\usepackage{bcptheorem}
+%% \usepackage{amsthm} 
+% Local packages
+\usepackage{code}
+
+\usepackage{url} 
+\usepackage{pgf}
+
+\newcommand{\text}[1]{\mbox{#1}}
+\usepackage{color} 
+
+\renewcommand{\phi}{\varphi} 
+
+%% \theoremstyle{definition}
+%% \newtheorem{example}{Example}[section]
+%% \theoremstyle{definition} 
+%% \newtheorem{definition}{Definition}[section]
+%% \theoremstyle{plain} 
+%% \newtheorem{theorem}{Theorem}[section]
+%% \newtheorem{lemma}[theorem]{Lemma}
+%% \newtheorem{proposition}[theorem]{Proposition}
+%% \newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\fuv}[1]{\textit{fuv}(#1)}
+\newcommand{\tv}[1]{\textit{tv}(#1)}
+\newcommand{\sconst}[1]{\widehat{#1}} 
+
+\newcommand{\MetaTv}{\text{MetaTv}}
+\newcommand{\TyVar}{\text{TyVar}}
+\newcommand{\Type}{\text{Type}}
+
+%% \setlength{\parskip}{0.35\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+\newcommand{\at}{@}
+
+\newcommand{\GenAll}{{\bf GenAll}}
+\newcommand{\NoQual}{{\bf NoQual}}
+\newcommand{\PartQual}{{\bf PartQual}}
+\newcommand{\NoGen}{{\bf NoGen}}
+
+\newcommand{\dleft}[1]{{\mathtt{left}}\;{#1}} 
+\newcommand{\dright}[1]{{\mathtt{right}}\;{#1}}
+\newcommand{\sym}[1]{{\mathtt{sym}}\;{#1}}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+
+\newcommand{\liftable}[1]{\Gamma \vdash #1\;{\tt liftable}}
+
+
+\newcommand{\checked}{{\color{red}\begin{center} \hrule $\uparrow$ {\bf checked -- checked -- checked} $\uparrow$ \vspace{3pt} \end{center} \hrule }} 
+
+\newcommand{\theThing}[1]{\textsc{lhm}(#1)}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Floats
+
+% \renewcommand{\textfraction}{0.1}
+% \renewcommand{\topfraction}{0.95}
+% \renewcommand{\dbltopfraction}{0.95}
+% \renewcommand{\floatpagefraction}{0.8}
+% \renewcommand{\dblfloatpagefraction}{0.8}
+
+%% \setlength{\floatsep}{16pt plus 4pt minus 4pt}
+%% \setlength{\textfloatsep}{16pt plus 4pt minus 4pt}
+
+% Figures should be boxed
+%    *** Uncomment the next two lines to box the floats *** 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+% Keep footnotes on one page
+\interfootnotelinepenalty=10000 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Indentation -- attention: works ok for ACM formatting
+%% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{defs}
+\input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.5ex}\raisebox{0.1ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\vdash^{\fiddle{\mathrm{poly}}}}
+\def\wtt{}  % Empty for now.  
+\def\wtp{\fiddle{pat}}
+\def\subs{\fiddle{sub\sigma}}
+\def\subr{\fiddle{sub\rho}}
+
+%% dimitris: unboxing relation
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\algs}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright^{\mathrm{poly}}$}}}\;}
+
+
+%% dimitris: stuff used in the proofs.tex
+\newcommand{\trans}[3]{[\![#1]\!]_{#2}^{#3}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+
+%% super-unification symbol, fills the whole
+\newcommand{\fills}{\ensuremath{<-}}
+
+
+% ``\returns{x}'' generate ``=> x;''
+% It's used in an algorithmic judgement like
+%    (S1,A1) |- t \returns{result} (S2,A2)
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+%%% different classes of meta-variables
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+
+\newcommand{\vbar}{\; | \;}
+
+\def\Laufer{L{\"a}ufer\xspace}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\xspace\triangleright\xspace} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\xs}{\ol{x}}
+\newcommand{\ys}{\ol{y}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\kappas}{\ol{\kappa}} 
+\newcommand{\iotas}{\ol{\iota}} 
+
+\newcommand{\xis}{\ol{\xi}}
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\rhos}{\ol{\rho}}
+\newcommand{\sigmas}{\ol{\sigma}}
+\newcommand{\bindany}[2]{#1{:}#2}
+\newcommand{\sid}{\forall a. a \to a} 
+\newcommand{\sall}{\forall a b. a \to b} 
+\newcommand{\hlist}[1]{[#1]} 
+\newcommand{\cbox}{\triangleleft}     %% controlled boxing 
+\newcommand{\ubox}{\blacktriangleright} %% uncontrolled uboxing 
+\newcommand{\nbox}{\succ}        %% box perhaps negative parts and skolemise perhaps positie parts  
+\newcommand{\disjoint}{ \# } 
+\newcommand{\tdtrans}[1]{ \leadsto #1} 
+\newcommand{\tctrans}{ \rightsquigarrow } 
+
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+\newcommand{\OutsideIn}{{\bf OutsideIn}\xspace}
+
+
+\newcommand{\unif}{\doteq} 
+\newcommand{\ienv}{\mathrm{I}}
+
+
+\newcommand{\soplus}{{\tiny \circ}}
+
+
+\newcommand{\anysubs}{|-^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{|-^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{|-^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{|-^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{|-^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{|-^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\dsksubsnew}{|-^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{|-^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+%% Weak Prenex conversion 
+%% (for strong prenex conversion I have just inlined pr(...) 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\prnew}[1]{pr(#1)}
+
+%% old \pr to mean full prenex conversion, only still 
+%% used by some lemmas in the appendix.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\pr}{\mathfrak{pr}}
+
+%% Typing relations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\wts{\fiddle{\mathsf{poly}}}
+\def\wtt{}
+\def\wtp{\fiddle{\mathsf{pat}}}
+\def\inst{\fiddle{\mathsf{inst}}}
+\def\instrho{\fiddle{\mathsf{inst\rho}}}
+\def\dsk{\fiddle{\mathsf{dsk}}}
+
+\newcommand{\wttnsd}{|-^{\wtt}_{\fiddle{\mathsf{nsd}}}}      % OL non syntax-dir
+\newcommand{\wttsd}{|-^{\wtt}_{\fiddle{\mathsf{sd}}}}        % OL syntax-dir
+\newcommand{\wtssd}{|-^{\wts}_{\fiddle{\mathsf{sd}}}}        % OL poly, syntax-dir 
+\newcommand{\wtthm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttdm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttsddm}{|-^{\fiddle{\mathsf{HM}}}_{\fiddle{\mathsf{sd}}}}       % DM syntax-dir 
+\newcommand{\wtssddm}{|-^{\fiddle{\mathsf{DM}}_{\fiddle{\mathsf{poly}}}}_{\fiddle{\mathsf{sd}}}} % DM poly syntax-dir 
+%% bidir system 
+\newcommand{\wttbdup}{|-^{\wtt}_{|^|}}
+\newcommand{\wttbddown}{|-^{\wtt}_{|v|}}
+\newcommand{\wttbddelta}{|-^{\wtt}_{\delta}}
+\newcommand{\wtsbdup}{|-^{\wts}_{|^|}}
+\newcommand{\wtsbddown}{|-^{\wts}_{|v|}}
+\newcommand{\wtsbddelta}{|-^{\wts}_{\delta}}
+
+\newcommand{\lti}{\textsc{lti}\xspace}
+
+\newcommand{\oln}[2]{\ol{#1}^{#2}}
+
+\newcommand{\FG}{F^{\mathsf{G}}}              % flat givens
+\newcommand{\FGs}{\ol{F}^{\mathsf{G}}} 
+\newcommand{\CG}{C^{\mathsf{G}}}              % canonical givens 
+\newcommand{\CGs}{\ol{C}^{\mathsf{G}}}
+\newcommand{\SW}{S^{\mathsf{W}}}              % source wanteds
+\newcommand{\SWs}{\ol{S}^{\mathsf{W}}} 
+\newcommand{\FW}{F^{\mathsf{W}}}              % flat wanteds
+\newcommand{\FWs}{\ol{F}^{\mathsf{W}}} 
+\newcommand{\CW}{C^{\mathsf{W}}}              % canonical wanteds
+\newcommand{\CWs}{\ol{C}^{\mathsf{W}}} 
+\newcommand{\PW}{P^{\mathsf{W}}}              % proper implication wanteds
+\newcommand{\PWs}{\ol{P}^{\mathsf{W}}} 
+\newcommand{\C}{C}              % canonical constraints
+\newcommand{\Cs}{\ol{C}} 
+
+\newcommand{\cgen}{\vdash_{\hspace{-3pt}g}}    % constraint generation
+\newcommand{\msolv}{\vdash_{\hspace{-3pt}m}}   % main solver
+\newcommand{\lsolv}{\vdash_{\hspace{-3pt}\tt simpl}}   % single level solver
+\newcommand{\precan}{\vdash_{\hspace{-3pt}\tt pre}}  % pre-canonicalizer
+\newcommand{\splitproper}{\vdash_{\hspace{-3pt}\tt split}}  % pre-canonicalizer
+\newcommand{\canon}{\vdash_{\hspace{-3pt}\tt can}}  % canonicalizer
+\newcommand{\isolv}{\vdash_{\hspace{-3pt}i}}   % interaction solver
+
+\newcommand{\precanarrow}{\rightsquigarrow}
+\newcommand{\canonarrow}{\rightsquigarrow}
+
+
+%% \subtitle{Doctoral Dissertation Proposal} 
+%% \department{Microsoft Research}
+%% \reportmonth{March}
+%% \reportyear{2009}
+
+% Just in case you have more then 3 committee members
+% \committeememberfour{Member4 Name}
+% \committeememberfive{Member5 Name}
+% \committeemembersix{Member6 Name}
+
+
+%
+% PDF Setup -- You should not need to change this
+%
+%% \hypersetup{
+%%     colorlinks,
+%%     linkcolor={blue},
+%%     citecolor={blue},
+%%     filecolor={black},
+%%     urlcolor={black},
+%%     pdftitle={\thetitle},
+%%     pdfauthor={\theauthor},
+%%     pdfsubject={Dissertation Proposal},
+%%     pdfkeywords={\theauthor},
+%%     pdfstartpage={1}
+%% }
+
+\usepackage{xspace} 
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+
+%% \renewcommand{\topfraction}{0.95}
+%% \renewcommand{\textfraction}{0.02}
+%% \renewcommand{\floatpagefraction}{0.8}
+
+
+\newcommand{\authornote}[3]{{\sc\color{#2} #1} {\color{#2}{#3}}}
+\renewcommand{\authornote}[3]{}
+\newcommand\tom[1]{\authornote{tom}{red}{#1}}
+\newcommand\ms[1]{\authornote{martin}{blue}{#1}}
+\newcommand\simon[1]{\authornote{simon}{red}{#1}}
+\newcommand\dv[1]{\authornote{dv}{blue}{#1}}
+
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}\xspace}
+
+
+\newcommand{\cast}[2]{{#1}\blacktriangleright{#2}}    % Term casting
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+\newcommand{\eqtype}[2]{{#1}\mathbin{\!\sim\!}{#2}}
+
+\newcommand{\len}[1]{\mid\!{#1}\!\mid}
+
+\newcommand{\turnst}{\mathrel{\vdash_{\hspace{-2pt}\tiny \tykind}}}
+\newcommand{\turnsc}[1]{\mathrel{\vdash_{\hspace{-2pt}\tiny \cokind}^{\hspace{-2pt}\tiny #1}}}
+
+\newcommand{\phis}{\ol{\phi}}
+\newcommand{\SND}{\textsc{snd}\xspace}
+\newcommand{\ANY}{\textsc{any}\xspace}
+
+\newcommand{\de}{d}
+
+\authorinfo{Dimitrios Vytiniotis}{Microsoft Research Cambridge, UK}{{\tt dimitris@microsoft.com}}
+\authorinfo{Simon Peyton Jones}{Microsoft Research Cambridge, UK}{{\tt simonpj@microsoft.com}}
+\authorinfo{Tom Schrijvers\thanks{Post-doctoral researcher of the Fund for Scientific Research - Flanders.}}{Katholieke Universiteit Leuven, Belgium}{{\tt tom.schrijvers@cs.kuleuven.be}}
+
+\newcommand{\simple}[1]{{\bf simp}[#1]} 
+\newcommand{\proper}[1]{{\bf prop}[#1]}
+\newcommand{\deferred}[2]{{\bf def}{[#1]}_{#2}}
+
+
+\begin{document} 
+\makeatactive 
+%% \conferenceinfo{ICFP'09,} {August 31 -- September 2, 2009, Edinburg, Scotland.}
+%% \CopyrightYear{2009}
+
+\title{{\tt let} should not be generalized}
+
+\maketitle
+
+
+\begin{abstract}
+From the dawn of time, all derivatives of the classic Hindley-Milner type system
+have supported implicit generalisation of local @let@-bindings.
+Yet, as we will show, for more sophisticated type systems 
+implicit @let@-generalisation imposes a disproportionate complexity 
+burden.
+Moreover, it turns out that the feature is very seldom 
+used, so we propose to eliminate it.
+The payoff is a substantial simplification, both of the specification
+of the type system, and of its implementation.
+
+% Generalized algebraic datatypes (GADTs) and type functions are extremely useful for 
+% providing compile-time guarrantees about program correctness. However, coming up with 
+% a predictable and well-specified type inference algorithm in the presence of those features
+% is difficult. In previous work we showed how to perform type inference for GADTs alone,
+% where @let@-bound expressions may be generalized to get only constraint-free polymorphic types. 
+% 
+% In this paper we examine the feasibility of practical, sound and complete type inference for GADTs
+% and type functions depending on the type system's generalization choice for @let@-bound expressions.
+% Surprisingly, and contrary to Hindley-Milner and to our previous work, we discover that a practical, 
+% sound and complete implementation of type inference for GADTs and type functions is 
+% incompatible with local @let@-bound generalization.
+\end{abstract}
+
+\category{D.3.2}{Programming Languages}   
+                {Language Classifications}
+                [Functional Languages]
+\category{F.3.3}{Logics and Meanings of Programs}   
+                {Studies of Program Constructs}
+                [Type Structure]
+\terms
+Algorithms, Languages
+
+\keywords
+Haskell, type inference, type families, GADTs
+
+%===============================================================================
+\section{Introduction}
+
+Academic papers about type systems usually propose to \emph{add} a new feature to an
+existing type system.  This paper is different: we propose to \emph{remove} a
+feature.
+
+%% \dv{Andrew Kennedy had a nice suggestion: cite also the paper that first introduced
+%% the value restriction -- it was also a paper that ``removed'' a feature 
+%% (or restricted it at least).}  \simon{I do that, but in Section~\ref{s:summary-of-problem}.}
+
+From its inception, a central feature of the influential Hindley-Milner
+type system~\cite{Milner78,damas:principal} was that 
+type system was that 
+% Too much detail for this point in the paper
+%    (local and top-level) 
+@let@-bindings are generalised.  
+For example, consider
+\begin{code}
+  wuggle x = let singleton y = [y]
+             in (singleton True, singleton 'w')
+\end{code}
+Here the locally-bound function @singleton@ is implicitly generalised, 
+to $\forall a. a \to @[@a@]@$. As a result, @singleton@ can be called at
+two different types in the body of the @let@.  
+
+Although generalisation of @let@ bindings
+is taken for granted by any red-blooded functional
+programmer, this paper argues for its abolition, at least for
+local bindings.  We make the following contributions:
+\begin{itemize*}
+\item While generalisation for local @let@ bindings is
+straightforward in Hindley-Milner, we show that it becomes much more complicated
+in more sophisticated type systems.
+The extensions we have in mind include functional dependencies~\cite{jones:fundeps},
+GADTs~\cite{xi:guarded-datatypes}, units of measure~\cite{Kennedy96}, and type functions~\cite{chak-etal:ATs,chak-etal:at-syns} (Section~\ref{s:extensions}).
+The only technically-straightforward way to combine these 
+developments with @let@-generalisation
+has unpalatable practical consequences (Section~\ref{s:problem}), 
+that appear to be unavoidable (Section~\ref{s:choices}).
+
+\item We show that generalisation for local @let@ bindings is 
+seldom used; that is, if they are never
+generalised, few programs fail to typecheck (Section~\ref{s:evidence}).  We base this
+claim on compiling hundreds of public-domain Haskell packages, containing hundreds of thousands
+lines of code.  Furthermore, those programs that do fail are readily fixed by adding a type signature.
+
+\item Rather than fix on a particular set of ``sophisticated extensions'',
+we present \theThing{X}, a type system with qualified types, parameterised over a 
+constraint domain X (Section~\ref{s:formal}).  
+Thus \theThing{X} stands in the tradition of HM(X) \cite{sulzmann-odersky-wehr:journal}, 
+and Jones's OML \cite{jones:thesis}, but
+unlike HM(X) we deal with {\em local assumptions} introduced, for example, by GADTs and type signatures, 
+and unlike OML we deal with both \emph{type equalities} and local assumptions .
+
+\item We show that \theThing{X} enjoys sound and efficient type inference, conditional on quite intuitive  
+      requirements from the type inference constraint simplifier (Section~\ref{s:formal}). Unsurprisingly, 
+      completeness does not hold due to the {\em ambiguity} problem, a recurring situation in type systems for Haskell. 
+      Though we do not formally show completeness, we propose a novel way to address 
+      ambiguity (Section~\ref{sect:ambiguity}) and recover completeness.
+      \dv{Reworded. I want to say here that the real contribution is that the simplifier called at top-level @let@s can do as much 
+          simplification as it wants \ldots but what does it mean ``as much as it wants'' if we don't have completeness anyway?}
+\end{itemize*}
+
+In short, we argue that we should simply abandon generalisation
+for local @let@s entirely, thereby providing a substantial 
+simplification at almost no cost to the programmer.
+All of this only applies to \emph{local}, or nested bindings (such as @singleton@), and
+not for \emph{top-level} bindings (such as @wuggle@).  As we show in Section~\ref{s:formal}, 
+in the case of top-level bindings the technical difficulties
+all go away, and we can easily generalise as before. 
+Moreover, we still support for polymorphic local bindings by supplying 
+explicit type signature.   Only \emph{local} bindings with \emph{inferred types} 
+are affected.
+
+
+% Specifically, the contributions of this paper are: 
+% \begin{itemize} 
+%   \item We show how type inference for GADTs and type functions 
+%         is affected by various generalization choices. 
+%   \item We show that practical and complete type inference for these features 
+%         is incompatible with {\em local} @let@-bound generalization 
+%         (Annotated local @let@-bound expressions do not cause similar problems). 
+%   \item Top-level @let@-bound expressions are still free to generalize 
+%        (and quantify over constraints).
+%   \item Forbiding generalization of local @let@-bindings provides 
+%         a uniform restriction that replaces the confusing monomorphism restriction.
+%   \item We show a case study that demonstrates that only a very small fragment of Haskell programs
+%         actually uses local @let@-bound polymorphism and hence removing this feature is possible. 
+%         \dv{And we will have to confirm that \ldots} The brocken packages require only a few type annotations to 
+%         make the generalizations explicit.
+% \end{itemize}
+
+
+\section{Motivation} \label{s:extensions}
+
+The Hindley-Milner type system is a masterpiece of design.  It
+offered a big step forward in expressiveness (parametric polymorphism),
+at very low cost.  The cost is low in several dimensions: the type
+system is technically easy to describe, and an inference algorithm is
+both sound and complete with respect to the specification.  And it
+does all this for programs with no type annotations at all!
+
+A central feature of the Hindley-Milner system is that @let@-bound 
+definitions are \emph{generalised}.  For example, consider the slightly
+artificial definition
+\begin{code}
+  f x = let g y = (x,y) in ...
+\end{code}
+The definition for @g@ is typed in an environment in which $@x@::a$,
+and the inferred type for @g@ is $\forall b. b -> (a,b)$.  This type is polymorphic
+in $b$, but not in $a$, because the latter is free in the type environment
+at the definition of @g@.  This side condition, that @g@ should be generalised
+only over variables that are not free in the type environment, is the only
+tricky point in the entire Hindley-Milner type system.
+
+Type systems advanced rapidly in the following 25 years, both in expressiveness
+and (less happily) in complexity.  One particular way in which they have advanced
+is in the form of \emph{constraints} that they admit:
+\begin{itemize*}
+\item The base Hindley-Milner system admits just one constraint, namely the equality
+of two types, which we write $\eqtype{\tau_1}{\tau_2}$.  For example, 
+the application of a function of type $\tau_1 \to \tau_2$ to an argument of type
+$\tau_3$ gives rise to an equality constraint $\eqtype{\tau_1}{\tau_3}$.
+
+\item Haskell's type classes add \emph{class constraints}
+\cite{wadler-blott:type-classes,hall-etal:class-haskell}.  
+For example, the constraint
+$@Eq@\;\tau$ requires that the type $\tau$ be an instance of the class @Eq@.  Haskell
+goes further, and allows \emph{abstraction} over constraints.  For example the @member@
+function has type
+@member :: Eq a => a -> [a] -> Bool@,
+which says that @member@ may be called at any type $\tau$, but that the constraint 
+$@Eq@\;\tau$ must be satisfied at the call site.
+
+\item Mark Jones extended multi-parameter type classes with \emph{functional dependencies} 
+in 2001 \cite{jones:fundeps}.  This feature turned out to be tremendously
+useful in practice, and gave rise to a whole cottage industry of programming techniques
+that amounts to programming arbitrary computation at the type level.
+We omit the technical details here but the underlying idea was that conjunction of
+two class constraints $C\;\tau\;\upsilon_1$ and $C\;\tau\;\upsilon_2$ gives rise to an additional
+equality constraint $\eqtype{\upsilon_1}{\upsilon_2}$.
+
+\item Generalised Algebraic Data Types (GADTs) added a new twist to equality constraints
+by supporting \emph{local} equalities \cite{xi:guarded-datatypes,pj+:simple-gadt}.
+We will discuss GADTs further in Section~\ref{s:gadt}.
+
+\item Kennedy's thesis~\cite{Kennedy96} describes how to accommodate \emph{units of measure} in the 
+type system so that, for example, one may write
+\begin{code}
+  calcDistance :: num (m/s) -> num s -> num m
+  calcDistance speed time = speed * time
+\end{code}
+thereby ensuring that the first argument is a speed in metres/second, 
+and similarly for the other argument and result.  The system supports polymorphism,
+so that multiplication has type
+\begin{code}
+  (*) :: num u1 -> num u2 -> num (u1*u2)
+\end{code}
+There is, necessarily, a non-structural notion of type equality.  For example,
+to typecheck the definition of @calcDistance@ the type engine must reason that
+$\eqtype{@(m/s)*s@\;}{\;@m@}$
+This is an ordinary equality constraint, but there is now a non-standard
+equality theory so the solver becomes more complicated.
+
+\item More recently, inspired by the notion of associated types in object-oriented
+languages, we have proposed and implemented a similar notion in 
+Haskell \cite{chak-etal:ATs,chak-etal:at-syns}.
+The core feature is that of a \emph{type-level function}.  We elaborate in 
+Section~\ref{s:type-fun}.
+\end{itemize*}
+It is not our purpose to argue the case for these individual features. 
+Rather, we simply observe (a) that they are popular with programmers, and (b) that
+they all affect the language of type constraints, and in particular, the equality 
+theory on types.
+Our main point is to show that the ``small tricky
+point'' of Hindley-Milner, the implicit generalisation of local @let@
+bindings, becomes a major obstacle when combined with features
+such as those we have mentioned above.
+
+\subsection{Abstracting over constraints} \label{s:gadt}
+
+Consider this definition:
+\begin{code}
+  data R a where 
+    RBool :: (a ~ Bool) => R a 
+    RInt  :: (a ~ Int)  => R a 
+\end{code}
+Here @R@ is a GADT.
+Pattern-matching on a value of type @(R a)@ gives information about
+the type @a@. For example, this function is well-typed:
+\begin{code}
+  h1 :: R a -> a
+  h1 RBool = True
+  h1 RInt  = 42
+\end{code}
+In the @RBool@ branch we know that $\eqtype{@a@}{@Bool@}$, so it is
+right to return a @Bool@, namely @True@; in the @RInt@ branch $\eqtype{@a@}{@Int@}$
+so we return an @Int@, namely @42@.
+Now consider this function definition:
+\begin{code}
+  fr :: a -> R a -> Bool
+  fr x y = let g z = not x  -- not :: Bool -> Bool
+           in case y of
+              RBool -> g ()
+              RInt  -> True
+\end{code}
+The reader is urged to pause for a moment to consider whether @fr@'s
+definition is well-typed.  After all, @x@ clearly has type @a@,
+and it is passed as an argument to the boolean function @not@.  Any
+normal Hindley-Milner type checker would unify @a@ with @Bool@ and
+produce a type error.
+
+Yet there is a type for @g@ that would make the program
+typecheck, namely
+\begin{code}
+  g :: forall b. (a ~ Bool) => b -> Bool
+\end{code}
+That is, rather than \emph{rejecting} the constraint $\eqtype{@a@}{@Bool@}$,
+we \emph{abstract over it}, thereby deferring the (potential) type error to 
+@g@'s call site.  At any such call site, we must provide evidence that $\eqtype{@a@}{@Bool@}$,
+and indeed we can do so in this case, since we are in the @RBool@ branch of the
+match on @y@.
+
+In short, to find the most general type for @g@, we must abstract over
+the equality constraints that arise in @g@'s right hand side.  We do
+not \emph{seek} this outcome: in our opinion, most programmers would
+expect @fr@'s definition to be rejected, as we discuss shortly
+(Section~\ref{s:problem}).  But the fact is that in a system admitting
+equality constraints, the principal type for @g@ is the one written
+above.
+
+The very same issue arises with type-class constraints.  Consider:
+\begin{code}
+  data S a where 
+    MkS :: Show a => a -> S a 
+\end{code}
+The data constructor @MkS@ takes a @(Show a)@ constraint as its argument,
+and, dually, makes it available inside a pattern match.  Hence, for example,
+this function is well-typed:
+\begin{code}
+  h2 :: S a -> String
+  h2 (MkS x) = show x  
+        -- show :: Show a => a -> String
+\end{code}
+The @(Show a)@ constraint that arises from the call of @show@ is
+discharged by the pattern match, so the type of @h1@ can be fully
+polymorphic.  (Haskell 98 does not offer data constructors that behave like
+@MkS@ --- i.e. where pattern matching can discharge type-class 
+constraints from the body of the match --- but GHC does, and they are
+very useful in practice.)
+
+Now consider this definition of @fs@:
+\begin{code}
+  fs :: a -> S a -> Bool
+  fs x y = let g z = show x
+           in case y of
+              MkS v -> show v ++ g ()
+\end{code}
+Again, the most general type of @g@ is
+\begin{code}
+  g :: forall b. (Show a) => b -> String
+\end{code}
+where we abstract over the @(Show a)@ constraint even though @g@ is not
+polymorphic in @a@.
+Given this type, the call to @g@ is well typed, as is the whole definition of @fs@.
+It should be obvious that the two examples differ only in the kind of
+constraint that is involved.  
+
+\subsection{So what is the problem?} \label{s:problem}
+
+So what is the problem?  In general, type inference can usefully be
+viewed as a process of (a) generating and (b) solving constraints
+\cite{pottier:pierce-chapter}.  For a @let@ binding, we infer the type $\tau$ of the
+right-hand side, gathering its type constraints $Q$ at the same time.
+Then we typically \emph{generalise} the type, by universally
+quantifying over the type variables $\tup{a}$ that are free in $\tau$
+but are not mentioned in the type environment.  
+But what about $Q$?
+One robust and consistent choice 
+(made, for example, by Pottier\cite{pottier:pierce-chapter,simonet-pottier-hmg-toplas})
+is this:
+\begin{description}
+\item[GenAll:] Abstract over \emph{all} the
+constraints $Q$, regardless of whether the constraint mentions the quantified
+type variables $\tup{a}$, to form the 
+type $\forall \tup{a}. Q \Rightarrow \tau$.
+\end{description}
+However \GenAll{} has serious disadvantages, of two kinds.  First, and most 
+important, there are costs to the programmer:
+\begin{itemize}
+\item It leads to unexpectedly complicated types, such as those for
+@g@ in Section~\ref{s:gadt}.
+The larger the right-hand side, the more 
+type constraints will be gathered and abstracted over.  For 
+type-class constraints this might be acceptable, but equality constraints
+are generated in large numbers by ordinary unification.
+
+Although they do not appear in the program
+text, these types may be \emph{shown} to the programmer by an IDE; and 
+must be \emph{understood} by the programmer if she is to know which
+programs will typecheck and which will not.
+
+\item There are strong software-engineering 
+reasons not to generalise constraints unnecessarily,
+because doing so postpones type errors from the definition of @g@ to (each of) its 
+occurrences.  If, for example, @g@ had been called in the @RInt@ branch 
+of @fr@, as well as the @RBool@ branch, a mystifying error would ensue: 
+``Cannot unify @Int@ with @Bool@''.  Why?  Because the call to @g@ would
+require $\eqtype{@a@}{@Bool@}$ to be satisfied and, and combined with the local
+knowledge that $\eqtype{@a@}{@Int@}$, the unsatisfiable constraint $\eqtype{@Int@}{@Bool@}$ ensues.
+To understand
+such errors the programmer will have to construct in her head the principal type for @g@,
+which is no easy matter.  Moreover, one such incomprehensible error will be reported
+for each call of @g@.
+\end{itemize}
+Second, there are costs to the type inference engine:
+\begin{itemize}
+\item At \emph{each call site} of a generalized expression, the previously
+abstracted large constraints have to be shown satisfiable. 
+This makes efficient type inference harder to implement.
+
+\item Almost all existing Haskell type inference engines (with the exception
+of Helium \cite{heeren:helium}) use the standard Hindley-Milner algorithm, whereby
+unification (equality) constraints are solved ``on the fly''
+using in-place update of mutable type variables
+\cite{pj-shields:arbitrary-rank}.  This is simple and efficient,
+which is important since equality constraints are numerous.  (In
+contrast the less-common type-class constraints are gathered
+separately, and solved later.)
+
+Under \GenAll{}, we can no
+longer uncritically solve unification constraints on the fly.  An
+equality of the form $\eqtype{a}{\tau}$ must be suspended (i.e. not
+solved) if $a$ is free in the environment at some enclosing @let@
+declaration.  Moreover, in compilers with a typed intermediate language, such as GHC,
+each abstracted constraint leads to an extra type or value parameter to the function,
+and an extra type or value argument at its occurrences.
+\end{itemize}
+These costs might be worth bearing if there was a payoff.  
+But in fact the payoff is close to zero:
+\begin{itemize}
+\item Programmers do not expect @fr@ and @fs@ to typecheck, and will hardly 
+be delirious if
+they do so in future.  (Indeed, GHC currently rejects both @fr@ and @fs@, with no complaints.)
+\item The generality of @fr@ and @fs@ made a difference only because the occurrence of
+@g@ was under a pattern-match that bound a new, local constraint. Such pattern matches are
+rare, so in almost all cases the additional generalisation is fruitless.  But it
+cannot be omitted (at least not without a rather ad-hoc pre-pass) because when processing
+the perfectly vanilla definition of @g@ the typechecker does not know whether or not @g@'s
+occurrences are under pattern-matches that bind constraints.
+\item In an inference algorithm, it turns out that we need a new form of constraint,
+an \emph{implication constraint}, that embody deferred typing problems (Section~\ref{s:implications}).  
+Under \GenAll{} it
+is necessary to abstract over implication constraints too, which further complicates
+both the programmer's life (because she sees these weird types), and the implementation
+(because abstracting over implications is tricky to implement).
+\end{itemize}
+In short, we claim that generalising over all constraints carries significant costs,
+and negligible benefits.  Probably the only true benefit is that \GenAll{} validates
+\emph{let-expansion}; that is, $@let@\;x=e\;@in@\;b$ typechecks if and only if
+$b[e/x]$ typechecks.  The reader is invited to return to @fr@ and @fs@, to observe
+that both do indeed typecheck with no complications if @g@ is simply inlined.
+Let-expansion is a property cherished of type theorists, but we believe that its 
+price has become too high.
+
+\subsection{Our proposal} \label{s:nogen} \label{s:summary-of-problem}
+
+If \GenAll{} is a poor choice, what else can we do?  Our proposal is simple and
+radical: 
+\begin{description}
+\item[\NoGen] Do not generalise un-annotated local @let@-bindings \emph{at all}.  
+That is, simply omit the entire generalisation step; the definition is
+completely monomorphic.  
+For \emph{annotated} local @let@-bindings, $@let@\;x@::@\sigma=e_1\;@in@\;e_2$, 
+where the programmer supplies a (possibly polymorphic)
+type signature $\sigma$, use that type signature.  Use \GenAll{} for top-level bindings.
+\end{description}
+Notice that \NoGen{} applies only to \emph{local} (i.e. non-top-level) 
+@let@-bindings.  For top-level bindings, the type environment is empty, and it
+turns out that all the difficulties described in Section~\ref{s:problem} 
+disappear.
+
+As we show in Section~\ref{s:choices},
+the typing rules for \NoGen{} are simple.
+Better still, its implementation is simple: generalisation can simply
+be omitted, and unification can be eager just as in Hindley-Milner.
+
+Under \NoGen{}, both @fr@ and @fs@ are rejected, which is fine; we did not
+seek to accept them in the first place.  
+But hang on!  \NoGen{} means that some vanilla ML or Haskell 98 functions
+that use polymorphic local definitions, such as 
+@wuggle@ in the Introduction, will be rejected.  That is \NoGen{} is not
+conservative over Haskell 98.
+Surely programmers will hate that?  
+
+Actually not.  In Section~\ref{s:evidence} we will present evidence that 
+programmers almost never use locally-defined values in a polymorphic way.
+In the rare cases where a local value \emph{is} used polymorphically, the
+programmer can readily evade \NoGen{} by simply supplying a type signature.
+
+% \subsection{Summary so far}
+
+In short, generalisation of local @let@ bindings is a device
+that is almost never used, and its abolition yields a dramatic simplification
+in both the specification and implementation of a typechecker.
+The situation is strongly reminiscent of the debate over ML's \emph{value
+restriction}.  In conjunction with assignment, unconditional generalisation is unsound.
+Tofte proposed a sophisticated work-around \cite{Tofte90}.  But Wright subsequently 
+proposed the value restriction, whereby only syntactic values are generalised \cite{wright:value-restriction}.
+The reduction in complexity was substantial, and the loss of expressiveness
+was minor, and Wright's proposal was adopted.
+
+The rest of this paper fleshes out our argument in several ways: 
+\begin{itemize*}
+\item Can we be less Draconian than \NoGen?
+We explore (and ultimately reject) other choices intermediate
+between \GenAll{} and \NoGen{} (Section ~\ref{s:choices}).
+\item \NoGen{} rejects some Haskell 98 programs.  How bad is that? 
+We give quantitative evidence that the damage is negligible (Section~\ref{s:evidence}).
+\item Does \NoGen{} solve the problems of Section~\ref{s:problem}?  
+We prove that it does (Section~\ref{s:formal}).
+\end{itemize*}
+
+\section{Type system options for let-bindings}   \label{s:choices}
+
+In this section we systematically analyse 
+a range of options for typing @let@-bound expressions 
+in the type system specification. 
+The typing relation takes the conventional 
+form $Q;\Gamma \vdash e : \tau$, to be read as: 
+under the constraint $Q$, the expression $e$ is typeable
+in the typing environment $\Gamma$ with type $\tau$. 
+
+%% Let us assume that we are 
+%% inferring a type for the following expression: 
+%% \[ @let@\;x = e_1\;@in@\;e_2 \] 
+%% and where we: 
+%% \begin{itemize} 
+%%   \item let $Q$ be the typing constraint generated from $e_1$, and 
+%%   \item let $\tau$ be the inferred type (prior to constraint solving) of $e_1$.
+%% \end{itemize} 
+%% In general, the typing rules take the form
+%% $$ Q;\Gamma \vdash e : \tau $$
+%% meaning that under constraints $Q$ and type environment $\Gamma$ the term $e$ has type $\tau$.
+
+\subsection{\GenAll{}: generalise all constraints} 
+
+Here is the typing rule for @let@ under the \GenAll{} approach:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf Yes}}, 
+             \text{Generalization: {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q_1;\Gamma \vdash e_1 : \tau_1  \quad \as = ftv(\tau_1) - ftv(Q,\Gamma)  \\ 
+   Q;\Gamma,(x{:}\forall\as. Q_1 \Rightarrow \tau_1) \vdash e_2 : \tau_2 \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+%% \simon{I changed the rule to make explicit that we generalise over all
+%% constraints.  The previous version gives more flexibility in the rule,
+%% but types no more programs, and I tied myself in knots trying to explain it.
+%% The old rule is in comments.}\dv{That's fine!}
+% \[ \begin{array}{c}
+%    \ruleform{\text{Qualified types: {\bf Yes}}, 
+%              \text{Generalization: {\bf Yes}}} \\ \\ 
+%    \prooftree
+%    \begin{array}{c} 
+%    QQ_1;\Gamma \vdash e_1 : \tau_1  \quad \as = ftv(\tau_1) - ftv(Q,\Gamma)  \\ 
+%    Q;\Gamma,(x{:}\forall\as Q_1 \Rightarrow \tau_1) \vdash e_2 : \tau_2 \vspace{1pt}
+%    \end{array}
+%   ------------------------------------------------------------{let} 
+%    Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+%    \endprooftree 
+% \end{array} 
+% \]
+% Although this rule permits generalisation over a \emph{some} constraints $Q_1$,
+% rather than \emph{all constraints} $QQ_1$, an inference algorithm will generalise
+% over all constraints since that yields the most general type.
+
+\GenAll{} has no technical shortcomings, but we have argued that it 
+is undesirable in practice, so we seek alternatives.
+
+% 
+% \begin{example}[Impossibility of eager solving]
+% Consider the following code, involving GADTs: 
+% \begin{code} 
+%   data R a where 
+%     RBool :: (a ~ Bool) => R a 
+%     RInt  :: (a ~ Int)  => R a 
+% 
+%   h :: forall a. a -> T a 
+% 
+%   foo = \x -> let f = not x 
+%               in case (h x) of 
+%                    RBool -> f 
+%                    RInt -> (x > 0) 
+% \end{code} 
+% In this example @f@ is an ordinary Hindley-Milner function. 
+% The constraint that we get out of typing the definition of @f@ is 
+% that $(\alpha \sim @Bool@)$ where $\alpha$ is the unification variable that stands for the type of 
+% @x@. The question is: should the algorithm unify away the constraint and make $\alpha \mapsto @Bool@$, 
+% hence giving type $@Bool@ \to @Bool@$ to @f@, or should it lazily give @f@ the following 
+% qualified type: 
+% \[   (\alpha \sim @Bool@) \Rightarrow @Bool@ \] 
+% If the algorithm equates $\alpha$ to @Bool@ eagerly, the second branch of the case will be 
+% ill-typed, or the branch will be proclaimed as ``inaccessible''. 
+% 
+% However, the program {\em is typeable} if @f@ gets the qualified type 
+% $\alpha \sim @Bool@ \Rightarrow @Bool@$. The first branch discharges the constraint that @f@ requires
+% using the constraint that @RBool@ brings into scope, whereas the second branch simply uses
+% the constraint that @RInt@ brings into scope (namely that $\alpha \sim @Int@$) to type the right-hand
+% side @x > 0@. 
+% \end{example}
+% 
+% What the example demonstrates is that, if the specification allows qualified types with equalities
+% then the algorithm must refrain from eagerly unifying simple constraints, even for 
+% ordinary Haskell 98 expressions (such as @f@ above), as they may be used in GADT contexts later
+% on. At the very least, the algorithm should refrain from unifying constraints of the form 
+% $(\alpha \sim \tau)$ where $\alpha$ belongs in the environment. This is unsatisfactory for two reasons: 
+% \begin{itemize*} 
+%   \item The inferred types contain silly and long equality constraints
+%         that capture the environment variable requirements.
+%   \item At multiple use sites of the definitions, these environment constraints will be 
+%         re-thrown multiple times in the generated constraint set, potentially leading to 
+%         type inference efficiency problems. 
+% \end{itemize*} 
+% 
+% We conclude that Option B is unsatisfactory. 
+
+\subsection{\NoQual: Generalization without qualified types}  
+
+The undesirability of \GenAll{} concerned the abstraction of constraints, rather than 
+generalisation \emph{per se}.  What if the specification simply insisted that the 
+type inferred for a @let@ binding was always of form $\forall \tup{a}.\,\tau$, with no
+``$Q \Rightarrow$'' part?  This is easy to specify:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf No}}, 
+             \text{Generalization:  {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q;\Gamma \vdash e_1 : \tau_1 \quad \as = ftv(\tau_1) - ftv(Q,\Gamma)  \\ 
+   Q;\Gamma,(x{:}\forall\as @.@ \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree\end{array}
+\]
+When $Q$ is empty, this is the usual rule for the Hindley-Milner
+system.  In terms of an inference algorithm, what happens is this.
+Equality constraints are gathered from the right-hand side, but are
+\emph{completely solved} before generalisation.  A unique solution is guaranteed to
+exist, namely the most general unifier.  (In Hindley-Milner the
+constraints are solved on-the-fly but that is incidental.)  
+
+It turns out that this approach continues to work for a system that has GADTs
+only; indeed, it is precisely the one we describe in an earlier paper
+on that topic \cite{schrijvers+:outsidein}.  
+Again, a given set of constraints can always be uniquely solved (if a solution exists) by unification.
+
+Alas, adding type classes makes the system fail, in the sense of
+lacking principal types, because type-class constraints do not have
+unique solutions in the way that equality constraints do.
+For example, suppose that in the definition $@let@\;x=e_1\;@in@\;e_2$, that
+\begin{itemize*} 
+  \item The type of $e_1$ is $b \to b$.
+  \item $b$ is not free in the type environment.
+  \item The constraints $Q$ arising from $e_1$ are $Q = @Eq@\;b$.
+\end{itemize*} 
+We cannot solve $Q$ without knowing
+more about $b$ --- but in this case we propose to quantify over $b$.  
+If we quantify over $b$ the only reasonable type to attribute to $x$ is 
+$$x :: \forall b.\, (@Eq@\;b) \Rightarrow b \to b$$
+That is illegal under \NoQual{}.  As a result, $x$ has many incomparable
+types, such as $@Int@\to@Int@$ and $@Bool@\to@Bool@$, but no principal type.
+
+\subsection{\PartQual{}: Restricted qualified types and generalization}  \label{s:type-fun}
+
+We have learned that, if we are to generalise @let@-bound variables we
+must quantify over their type-class constraints (\NoQual{} did not
+work); but we have argued that it is undesirable to quantify over all
+constraints (i.e. \GenAll).  The obvious alternative is to quantify
+over type-class constraints, but \emph{not} over equality constraints.  More
+generally, can we identify a particular ``class'' of constraints over
+which the specification is allowed to abstract?  We call this choice
+\PartQual{}, and use a predicate $good(Q)$ to identify abstractable constraints:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf Restricted}}, 
+             \text{Generalization:  {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   QQ_1;\Gamma \vdash e_1 : \tau_1 \quad \as = ftv(\tau_1) - ftv(Q,\Gamma)  \\ 
+   good(Q_1) \quad Q;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+The problem with this approach is that it is not clear what such class of constraints
+would be. It is not enough to pick out equality constraints, because some
+equality constraints behave like type class constraints. To see this, we must introduce
+type functions, a recent extension to Haskell.
+
+A \emph{type function} is a type-level function defined by a set of
+non-overlapping top-level equations.  For example:
+\begin{code}
+  type family F a 
+  type instance F Int  = Int
+  type instance F Bool = Int
+\end{code}
+Type functions are most useful in conjunction with type classes
+(see~\cite{chak-etal:ATs,chak-etal:at-syns}), but here we study them in isolation.
+
+Now, in the definition $@let@\;x=e_1\;@in@\;e_2$, suppose that
+\begin{itemize*} 
+  \item The type of $e_1$ is $b \to b$.
+  \item $b$ is not free in the type environment.
+  \item The constraints $Q$ arising from $e_1$ are $Q = \eqtype{F\;b}{@Int@}$.
+\end{itemize*} 
+We cannot solve the constraint, so we must quantify over it.
+Had we instead chosen a more specific type instead of $b$
+--- remember, this is the declarative specification, not an algorithm ---
+then we could we could type $e$ with $e : @Int@ \to @Int@$ or $e : @Bool@ \to @Bool@$,
+because the corresponding constraints $\eqtype{@F@\;@Int@}{@Int@}$ and $\eqtype{@F@\;@Bool@}{@Int@}$ 
+are soluble using the top-level axioms.
+Alas, neither of these types for $x$ is more
+general than the other, so we lose principal types.
+The only reasonable type\footnote{Even if
+@F@ had a \emph{unique} solution for $\eqtype{@F@\;b}{@Int@}$ --- for example,
+suppose the axiom @F Int = Int@ had not been introduced ---
+we should \emph{still} quantify over the constraint, because we 
+assume an ``open world'' in which new axioms may be introduced at any time.}
+to attribute to $x$ is 
+$$x :: \forall b.\, (\eqtype{F\;b\;}{\;@Int@}) \Rightarrow b \to b$$
+Well then, can we modify $good(Q)$ to quantify over type class constraints, and equalities involving
+type functions, but not over equalities that mention no type functions?
+No, that does not work either.  Suppose the constraint was $(\eqtype{@G@\; b\; @Int@\;}{\;@Int@})$,
+where we have
+\begin{code}
+  type family G a b
+  type instance G b Int = b
+\end{code}
+Using the @type instance@ to rewrite the constraint gives an
+\emph{ordinary} equality $\eqtype{b}{@Bool@}$ which we are not suppose
+to abstract.  At this stage it is clear that \PartQual{} has entered a death spiral,
+and we give up attempts to resuscitate it.
+
+% 
+% 
+% Assume moreover that $F\;\beta$ is irreducible using the top-level 
+% type function axiom $F\;@Int@ \sim @Int@$\footnote{Notice that we cannot equate $\beta$ to @Int@ as in an {\em open world} we may
+% discover later another axiom $F\;@Char@ \sim @Int@$.}.
+% 
+% If the algorithm strategy is to generalize over $\beta$ to get type $\forall b @.@ b \to b$ then,  
+% for type soundness, it has to additionally defer a constraint of the form $\forall b. F\;b \sim @Int@$. 
+% The latter is not true in all possible extensions of the world. 
+% 
+% This breaks inference completeness, as the type system specification
+% could have clairvoyantly guessed $\beta = @Int@$, which could have made the expression 
+% typeable with the monomorphic type $@Int@ \to @Int@$. 
+% 
+% The suspicious reader may worry that the previous example relies on the algorithm being ignorant
+% of the fact that there exists only a single axiom for a given type function and hence that 
+% the problem has to do something with the world being open. The next example shows that Option A 
+% fails even without such assumptions. 
+% 
+
+% \begin{example}[Impossibility of alg. generalization] 
+% Assume that: 
+% \begin{itemize*} 
+%   \item $C = F\;\alpha\;\beta \sim @Int@$, and 
+%   \item $\tau = \beta \to \beta$, where now $\alpha$ is in the environment variables.
+% \end{itemize*} 
+% Moreover, assume top-level axioms $F\;@Int@\;\tau \sim \tau$ and $F\;@Bool@\;@Bool@ \sim @Int@$. 
+% Finally, let the constraint from {\em the bod} of @let@-definition $e_2$ is $C' = \alpha \sim @Int@$. 
+% 
+% Clearly at the generalization point, the algorithm should not be looking at the 
+% body of the definition (for modularity) and has no best choice of discharging
+% the constraint (either giving $e_1$ type $@Int@ \to @Int@$ or $@Bool@ \to @Bool@$) -- even knowing that the only axioms about $F$ are the given ones. 
+% Hence, the only sound thing it can do is give type $\forall b @.@ b \to b$ and defer the constraint $\forall b @.@ F\;\alpha\;b \sim @Int@$. 
+% Unfortunately, later on, when $\alpha$ is found out to be @Int@ this constraint is no longer dischargeable. 
+% 
+% The specification on the other hand, could already have guessed $\alpha$ to be @Int@, from which 
+% it could deduce that $\beta$ is @Int@, from which it could type the expression with the monomorphic
+% type $@Int@ \to @Int@$. 
+% \end{example} 
+% 
+% These examples suggests that algorithmically, generalization is bad. 
+% But not generalizing is equally bad, as the following example shows:
+% 
+% \begin{example}[Impossibility of alg. non-generalization]\label{ex:imp-non-gen}
+% Assume that: 
+% \begin{itemize*} 
+%   \item $C = F\;\alpha\;\beta \sim @Int@$, and 
+%   \item $\tau = \beta \to \beta$, where $\alpha$ is as before in the environment variables. 
+% \end{itemize*}
+% Assume top-level axioms $F\;@Int@\;\tau \sim @Int@$ and $F\;@Bool@\;@Bool@ \sim @Int@$. 
+% Should the algorithm generalize over $\beta$ or not? It turns out that in this case, 
+% and contrary to the previous ones, it {\em should generalize} and defer the 
+% constraint $\forall b @.@ F\;\alpha\;b \sim @Int@$, because {\em later} it will learn 
+% that $\alpha \sim @Int@$ from the body of the definition. Hence the deferred constraint will 
+% later become dischargeable. 
+% 
+% In order however for the algorithm to perform this reasoning, it should be able 
+% to examine the body of the definition, which, if possible at all, is not satisfactory 
+% for modular type inference!
+% \end{example} 
+% 
+% We conclude that Option A is unsatisfactory.
+
+% 
+% One might imagine that a natural such class of constraints would be 
+% constraints of the form $F\;\tau_1\;\tau_2 \sim \tau_3$ where no top-level axiom can be used to 
+% rewrite those axioms in any possible way. This does not work however, if we consider
+% again Example~\ref{ex:imp-non-gen}. In this particular example, the algorithm will 
+% actually quantify and generalize, giving type $\forall b @.@ F\;\alpha\;b \Rightarrow b \to b$ but the specification
+% would simply give type $\forall b @.@ b \to b$. Hence, the algorithm would infer types that would
+% not be allowed in the specification. Moreover the problem with having to defer all possible
+% equalities between variables in the environment also seems hard to avoid in this setting. 
+% 
+% \dv{A bit weak. Do we have something more precise?}
+
+\subsection{\NoGen{}: no generalization}\label{sect:positive} 
+
+The last, and much the simplest choice, is to perform no generalisation whatsoever
+for inferred @let@ bindings, as proposed in Section~\ref{s:nogen}.
+The typing rule is very simple:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf No}}, 
+             \text{Generalization:  {\bf No}}} \\ \\ 
+%%   \ruleform{\text{Generalization:  {\bf No}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q;\Gamma \vdash e_1 : \tau_1  \quad 
+   \quad Q;\Gamma,(x{:} \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+It seems clear that \NoQual{} and \PartQual{} are non-starters,
+and we have argued that \GenAll{}, while technically straightforward is
+practically undesirable.
+
+%% In the next section we substantiate our claim that \NoGen{} is not a significant 
+%% restriction, and we proceed in Section~\ref{s:formal} with formal results 
+\section{Experimental results}  \label{s:evidence}
+
+Our \NoGen{} proposal will reject some programs that would be
+accepted by any Haskell or ML compiler.  This is bad in two ways:
+\begin{itemize}
+\item Backward compatibility: existing programs will break.
+But how many programs break?  And how easy is it to fix them?
+\item Convenience: even for newly-written programs, 
+automatic generalisation is convenient.
+But how inconvenient is programming without it?
+\end{itemize}
+To get some quantitative handle on these questions we added a flag
+to GHC that implements \NoGen{}, and performed the following
+two experiments.
+
+\subsection{The boot libraries}
+
+We compiled all of the Haskell libraries that are
+built as part of the standard GHC build process, and 
+fixed all failures due to \NoGen{}.
+These libraries comprise some 30 packages, containing 533 modules,
+and 94,954 lines of Haskell code (including comments).
+
+In total we found that 20 modules (3.7\%) needed modification.
+The changes affected a total of 127 lines of code (0.13\%),
+and were of three main kinds:
+\begin{itemize}
+\item There are a few occurrences of a polymorphic
+function that could be defined at top level, but was
+actually defined locally.  For example @Control.Arrow.second@ 
+has a local definition for
+\begin{code}
+    swap ~(x,y) = (y,x)
+\end{code}
+\item One programmer made repeated use of the following pattern
+\par{\small
+\begin{code}
+  mappend a b = ConfigFlags {
+    profLib     = combine profLib,
+    constraints = combine constraints,
+    ...
+  }
+    where combine :: Monoid t => (ConfigFlags -> t) -> t
+          combine field = field a `mappend` field b
+\end{code}}
+(The type signature was added by ourselves.)
+Notice that @a@ and @b@ are free in @combine@, but
+that @combine@ is used for fields of many different types;
+for example, @profLib@::@Flag Bool@, 
+but @constraints@::@[Dependency]@.
+This pattern was repeated in many functions.  We fixed
+the code by adding a type signature, but it would arguably
+be nicer to make @combine@ a top-level function, and 
+pass @a@ and @b@ to it.
+
+\item The third pattern was this:
+\begin{code}
+  let { k = ...blah... } in gmapT k z xs
+\end{code}
+where @gmapT@ is a function with a rank-2 type:
+$$@gmapT@:: \forall a. @Data@\;a \Rightarrow (\forall b. @Data@\; b \Rightarrow b \to b) \to a \to a$$
+Here, @k@ really must be polymorphic, because it is passed to @gmapT@.
+GHC's libraries include the Scrap Your Boilerplate library of 
+generic-programming functions that make heavy use of higher
+rank functions, but in vanilla Haskell code one would expect 
+them to be much less common.
+\end{itemize}
+
+\subsection{Packages on Hackage}
+
+As a second, and much larger-scale, experiment we compiled all of the third-party 
+Haskell packages on the Hackage library,
+both with and without \NoGen{}, and recorded whether or not
+the package compiled successfully with the \NoGen{} flag on.  
+
+We found 793 packages that compiled faultlessly with the baseline
+compiler that we used.  When we disabled generalisation for local
+@let@ bindings, 95 of the 793 (12\%) failed to compile.  We made no
+attempt to investigate what individual changes would be needed to make the failed
+ones compile.  Since the chances of an entire package compiling
+without modification decreases \emph{exponentially} with the size of the package,
+so one would expect a much larger proportion of \emph{packages} to fail than
+of \emph{modules} (c.f. the 3.7\% of base-package modules that required modification).
+
+
+\subsection{Summary}
+
+Although there is more work to do, to see how many type signatures are
+required to fix the 95 failing third-party packages, we regard these numbers as
+very promising: even in the higher-rank-rich base library, only a
+vanishingly small number of lines needed changing.  We conclude that local
+@let@ generalisation is rarely used.
+
+Moreover, as a matter of taste, in almost all cases we believe that
+the extra type signatures in the modified base-library code have improved
+readability.  Many Haskell programmers believe that every top-level declaration
+should have a type signature, and GHC includes a warning flag to test for precisely this.
+\NoGen{} enforces this practice for locally-polymorphic bindings too.
+
+
+
+\section{\theThing{X}}  \label{s:formal}
+\newcommand{\rwf}{\vdash^{\fiddle{\mathsf{\tiny R}}}}
+\newcommand{\fresh}[1]{#1\;\text{fresh}} 
+\newcommand{\upss}{\ol{\upsilon}}
+
+%% In the {\bf OutsideIn} approach, type information from outside a GADT 
+%% branch is pushed inside the GADT branch to determine its typeability. By contrast, 
+%% type information that we learn inside a GADT branch, does not ``leak'' to the outside world and 
+%% cannot influence typeability 
+%% of other parts of the program. In terms of typing rules, we make use of a typing judgement
+%% of the form $Q;\Gamma \vdash e : \tau \btr P$,
+%% where $Q$ is a constraint context, $\Gamma$ is the typing environment, and $P$ is a set 
+%% of deferred problems, quintuples of the form $<Q';\Gamma';e';\tau'>$. A top-level judgement ensures that 
+%% a programm is typeable iff
+%% \begin{quote}
+%%   for all possible ways to type a program producing deferred typing problems $P$ for GADT branches, 
+%%   it must be the case that each suspended typing problem in $P$ is itself typeable in the 
+%%   top-level judgment.
+%% \end{quote}
+%% That is, typing information flows outside-in. We discuss more in Section~\ref{sect:positive}. 
+
+In this section we give the details of \theThing{X}, a type system that implements \NoGen. 
+The key features of \theThing{X} are these:
+\begin{itemize}
+\item Rather than choose some specific extension(s), such as GADTs or type classes or 
+units of measure, \theThing{X} is parameterised over the constraint domain X.
+All we require of the constraint domain is that it has a solver that satisfies certain
+reasonable soundness properties (Section~\ref{s:solver-props}).
+\item \theThing{X} supports \emph{qualified types}, of form $\forall \tup{a}.\,Q \Rightarrow \tau$.
+\item \theThing{X} supports \emph{local assumptions}.  For example, in the branch of a GADT
+pattern match, we have some equality assumptions that do not hold elsewhere.
+\item \theThing{X} supports user-supplied \emph{type signatures}.  Far from making the job
+easier, type signatures make type inference quite a bit harder, precisely because
+they constitute a second source of local assumptions.
+\end{itemize}
+We will often use GADTs to illustrate and motivate, but they are only illustrative:
+everything works for an arbitrary X.
+  
+\subsection{Syntax}
+
+The syntax of \theThing{X} is given in Figure~\ref{fig:syntax}.
+Expressions $e$ are the standard $\lambda$-calculus expressions and we
+provide @let@-bindings in two forms: (i)~ordinary un-annotated @let@
+bindings, and (ii)~@let@-bindings annotated with the type of the bound
+expression. Finally, we include a pattern matching construct. 
+Programs $M$ are sequences of top-level annotated or un-annotated bindings. 
+Environments $\Gamma$ contain variable bindings (we assume that constructors and their types 
+appear in some global environment $\Gamma_0$).
+
+Types are separated into polymorphic (quantified) types $\forall\as @.@ Q \Rightarrow \tau$. In this type 
+$\as$ represents a set of quantified variables, $Q$ is a constraint consisting of (at least)
+type equalities, and $\tau$ is a monomorphic type.  
+Monomorphic types include variables, @Int@ and @Bool@, lists. Additionally, 
+a single type @T@ with constructors introducing constraints suffices to demonstrate all we need for this paper, so
+our tiny language has a single baked-in such type @T@ and its constructors $\ol{K}$.
+The types of its constructors are assumed to be in the 
+initial environment $\Gamma_0$. For simplicity of the formal metatheory we assume that 
+they do not bring existential variables in scope and that the constraints $Q_i$ are non-trivial.
+
+The ``...'' parts of the syntax are the ``X'' over which \theThing{X} is parameterised.
+Any given X will have some form of constraint(s) (which extend $Q$), 
+some new forms of types (which extend $\tau$), and some top-level axioms
+$Q_0$.  For example, to add type classes we have a new form of constraint (e.g. $@Eq@\,\tau$),
+no new form of types, and top-level axioms derived from @instance@ declarations.  To add
+type functions we add no new constraints, but we do add a new form of type $@F@\,\tup{\tau}$,
+and axiom schemes.  For example, the Haskell definition
+\begin{code}
+  type instance F [a] = a 
+\end{code} 
+introduces an axiom scheme of the form $\forall a. F\;[a] \sim a$ in $Q_0$.
+% (which can equivalently be viewed as an infinite set of $F\;[\tau] \sim \tau$, for any $\tau$).
+
+Syntactically, we often omit empty qualifiers, writing $Q \Rightarrow \tau$ instead 
+of $\forall \epsilon. Q \Rightarrow \tau$, and $\tau$ instead of $\epsilon \Rightarrow \tau$. In our examples, we will often make use 
+of various literal boolean and integer constants and other functions, but we omit 
+those from Figure~\ref{fig:syntax}.
+
+\begin{figure}
+\[\begin{array}{l}
+\begin{array}{llrl} 
+  \text{Constructors} & K & ::= & \ldots  \\ 
+                      & \nu & ::= & K \mid x \\ 
+  \text{Expressions} & e & ::= & \nu \mid \lambda x @.@ e \mid e_1\;e_2 \\
+   &  &   \mid  & @let@\;x = e_1\;@in@\;e_2  \\ 
+   &  &  \mid   & @let@\;x@::@\sigma = e_1\;@in@\;e_2 \\ 
+   &  &  \mid   & @case@\;e\;@of@ \{ \ol{K \xs \to e}\} \\
+  \text{Programs}    & M & ::= & \epsilon \mid @let@\;x = e,M \\ 
+                     &   &   \mid  & @let@\;x@::@\sigma = e,M \\
+  \text{Polytypes}   & \sigma & ::= & \forall\as @.@ Q \Rightarrow \tau \\
+  \text{Contexts}    & Q & ::= & \epsilon \mid Q_1,Q_2 \mid \eqtype{\tau_1}{\tau_2} \mid \ldots \\
+  \text{Monotypes}   & \tau,\upsilon & ::= & \alpha \mid a \mid @Int@ \mid @Bool@ \mid [\tau] \mid @T@\;\taus  \mid \ldots \\
+                     & \Gamma & ::= & \epsilon \mid (x{:}\sigma),\Gamma \\ 
+  \multicolumn{2}{l}{\text{Free type vars.}} & \multicolumn{2}{l}{ftv(\cdot)} \\ \\ 
+  \end{array}\\
+  \begin{array}{llrl}
+  \multicolumn{4}{l}{\Gamma_0: \text{Types of data constructors}} \\ 
+                     & K & @:@ & \forall \as @.@ Q_1 \Rightarrow \upss_1 \to @T@\;\as \\ 
+  \multicolumn{4}{l}{Q_0: \text{Top-level axiom scheme set}}  \\ 
+                     & \ldots  \\ \\ 
+  \text{Simple constraints} & Q & ::= & \epsilon \mid Q_1,Q_2 \mid \eqtype{\tau_1}{\tau_2} \mid \ldots \\
+  \text{Implication constr.} & C & ::= & \epsilon | C_1,C_2 | [\alphas](Q \supset C) \\
+  \end{array}
+\end{array}\]
+\caption{Syntax of \theThing{X}}\label{fig:syntax}
+\end{figure}
+
+\subsection{Overview of the \OutsideIn approach} \label{s:implications}
+
+Previous work has addressed the problem of 
+type inference for GADTs, based on generating and solving implication constraints
+\cite{simonet-pottier-hmg-toplas,schrijvers+:outsidein,eadt,gadt-short}. 
+Our type system and algorithm for \theThing{X} are based on those of 
+the \OutsideIn approach~\cite{schrijvers+:outsidein},
+so we begin with a review of the latter. The \OutsideIn approach 
+only targets GADTs, and hence our examples below are GADT examples. 
+
+\paragraph{The algorithm} 
+GADT pattern matching introduces local assumptions to the type checker, which in turn 
+give rise to so-called \emph{implication constraints}, $C$. 
+Consider the following example: 
+\begin{code} 
+  trans :: forall a. R a -> a -> a
+  trans rx x = case rx of 
+                 RInt  -> 3
+                 RBool -> True
+\end{code}
+In the example, the type of @rx@ is the known type $R\;a$, and the type of @x@ is $a$. 
+The first branch introduces a local assumption $a \sim @Int@$ which may be used to 
+type right-hand side of the branch. For the latter we must be able to show $a \sim @Int@$, 
+so the type checker must solve this implication constraint:
+\[ (a \sim @Int@) \supset (a \sim @Int@) \] 
+which is trivially satisfiable. Similarly, for the second branch, the (trivially satisfiable) 
+constraint $(a \sim @Bool@) \supset (a \sim @Bool@)$ arises. 
+During type inference, constraints often contain unknown \emph{unification variables}, 
+for which we use greek letters $\alpha,\beta,\ldots$. Consider this 
+function, where the programmer does not supply a signature:
+\begin{code}
+  foo rx = case rx of 
+             RInt  -> 3
+             RBool -> error
+\end{code}
+Assuming that $@R@\;\alpha$ is the type of @rx@ and $\beta$ is the return type of the expression,
+% (for some unification variables $\alpha,\beta$),
+the constraint arising is: 
+\[
+       (\alpha \sim @Int@) \supset (\beta \sim @Int@)
+\] 
+(There is no constraint for the second branch, as @error@ can have any type we wish).
+In this case, the constraint solver is {\em additionally} required to actually
+produce a substitution for $\alpha,\beta$ that solves the constraints. There exist various possibilities for $\beta$: 
+it may set $[\beta \mapsto @Int@]$ or $[\beta \mapsto \alpha]$. Depending on the choice, we get two different types for @foo@:
+\[        \forall a @.@ @R@\;a \to @Int@ \quad \text{ or } \quad \forall a @.@ @R@\;a \to a  \] 
+Notice, however that these two types are incomparable; and there is {\em no type more general than both} that 
+does not involve quantification over the full implication constraint\footnote{
+Quantifying over \emph{implication} constraints is a bridge too far; it raises 
+a new raft of difficulties that we do not pursue here.}!
+
+The \OutsideIn approach rejects @foo@, because it lacks a principal type. 
+Algorithmically it is easy to reject @foo@.  We record in each implication constraint a set of
+``untouchable'' unification variables, 
+which are the variables through which a GADT branch may communicate with the ``outside''
+part of the program (Figure~\ref{fig:syntax}). 
+In the example, those variables are both $\alpha$ and $\beta$, because $\alpha$ belongs in the environment
+and $\beta$ is the return type of the branch. The implication 
+constraint becomes: 
+\[        [\alpha,\beta] (\alpha \sim @Int@ \supset \beta \sim @Int@)        \] 
+Now, \OutsideIn requires the constraint to be soluble {\em without} substituting for the untouchable
+variables. Hence, no ambiguity in the type of expressions can occur as a result of solving an implication constraint 
+in two different ways. 
+
+On the other hand, if information from the ``outside world'' fixes the solution to the implication
+constraint, the \OutsideIn approach uses it. For example, assume: 
+\begin{code}
+  foo rx = (case rx of 
+              RInt -> 3
+              RBool -> error) :: Int 
+\end{code}
+In this case, the generated constraint is: 
+\[        ([\alpha,\beta] (\alpha \sim @Int@ \supset \beta \sim @Int@) \land (\beta \sim @Int@)  \] 
+since the annotation specifies that $\beta \sim @Int@$. Having fixed $\beta$ to @Int@, the implication constraint 
+is trivially soluble, without producing any extra substitutions. Hence, algorithmically, 
+\OutsideIn first solves the flat top-level constraints (the {\em simple constraints}),
+and uses that information to solve nested implication constraints 
+(the {\em proper implication constraints}).
+
+\paragraph{The specification} 
+It is less straightforward to provide a type system for this informally described algorithm.
+The basic idea of the {\bf OutsideIn} {\em type system} is that GADT pattern matching 
+gives rise to {\em deferred typing problems}. Formally, we make use of a typing judgement
+of the form $Q;\Gamma \vdash e : \tau \btr P$, 
+where $Q$ is a constraint context, $\Gamma$ is the typing environment, and $P$ is a set 
+of deferred problems, each a quadruple of the 
+form $<Q';\Gamma';e';\tau'>$. Whenever the $Q;\Gamma \vdash e : \tau \btr P$ 
+judgement encounters a GADT match, the return type of the branch is allowed to be anything (because 
+the ``outside'' part of the program should be opaque to the branch), and
+the typing problem that corresponds to the branch is deferred in the returned $P$ 
+set. For instance, pattern matching for the @R@ datatype can be typed by: 
+\[\begin{array}{c}\prooftree
+  \begin{array}{c} 
+      Q;\Gamma \vdash e : @R@\;\tau \btr P \\ 
+    \begin{array}{lcl}
+      P_1 & = & \{<Q,\tau \sim @Bool@ ;\Gamma ; e_1; \tau_r>\}\;\cup \\ 
+         &  &  \{<(Q,\tau \sim @Int@  ; \Gamma ; e_2 ; \tau_r>\}\;\cup\;P 
+    \end{array}
+  \end{array} 
+  --------------------------------------------------------------------------{} 
+  \begin{array}{l} 
+      Q;\Gamma \vdash @case@\;e\;@of@ \{ @RBool@ \to e_1, @RInt@ \to e_2 \} : \tau_r \btr P_1
+  \end{array} 
+\endprooftree\end{array}\]
+Notice that after typechecking $e$ yielding deferred problems $P$, we extend $P$
+with the two deferred branch typing problems. For each branch we extend the constraint
+$Q$ with the constraint that arises from the corresponding constructor ($\tau \sim @Bool@$ and 
+$\tau \sim @Int@$, respectively). 
+The rest of the rules are quite standard, gathering up 
+additionally all GADT branch deferred problems\footnote{In the original \OutsideIn type
+system local @let@ definitions get generalized but non-qualified types. It 
+only works because the type system supports GADTs (and no type functions 
+or type classes), which can always be discharged by means of substitutions.}.
+
+At the top-level, a recursive judgement $Q;\Gamma \rwf e : \tau$ ensures that for any 
+possible way to type a program, while deferring the GADT branch typings, those 
+deferred typing problems are themselves valid recursively in the $\rwf$ judgement. 
+Hence, this specification realizes the \OutsideIn idea. 
+
+
+\subsection{The \theThing{X} type system and constraint generation} 
+
+
+We now formally present the proposed type system. The main typing relation 
+takes the form $Q_0;Q;\Gamma \vdash e : \tau \btr P$ and is given in Figure~\ref{fig:type-system}. 
+It only slightly extends the original \OutsideIn typing relation with the top-level 
+axiom set $Q_0$, used at rule \rulename{eq}, and at rule \rulename{nu}. 
+
+These rules check the entailment of the wanted constraint from the available constraint. 
+We hence rely on a judgement of the form $Q_1 \Vdash Q_2$, which depends on the constraint
+X that parameterizes \theThing{X}. We will assume however a few properties of $Q_1 \Vdash Q_2$.
+\begin{definition}[Proof theory requirements]\label{def:proof-theory}
+We assume that the empty constraint $\epsilon$ is treated as the always valid constraint by $\Vdash$ 
+and $Q_1,Q_2$ is treated as the conjunction of $Q_1$ and $Q_2$. In addition we require that: 
+\begin{itemize*}
+  \item If $Q_1 \Vdash Q_2$ and $Q_2 \Vdash Q_3$ then $Q_1 \Vdash Q_3$. 
+  \item If $Q_1 \Vdash Q_2$ then $\theta Q_1 \Vdash \theta Q_2$. 
+\end{itemize*} 
+\end{definition}
+
+For example one could imagine a concrete system that includes type equalities and type class constraints. 
+These conditions are expected; for example Jones identifies the same conditions in his thesis~\cite{jones:thesis}.
+
+For type safety, we assume that $Q_0$ is \emph{closed} 
+(and hence is a fixed point of any substitution)
+and {\em consistent}. 
+\begin{definition}[Consistent axiom set]
+An axiom set $Q_0$ is consistent, written with $consistent(Q_0)$ iff for all 
+closed types such that $Q_0 \Vdash @t@_1\;\taus_1 \sim @t@_2\;\taus_2$ 
+(where $@t@_{1,2}$ are type constructors, such as @Bool@, @Int@, @T@, or @[]@, but not type functions)
+it is the case that $@t@_1 = @t@_2$.
+\end{definition} 
+
+Most of the typing rules in Figure~\ref{fig:type-system} are straightforward.
+In accordance with our earlier discussion, rule \rulename{let} does not perform any generalization 
+and hence gives the bound variable $x$ a monomorphic type $\tau_1$. 
+
+The rule for annotated @let@ definitions comes in two flavours. 
+If the annotation does not bring any context in scope, i.e. it is simply a $\tau_1$ type, 
+then rule \rulename{leta} triggers. It type checks the definition,
+binds the variable to the annotation type and checks the body of the definition. 
+If the annotation does bring context in scope, i.e. is of the form 
+$\forall\as @.@ Q \Rightarrow \tau$ where either $\as$ or $Q$ is non-empty, then we treat the typing 
+of the definition as a deferred typing problem. Consider: 
+\begin{code} 
+flop x = let foo :: forall a.(a ~ Int)=>a -> Bool 
+             foo = e  
+         in ... 
+\end{code} 
+Then, if $Q$ is the constraint arising from @e@, $Q$ has to be satisfiable in a context that 
+provides $(a \sim @Int@)$. The situation is analogous to GADT pattern matching, and rule 
+\rulename{gleta} makes sure that we treat it the same way by creating a deferred typing 
+problem. 
+
+\begin{figure*}\small
+\[\begin{array}{c} 
+\ruleform{Q_0;Q;\Gamma \vdash e : \tau \btr P} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0 \\
+   Q_0Q \Vdash [\ol{a\mapsto\upsilon}]Q_1
+  \end{array}
+  ------------------------------{nu}
+  Q_0;Q;\Gamma \vdash \nu : [\ol{a\mapsto\upsilon}]\tau_1 \btr \emptyset
+  ~~~~ 
+  \begin{array}{c} 
+    Q_0;Q;\Gamma \vdash e_1 : \tau_1 \to \tau_2 \btr P_1 \\
+    Q_0;Q;\Gamma \vdash e_2 : \tau_1 \btr P_2 
+  \end{array} 
+  ---------------------------------------{app} 
+    Q_0;Q;\Gamma \vdash e_1\;e_2 : \tau_2 \btr P_1\cup P_2 
+  ~~~~
+  \begin{array}{c} \ \\ 
+    Q_0;Q;\Gamma,(x{:}\tau_1) \vdash e : \tau_2 \btr P 
+  \end{array} 
+  ---------------------------------------{abs} 
+  Q_0;Q;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P 
+  ~~~~~
+  \begin{array}{c} 
+    Q_0;Q;\Gamma \vdash e : \tau_1 \btr P \quad
+    Q_0Q \Vdash \tau_1 \sim \tau_2 
+  \end{array} 
+  -------------------------------------{eq}
+  Q_0;Q;\Gamma \vdash e : \tau_2 \btr P 
+  ~~~~ 
+  \begin{array}{c} 
+  Q_0;Q;\Gamma \vdash e_1 : \tau_1 \btr P_1 \quad
+  Q_0;Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{let} 
+  Q_0;Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+  ~~~~~
+  \begin{array}{c} 
+   Q_0;Q;\Gamma \vdash e_1 : \tau_1 \btr P_1 \\
+   Q_0;Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{leta} 
+  Q_0;Q;\Gamma \vdash @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+  ~~~~
+  \begin{array}{c}     
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1 \quad Q_1 \neq \epsilon \lor \as \neq \epsilon  \quad \as \# ftv(Q,\Gamma) \\ 
+    P_1 = \{ <QQ_1;\Gamma;e_1;\tau_1> \} \quad 
+    Q;\Gamma,(x{:}\sigma_1) \vdash e_2 : \tau_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{gleta} 
+  Q_0;Q;\Gamma \vdash @let@\;x\;@::@\;\sigma_1 = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+  ~~~~~ 
+  \begin{array}{c} 
+    Q_0;Q;\Gamma \vdash e : @T@\;\taus \btr P \quad K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0 \\ 
+    P_i = \{<Q,[\ol{a \mapsto \tau}]Q_i;\Gamma,(\ol{x{:}[\ol{a \mapsto \tau}]\upsilon}); e_i; \tau_r>\}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+   Q_0;Q;\Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \tau_r \btr P \cup (\bigcup P_i)
+  \end{array} 
+\endprooftree \\ \\ 
+ \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+  \text{\ldots parameter X proof theory \ldots} 
+\end{array}\] 
+\caption{Main typing rules of \theThing{X}}\label{fig:type-system}
+\end{figure*} 
+
+\paragraph{Constraint generation} 
+The typing rules in Figure~\ref{fig:type-system} go hand-in-hand with the constraint
+generation rules in Figure~\ref{fig:constraint-generation}. 
+
+Recall Figure~\ref{fig:syntax} that the language of monomorphic
+types is allowed to contain unification variables $\alpha,\beta,\ldots$. We introduce algorithmic constraints, 
+that include the familiar simple constraints $Q$, conjunctions $C_1,C_2$, and additionally 
+implication constraints of the form $[\alphas](Q \supset C)$. 
+Notice that the assumption of an implication constraint 
+is always a simple constraint $Q$, since it is always introduced by pattern matching, or by polymorphic 
+user annotations. The semantics of such constraints are simply:
+\begin{definition}[Implication constraints soundness]
+$Q \Vdash [\alphas]Q_1 \supset C_1$  iff $Q\theta Q_1 \Vdash \theta C_1$ for some $\theta$ with $dom(\theta) = fuv(Q_1,C_1) - \alphas$. 
+\end{definition}
+The $[\alphas]$ variables are used to recover completeness in the presence 
+of local assumptions.\dv{A little unsatisfactory}
+We write $\simple{C_1}$ above for the non-implication 
+constraints of $C_1$. We will also write $\proper{C_1}$ for the implications of $C_1$. 
+An implication constraint is proved by showing a substitution for the ``internal'' 
+variables of the constraints, that is, those that do not appear in the untouchable set. 
+We have thus extended our proof theory to judgements of the form $Q_1 \Vdash C_2$ 
+(instead of simply being able to derive $Q_1 \Vdash Q_2$).  
+
+Constraint generation is given with the judgement $\Gamma \alg e : \tau ~~> C$ in Figure~\ref{fig:constraint-generation}, 
+where $\tau$ and $C$ should be viewed as outputs. The rules in Figure~\ref{fig:constraint-generation} are 
+straightforward -- we introduce fresh unification variables whenever the types are unknown and 
+create implication constraints at rules \rulename{case} and \rulename{gleta}, carefully 
+recording the untouchable variables.
+
+\begin{figure*}\small
+\[\begin{array}{c}
+%   \begin{array}{llrl} 
+%   \text{Unification variables} & \alpha,\beta & \\ 
+%   \text{Monotypes}
+%                      & \tau,\upsilon & ::= & \ldots \mid \alpha  \\ 
+%   \text{Free unification variables}  & fuv(\cdot) \\
+%   \text{Algorithm constraints} & C   & ::= & Q \mid [\alphas](Q \supset C) \mid C_1,C_2 
+% \end{array} \\ \\ 
+\ruleform{\Gamma \alg e : \tau ~~> C} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   \fresh{\alphas} \\ 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0 
+  \end{array}
+  ------------------------------{nu}
+  \Gamma \alg \nu : [\ol{a\mapsto\alpha}]\tau_1 ~~> [\ol{a\mapsto\alpha}]Q_1
+  ~~~~ 
+  \begin{array}{c} \phantom{\Gamma} \\ 
+    \Gamma \alg e_1 : \tau_1 ~~> C_1 \quad \Gamma \alg e_2 : \tau_2 ~~> C_2 \vspace{1pt}
+  \end{array} 
+  ---------------------------------------{app} 
+   \Gamma \alg e_1\;e_2 : \alpha ~~> C_1,C_2, \tau_1 \sim \tau_2 \to \alpha
+  ~~~~
+  \begin{array}{c} \fresh{\alpha} \\
+    \Gamma,(x{:}\alpha) \alg e : \tau ~~> C 
+  \end{array} 
+  ---------------------------------------{abs} 
+    \Gamma \alg \lambda x @.@ e : \alpha \to \tau ~~> C 
+  ~~~~~ 
+  \begin{array}{c} 
+  \Gamma \alg e_1 : \tau_1 ~~> C_1 \quad
+  \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{let} 
+  \Gamma \alg @let@\;x = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2
+  ~~~~ 
+  \begin{array}{c} 
+   \Gamma \alg e_1 : \tau ~~> C_1 \quad
+   \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{leta} 
+  \Gamma \alg @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2 , \tau \sim \tau_1
+  ~~~~~
+  \begin{array}{c} 
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \quad Q_1 \neq \epsilon \lor \as \neq \epsilon \\ 
+    \Gamma \alg e_1 : \tau ~~> C  \\ C_1 = [fuv(\Gamma)](Q_1 \supset C , \tau \sim \tau_1) \\ 
+    \Gamma,(x{:}\sigma_1) \alg e_2 : \tau_2 ~~> C_2
+  \end{array} 
+  ---------------------------------------{gleta} 
+    \Gamma \alg @let@\;x\;@::@ \sigma_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1,C_2
+  ~~~~ 
+  \begin{array}{c} 
+    \Gamma \alg e : \tau ~~> C \quad \fresh{\beta,\gammas} \quad C' = (@T@\;\gammas \sim \tau),C   \\ 
+    \begin{array}{l} 
+      K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as    \quad  
+      \Gamma,(\ol{x{:}[\ol{a \mapsto \gamma}]\upsilon}) \alg e_i : \tau_i ~~> C_i  \\ 
+      C_i'  = [\beta,\gammas,fuv(\Gamma)]([\ol{a \mapsto \gamma}]Q_i \supset C_i \land \tau_i \sim \beta) 
+    \end{array}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+    \Gamma \alg @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \beta ~~> C',\ol{C_i'} 
+  \end{array} 
+\endprooftree\end{array}\] 
+\caption{Constraint generation}\label{fig:constraint-generation} 
+\end{figure*} 
+
+\subsection{Top-level algorithmic rules}  \label{s:solver-props}
+
+Type checking expressions is only half the story. We need to show how to type check 
+top-level bindings and, algorithmically, what to do with the generated constraints. We start with 
+the latter, as it provides intuitions for the top-level typing rules. 
+
+\begin{figure} 
+\[\begin{array}{c} 
+\ruleform{ Q_0 \alg M\;@OK@} \\ \\
+\prooftree
+   Q_0; \epsilon \alg M
+  -------------------------------------------------{mok} 
+    Q_0; \alg M\;@OK@
+\endprooftree \\ \\ 
+\ruleform{Q_0;\Gamma \alg M ~~> C } \\ \\ 
+\prooftree
+   \begin{array}{c}
+   \end{array} 
+  ---------------------------------{empty} 
+   Q_0;\Gamma \alg \epsilon 
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \tau ~~> C \quad simplify(Q_0;C) = Q;\theta \\ 
+   \fresh{\as} \quad \alphas = fuv(\theta\tau,Q) \\ 
+   Q_0;\Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg M
+   \end{array} 
+  ---------------------------------{bind} 
+   Q_0; \Gamma \alg @let@\;x = e,M
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg @let@\;x\;@::@\;\sigma = e\;@in@\;@0@ : @Int@ ~~> C  \\ 
+   simplify(Q_0;C) = \epsilon;\theta \quad Q_0;\Gamma,(x{:}\sigma) \alg M
+   \end{array} 
+   ---------------------------------------------{abind}
+   Q_0;\Gamma \alg @let@\;x\;@::@\;\sigma = e,M 
+\endprooftree \\ \\ 
+   \ruleform{simplify(Q_0;C) = Q;\theta} \\ \\ 
+     \text{main constraint simplifier} 
+\end{array}\] 
+\caption{Top-level algorithmic rules}\label{fig:alg-toplevel}
+\end{figure}
+
+Consider the top-level algorithmic rules in Figure~\ref{fig:alg-toplevel}. The judgement
+$\Gamma \alg M$ shows how to deal with top-level bindings. This judgement relies on a constraint simplifer procedure, with the signature $simplify(Q_0;C) = Q;\theta$. 
+The $simplify$ procedure accepts the top-level axiom set and a constraint $C$ and attempts to solve it by producing a substitution. It
+has to discharge all proper constraints but may return unsolved simple constraints. Formally, we require from our simplifier the following:
+\begin{definition}[Simplifier soundness condition]\label{def:main-simplifier-conditions}
+We assume that whenever the call to $simplify(Q_0;C) = Q;\theta$ succeeds then: 
+\begin{itemize*} 
+  \item $Q$ is a fixpoint of $\theta$.
+  \item We have $Q_0 \Vdash \simple{C} \leftrightarrow Q \land \theta$. 
+  \item Moreover, $Q_0 \land Q  \Vdash \proper{\theta C}$. 
+\end{itemize*}
+Hence, simplification massages the simple part of the constraint $C$ and eliminates the proper part. 
+Note that we are using $\theta$ as a constraint in the definition. Also, we assume that 
+applying a substitution to an implication constraint updates the set of untouchable variables
+of the implication to include the range of the substitution applied to the untouchables. 
+\end{definition} 
+
+For an annotated top-level binding (rule \rulename{abind}), $@let@\;x@::@\sigma = e$, we generate a constraint $C$  
+for the expression $@let@\;x@::@\sigma = e\;@in@\;@0@$ and immediately attempt to solve it with the call to $simplify(Q_0;C) = \epsilon;\theta$.
+Thus we must discharge all proper and simple constraints of $C$. 
+
+In the case of an un-annotated top-level binding (rule \rulename{bind}), $@let@\;x = e$, we are allowed to perform 
+generalization and qualify over the returned constraint: 
+\begin{itemize*} 
+   \item We generate a type $\tau$ and a constraint $C$ with $\Gamma \alg e : \tau ~~> C$. 
+   \item Next, we appeal to constraint simplification with 
+         $simplify(Q_0;C) = Q;\theta$. This time, if simplification fails to discharge a simple constraint, we can simply
+         quantify over it.
+   \item  Finally, we generalize over the free type variables of $Q$ and $\theta\tau$ and check 
+          the rest top-level bindings. 
+\end{itemize*} 
+Notice that Definition~\ref{def:main-simplifier-conditions} gives the constraint
+simplifier complete freedom to perform as much or as little
+simplification as it wishes.
+This observation allows us to use the traditional Damas-Milner on-the-fly unification algorithm,
+complete with in-place update of unification variables (provided we take a little care with
+``untouchable'' variables), because doing so is just another constraint simplifier.
+In practice, when generalising a type, a good implementation will perform as much
+constraint simplification as possible, because doing so leads to a smaller and simpler $Q$ 
+and hence to simpler inferred types. 
+
+% The top-level judgement $Q_0 \alg M\;@OK@$ types a complete program. 
+
+\subsection{Top-level typing rules} 
+
+What would a high-level specification for such an algorithmic approach look like? 
+An obvious approach appears in Figure~\ref{fig:typing-top}.
+
+%% In order to define typing rules that capture the above natural algorithm strategy, we 
+%% need to first consider  what are reasonable properties that we should expect from our 
+%% solver, and in particular what are these properties in the presence of features such 
+%% as GADTs, type functions, or type classes.
+
+%% Ideally, we would like the solver to completely discharge all generated constraints, 
+%% by showing them provable by producing some substitution and using the top-level axiom set. However, 
+%% in the presence of features such as type functions (and actually, even type classes) 
+%% that will not be the case. If the inferred constraint is simply $F\;\alpha \sim @Int@$, where $\alpha$ 
+%% is some otherwise unconstrained unification variable, and there exists no top-level axiom for $F$, 
+%% we cannot expect the algorithm to discharge the constraint. Even worse, even if there is an axiom 
+%% of the form $F\;@Bool@ \sim @Int@$ we also cannot expect the solver to discover the substitution $[\alpha \mapsto @Bool@]$ 
+%% by searching at the top-level axioms -- especially under the assumption that the world of top-level 
+%% axioms is open. 
+
+%% However, the type system specification could clairvoyantly have chosen the right instantiation for $\alpha$, namely
+%% @Bool@, so that the constraint holds. If no top-level axiom exists however, the algorithm could also accept the 
+%% program, since the program would be well-typed in {\em some extension} of the current top-level axiom set -- for 
+%% example in one where $F\;\tau \sim @Int@$ exists as a top-level axiom, for all $\tau$\footnote{There are practical reasons that suggest 
+%% that we should instead be rejecting such a program, an option that we explore in Section~\ref{sect:ambiguity}. 
+%% To illustrate out point, however, the technically simplest behaviour is to accept the program.}.
+%% \dv{The above two paragraphs are still quite rough. Bleah \ldots} 
+
+%% We can state this requirement from the solver.
+%% \begin{definition}[Solver conditions]\label{def:solver-conditions}
+%%  We require:  
+%% \begin{description} 
+%%   \item[Soundness] If $solve(Q_0;C)$ then there exists an extension of the top-level axiom set $Q_\epsilon$ and a substitution 
+%%                    $\theta$ such that $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \Vdash C$. 
+%%   \item[Completeness] If there exist $Q_\varepsilon$ and $\theta$ such that 
+%%                       $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \Vdash C$ then $solve(Q_0;C)$ succeeds.
+%% \end{description}
+%% \end{definition} 
+
+%% Given the previous properties from the solver, we turn to the issue of specifying 
+%% the typing of top-level bindings. Figure~\ref{fig:typing-top} gives the details. 
+
+First of all, following the \OutsideIn ideas, we introduce a recursive judgement 
+$Q_0;Q;\Gamma \rwf e : \tau$, which ensures that for all possible typings of the program from 
+outside, the deferred problems are typeable. Rule \rulename{rmain} gives the details. 
+
+Next, the judgement $Q_0;Q;\Gamma \vdash M$ gives the type checking of top-level bindings. The 
+case for annotated definitions, rule \rulename{abind} appeals to the $\rwf$ judgement,
+requiring that no extra constraint is required to type the program. Rule \rulename{bind}
+on the other hand appeals to the $\rwf$ judgement, but quantifies over the generated 
+constraint $Q_1$, yielding the type $\forall\as @.@ Q_1 \Rightarrow \tau_1$. Next, the technical condition
+\[\begin{array}{l}  
+     \forall Q,\tau,P, Q_0;Q;\Gamma \vdash e : \tau \btr P \Longrightarrow \\ 
+     \quad Q_0Q  \Vdash [\ol{a \mapsto \upsilon}]Q_1 \land [\ol{a\mapsto\upsilon}]\tau_1 \sim \tau 
+\end{array}\]
+ensures that $\forall\as @.@ Q_1 \Rightarrow \tau_1$ is the most general type that can be assigned to the 
+binding. The reason that we require this assumption is best demonstrated with an example. 
+Assume the following top-level definitions: 
+\begin{code} 
+  f1 x = x 
+  f2 rx = f1 (case rx of 
+                RInt -> 3 
+                RBool -> error)
+\end{code} 
+Suppose that we were {\em not} to choose the most general type for @f1@ and instead of 
+$\forall a @.@ a \to a$ we bind @f1@ with type $@Int@ \to @Int@$ in the environment. In this case, 
+the type of the @case@ expression inside the body of @f2@ is ``fixed'' because the @case@
+expression is applied to @f1@. As a consequence, the program would be typeable. 
+However, the algorithm only produces $\forall a @.@ a \to a$ for @f1@ by looking at its definition. 
+In that case, the application $@f1@\;(@case@\ldots)$ {\em does not} fix the type of 
+the case expression, and the algorithm rejects this program. The solution is to require 
+each un-annotated binding to get its most general type, so that 
+no guessed type information can be used to fix the type of GADT branches. 
+
+\begin{figure}
+\[\begin{array}{c}
+\ruleform{ Q_0 \vdash M\;@OK@} \\ \\ 
+\prooftree
+       Q_0; \epsilon \vdash M 
+   ------------------------------------------{mok} 
+          Q_0 \vdash M\;@OK@
+\endprooftree \\ \\ 
+\ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+\prooftree
+   \begin{array}{c} 
+    ftv(\Gamma) = \emptyset
+   \end{array} 
+   ----------------{empty}
+   Q_0;\Gamma \vdash \epsilon 
+   ~~~~~
+   \begin{array}{l} 
+     Q_0;Q_1;\Gamma \rwf e : \tau_1 \quad \as = ftv(\tau_1,Q_1) \\ 
+     \forall Q,\tau,P, Q_0;Q;\Gamma \vdash e : \tau \btr P \Longrightarrow \\ 
+     \quad Q_0Q  \Vdash [\ol{a \mapsto \upsilon}]Q_1 \land [\ol{a\mapsto\upsilon}]\tau_1 \sim \tau \\ 
+%%     \forall Q',\tau', Q';\Gamma \rwf e : \tau' \Longrightarrow 
+     Q_0;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash M \quad ftv(\Gamma) = \emptyset
+   \end{array} 
+   -----------------------------{bind} 
+   Q_0;\Gamma \vdash @let@\;x = e,M 
+   ~~~~~ 
+   \begin{array}{c}
+   Q_0;\epsilon,\Gamma \rwf @let@\;x@::@\sigma = e\;@in@\;@0@ : @Int@ \\ 
+   Q_0;\Gamma,(x{:}\sigma) \vdash M \quad ftv(\Gamma) = \emptyset
+   \end{array} 
+   ------------------------------{abind} 
+   Q_0;\Gamma \vdash @let@\;x\;@::@\;\sigma = e,M 
+\endprooftree \\ \\ 
+\ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+    Q_0Q \Vdash Q_1 \quad Q_0;Q_1;\Gamma \vdash e : \tau_1 \btr P_1  \\ 
+    \begin{array}{l} 
+    \forall Q_2,\tau_2,P_2, Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \\ 
+     \quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P_2, Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i
+    \end{array}  \vspace{1pt}
+  \end{array} 
+  ----------------------------------------{rmain}
+  Q_0;Q;\Gamma \rwf e : \tau_1 
+\endprooftree  
+\end{array}\] 
+\caption{Top-level typing rules}\label{fig:typing-top} 
+\end{figure} 
+
+Finally, a top-level judgement $Q_0 \vdash M\;@OK@$ ensures that the program 
+is typeable in the empty initial environment. 
+
+Under sound simplifier assumptions, and consistency of the top-level axiom set $Q_0$, 
+it is not hard to show soundness of type inference. 
+\begin{theorem}[Soundness]
+If $Q_0 \alg M\;@OK@$ then $Q_0 \vdash M\;@OK@$. 
+\end{theorem} 
+The technical development that leads up to these results can be found in the extended version of the paper
+\footnote{\url{http://research.microsoft.com/people/dimitris}}.
+
+Completeness is much harder to show, as we will see in the next section. 
+The careful reader may worry that for soundness, the technical condition about 
+the existence of most general types seems to require, an additional completeness property. 
+However, we can formally show that, because because all branch typings are deferred, 
+there {\em does exist} a principal type for each expression, namely the one that 
+quantifies over the simple part of the generated constraint $C$. The algorithm 
+instead produces {\em an equivalent} $Q$ and $\theta$, and hence there is no problem. 
+
+\subsection{Completeness and ambiguity}\label{sect:ambiguity} 
+
+% Although our requirements of the solver at least give us sound and complete type inference with respect
+% to the specification, the fact that the algorithm accepts programs that involve constraints that it cannot 
+% fully discharge may seem strange. We return to this issue in Section~\ref{s:ambiguity}. 
+The conditions in Definition~\ref{def:main-simplifier-conditions} guarantee soundness, but the 
+recurring problem of {\em ambiguity} prevents us from having a completeness property using
+the straightforward rules of Figure~\ref{fig:typing-top}.  The difficulty
+is of long standing, and is quite unrelated to the contributions of this paper.
+
+Consider the classical type class example below:
+\begin{code}
+  -- show :: forall a. Show a => a -> String 
+  -- read :: forall a. Show a => String -> a 
+
+  flop :: String -> String
+  flop s = show (read s)
+\end{code}
+The constraint solver is left with a type class constraint $@Show@\;\alpha$, where $\alpha$ is otherwise
+unconstrained.  The constraint can be solved by arbitrarily choosing $\alpha \mapsto @Int@$, or $\alpha \mapsto @Bool@$,
+since both types are instances of @Show@, \emph{but this arbitrary choice changes the dynamic semantics
+of the program}.  The Haskell 98 Report therefore requires the program to be rejected,
+and the algorithm to do so is easy: simply refrain from ``guessing'' the instantiation of
+an unconstrained unification variable.
+
+Alas, it is hard for the \emph{specification}, the declarative typing rules, to reject the program.
+There are many perfectly sensible typing derivations for @flop@, one choosing the result of
+@(read s)@ to be @Int@, one choosing it to be @Bool@, and so on. We know of no elegant
+specification that excludes such typings, and indeed the rules of Figure~\ref{fig:type-system} do not.
+In the Haskell jargon, this is the {\em ambiguity problem}~(e.g. see discussion in \cite{jones:thesis}). 
+
+Similar ambiguity problems arise with type functions. If the resulting constraint is $F\;\beta \sim @Int@$ with
+the top-level axioms $F\;@Int@ \sim @Int@$ and $F\;@Bool@ \sim @Int@$ no reasonable algorithm can 
+simply ``choose'' either @Int@ or @Bool@. Even if there is only one declared axiom for $F$, for
+example $F\;@Int@ \sim @Int@$, we should not expect the algorithm to deduce that $\beta \mapsto @Int@$. 
+Under an ``open world'' assumption new axioms could later be introduced that no longer justify
+our choice to make $\beta$ equal to @Int@.
+Even more worryingly, such ambiguous constraints may additionally 
+appear nested inside implication constraints, for example $[\epsilon](C \supset \ldots,F\;\beta \sim @Int@,\ldots)$.
+
+The ambiguity problem cases a ma's-match between the algorithm (which does the Right Thing) and the 
+specification (which admits some ambiguous programs), and that is why we lack a
+formal completeness results.  In Section~\ref{sect:discussion-ambiguity} we suggest a new
+approach fix the specification problem.
+
+\section{Discussion} 
+
+In this section we discuss some particular aspects and variants of the type system.
+
+\subsection{Polymorphic but unqualified type signatures}
+
+The careful reader will observe that 
+if the annotation type is $\forall\as @.@ \tau_1$ 
+then \rulename{gleta} triggers, rather than rule \rulename{leta}.
+This in turn makes the environment variables untouchable --- contrary to what one would 
+expect for a vanilla Haskell 98 polymorphic type signature. 
+This is not a serious limitation; we have chosen on purpose to treat $\forall\as @.@ \tau_1$ 
+in the same way as $\forall\as @.@ Q_1 \Rightarrow \tau_1$ because otherwise the constraint language would 
+have to be slightly more complex, and so would be the equational theory of constraints and the 
+metatheory. For example, the original \OutsideIn paper which does allow this extra freedom, 
+requires additionally constraints of the form $[\betas](\forall\as @.@ C)$ that look like implications
+but have to be treated as simple constraints, with an additional escape check.
+Here, we have avoided this complication since it is completely irrelevant for demonstrating our goals. 
+
+\subsection{The monomorphism restriction}
+
+Haskell 98 already restricts generalisation of @let@ bindings in
+one case: the notorious and complicated 
+Monomorphism Restriction~(Section 4.5 in \cite{haskell98}).
+The MR has always been a wart on the language design, and many have argued
+for its abolition, although we will not rehearse these arguments here.
+
+Our \NoGen{} proposal completely subsumes the MR for \emph{local} @let@ bindings, 
+so the MR would then only apply to top-level bindings.  In that case the 
+arguments for its abolition, or for generating a warning rather than rejecting
+the program, would become very strong. A nasty wart would thereby be removed from
+the face of Haskell.
+
+
+\subsection{Units of measure} 
+
+Kennedy's system of units of measure~\cite{Kennedy96} was briefly sketched in
+Section~\ref{s:extensions}.  Lacking qualified types, Kennedy adopted
+\NoQual{} but then, quite unexpectedly, discovered a type inference completeness problem:
+\begin{code} 
+  div :: forall u1 u2. 
+           num (u1*u2) -> num u1 -> num u2
+
+  main x = let f = div x 
+           in (f this, f that) 
+\end{code}
+In the program above, @div@ is a typed division function. 
+Let us assume that @x@ gets type @num u@ in the environment, for some unknown @u@.
+From type checking the body of @f@ we get the constraint $@u@ \sim @u1@*@u2@$ for some
+unknown instantiations of @div@. If the unifier na\"\i vely substitutes @u@ away 
+for $@u1@*@u2@$, those variables become bound in the environment, and hence we are 
+not allowed to apply @f@ polymorphically in the body of the definition. 
+
+Kennedy found a technical fix, by exploiting the fact that units of
+measure happen to form an Abelian group, and adapting an algebraic normalization 
+procedure to types. 
+For example, the normal form type for @f@ above is: @forall u. num u -> num (u/u1)@
+His technique is ingenious, but leads to a significant complexity burden
+in the inference algorithm. More seriously, it does not generalise because it 
+relies on special algebraic properties of units of measure.  In particular, 
+his solution fails for arbitrary type functions.
+
+
+\subsection{Ambiguity}\label{sect:discussion-ambiguity} 
+From our discussion in Section~\ref{s:formal}, is not to be anticipated that any reasonable algorithm 
+will achieve completeness with respect to the specification of Figure~\ref{fig:typing-top}. 
+In the rest of this section we seek to (i)~identify a reasonable solver behaviour such that it rejects 
+ambiguous constraints, and (ii)~devise more elaborate typing rules in the specification that exclude 
+programs that algorithmically would demonstrate these problems. 
+
+Our starting point is defining what an unambiguous type is. 
+\begin{definition}[Unambiguous types]\label{def:unambiguous} 
+A type $\forall\as @.@ Q \Rightarrow \tau$ is unambiguous in $Q_0$, written $unamb(Q_0;\forall\as @.@ Q \Rightarrow \tau)$ 
+iff for some fresh set of variables $\bs$ with we have that
+\[ Q_0Q \land (\tau \sim [\ol{a \mapsto b}]\tau) \Vdash \ol{a \sim b} \] 
+In other words, the equality between two instantiated types implies equality of instantiations. 
+\end{definition} 
+For example, the type $\forall a @.@ @Show@\; a \Rightarrow @String@$ 
+is ambiguous. Notice that, perhaps surprisingly, some 
+non-constrained types are also ambiguous:
+\begin{example}[Ambiguous type with functions]
+Consider the type $\forall a @.@ F\;a \to @Int@$. Indeed, from $F\;a \sim F\;b$ we cannot 
+deduce that $a \sim b$, since $F$ is not necessarily injective. Hence the type is ambiguous. 
+\end{example}
+Our definition subsumes the more traditional definition of unambiguous 
+types (see for example \cite{jones:thesis}) which simply requires that all the quantified variables of the constraints 
+appear in the types. In the absence of type functions, if these variables appear in the types, the equality between the 
+instantiations follows trivially, since function-free datatypes are injective. 
+
+Algorithmically, we aim for an algorithm that rejects a constraint such as $F\;\beta \sim @Int@$, 
+where $\beta$ is otherwise unconstrained, regardless of what top-level axioms exist for $F$.
+Why? Because, depending on the top-level axiom set (which is open) there could be zero, one,
+or many solving substitutions, none of which subsumes the others.
+
+\begin{definition}[Unambiguous solver requirement]\label{def:unamb-solver} 
+A solver procedure $solve(Q_0,C)$ is sound, complete, and unambiguous when 
+$solve(Q_0;C)$ succeeds iff there exists a substitution $\theta$ with $Q_0 \Vdash^\star \theta C$ and 
+for all extensions $Q_\varepsilon$ with $consistent(Q_0Q_\varepsilon)$ and for all substitutions $\theta_\varepsilon$ with 
+$Q_0Q_\varepsilon \Vdash^\star \theta_\varepsilon C$ it is the case that $\theta_\varepsilon = \theta_r\cdot\theta$ for 
+some $\theta_r$\footnote{We use $\Vdash^\star$ in this definition as a restriction of $\Vdash$ that shows implications without
+producing any extra substitutions for ``internal'' implication constraint unification variables.
+We use this slight modification in order to expose all the substitution witnesses in $\theta$ and $\theta_\varepsilon$.}.
+
+\end{definition}
+
+To demonstrate what Definition~\ref{def:unamb-solver} means, let us consider $F\;\beta \sim @Int@$ where there 
+is no axiom about $F$ at top-level. There exists no substitution for which it follows $F\;\beta \sim @Int@$. 
+Suppose now that there exists a top-level axiom $F\;@Int@ \sim @Int@$. Taking $\beta \mapsto @Int@$ is not a good substitution 
+because there exists an extension of the world, namely the one with $F\;@Bool@ \sim @Int@$, for which another 
+satisfying substitution ($\beta \mapsto @Bool@$) is not an instance of $\beta \mapsto @Int@$. In all such situations a 
+solver that satisfies Definition~\ref{def:unamb-solver} will reject the constraint. 
+
+We now turn to the specification of unambiguous type inference. 
+If the specification did not include local equalities or type signatures
+(i.e. if there was no need to defer typing problems) then the way to reject ambiguous 
+programs would be to require that the most general types inferred for the top-level 
+definitions were unambiguous, using Definition~\ref{def:unambiguous}. In the presence 
+of annotated @let@-bindings (top-level or not) and local assumptions this is not enough.
+
+However, we have the machinery of the $\rwf$ judgedment, which {\em recursively} checks
+the deferred typing problems. Our idea is that it will also ensure that
+the most general types are unambiguous, and moreover, for each of the deferred 
+typing problems, we will require that their most general types are unambiguous, recursively. 
+Formally, the modified rule is in Figure~\ref{fig:rwf-unambiguous}.
+
+\begin{figure}
+\[\begin{array}{c}
+\ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+    Q_0;Q_1;\Gamma \vdash e : \tau_1 \btr P_1  \\ 
+    \as = ftv(Q_1,\tau_1) - ftv(\Gamma) \quad Q_0Q \Vdash Q_1 \\
+    \begin{array}{l} 
+    \forall Q_2,\tau_2,P_2, Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \\ 
+      \quad Q_0Q_2 \Vdash [\ol{a \mapsto \tau}]Q_1 \land [\ol{a \mapsto \tau}]\tau_1 \sim \tau_2 \land  \\ 
+      \quad unamb(Q_0;\forall\as @.@ Q_1 \Rightarrow \tau_1) \land \\ 
+      \quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P_2, Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i
+    \end{array}
+  \end{array} 
+  ----------------------------------------{urmain}
+  Q_0;Q;\Gamma \rwf e : \tau_1 
+\endprooftree 
+\end{array}\] 
+\caption{Unambiguous recursive typing}\label{fig:rwf-unambiguous} 
+\end{figure}
+
+Nothing else changes in the top-level rules. Notice that the modified rule generates
+the constrained type $\forall\as @.@ Q_1 \Rightarrow \tau_1$ for the expression $e$. It requires with 
+the second condition that for all other $Q_2$ and $\tau_2$ that can be generated by deferring
+the branch typings, the constraint $Q_1$ and type $\tau_1$ are the most general, {\em and}, 
+unambiguous in $Q_0$. Finally the rule checks that all the deferred problems in $P_2$ are 
+recursively typeable, as before. As a consequence, the rule enforces that every branch 
+can be typed with an unambiguous most general type. 
+
+We conjecture that the unambiguous solver requirements are enough to show soundness
+and completeness of the algorithm with respect to the modified type system that uses 
+rule \rulename{urmain} instead of \rulename{rmain}, but we leave this as future work. 
+
+
+
+%% \subsection{\theThing{}(X)} 
+
+%% The reader will observe that the typing rules we have provided in Figures~\ref{fig:..}
+%% and Figure~\ref{...} \tom{dangling} do not mention anything concrete about the constraint domain, other than
+%% the fact that it may be able to deduce equalities. It is in fact possible to parameterize 
+%% \theThing{} over a constraint domain X that may allow equalities (if it does not allow 
+%% equalities, things become significantly simpler, see for example Jones' thesis~\cite{jones:thesis}). 
+%% The only complication would be that we would have to state mathematically the formal 
+%% properties of the proof theory as assumptions to our metatheory. For example we would have 
+%% to assume properties such as transitivity of entailment ($Q_1 \Vdash Q_2$ and $Q_2 \Vdash Q_3$ 
+%% imply $Q_1 \Vdash Q_3$) or strengthening, whereas all those properties simply hold when
+%% we discussing about equational theories only. 
+
+\section{Related and future work} 
+
+There is a very long line of work in Hindley-Milner derivatives, parameterized over various constraint 
+domains~\cite{jones:thesis,sulzmann2000,sulzmann-odersky-wehr:journal,hm-in-constraint-form}.
+R\'emy and Pottier~\cite{pottier:pierce-chapter} give a comprehensive account of type inference 
+for HM(X) (Hindley-Milner, parameterized over the constraint domain X). 
+To our knowledge, our presentation is the first one that deals with local assumptions 
+introduced by type signatures and data constructors, and where those local assumptions may include type equalities. 
+
+Simonet and Pottier study type inference for GADTs, where local GADT type equalities 
+may be introduced as a result of pattern matching~\cite{simonet-pottier-hmg-toplas}. 
+They propose a solution that does generalization over local @let@-bound definitions, 
+by abstracting over the full generated constraint. We have seen that this approach 
+has practical disadvantages, though theoretically appealing and technically straightforward. 
+Interestingly, since ML is call by value the constraints arising from a @let@-bound 
+definition have to be satisfiable by {\em some} substitution, since the expression will be 
+evaluated independently of whether it will be called or not. By contrast, in Haskell we may postpone 
+the satisfiability check of the generated constraints all the way to the call sites of a definition. 
+In the case of our previous work on type inference for GADTs~\cite{schrijvers+:outsidein} such a satisfiability 
+check happens implicitly since at local @let@-bound definitions, the constraint generation procedure
+calls the solver to discharge the generated constraints by means of substitutions. 
+
+%% Although such a satisfiability check is straightforward to implement in the case of Hindley-Milner 
+%% or GADTs, where it is reducible to unification, it becomes harder in the presence of type functions 
+%% for which a solver cannot easily be complete with respect to a given set of top-level function 
+%% axioms (recall the discussion in Section~\ref{sect:ambiguity}). 
+
+The pioneering work of Mark Jones on qualified types~\cite{jones:thesis} is closely related to our approach, 
+except for the fact that we additionally have to deal with type equalities and local assumptions. 
+The problem of ambiguity has been identified by 
+many~\cite{jones:thesis,Nipkow-Prehofer-JFP95} but, to our knowledge, there has never been a proposal for
+a type system that rejects programs with ambiguity. Additionally, previous characterizations
+of unambiguous types of the form $\forall\as @.@ Q \Rightarrow \tau$ require that the free type variables of $Q$ 
+must appear in $\tau$. With the coming of type functions, it appears that these characterizations 
+are no longer adequate. As we saw in Section~\ref{sect:ambiguity}, there exist even 
+constraint-free types that are ambiguous -- because they may contain non-injective type functions.
+
+Finally, the discussion about type functions and type classes defined
+under an ``open'' or ``closed'' world assumption is folklore
+(for example, it can be found in old HM(X) work~\cite{sulzmann2000}.  
+Recently, there have been papers~\cite{gadt-short,duck-etal:inference-fds,ifl2007,schrijvers:icfp2008} 
+that give the properties of constraint solvers for GADTs or type functions
+under open world assumptions, though we are not aware of previous high-level 
+type system specifications, such as the one that we present. 
+
+\paragraph{Future work} 
+
+There are two directions for future work. The first one is to incorporate the ambiguity detection 
+described in Section~\ref{sect:ambiguity} in our formal metatheory and results. We will thereby avoid 
+the ambiguity-related gap between the implementation and the specification and will no longer have to state
+soundness and completeness with respect to extensions of the current top-level axiom set. 
+
+The second direction for future work is to actually provide a solver for all the major type system 
+features of GHC (type classes, type functions, and GADTs) and show its soundness and completeness 
+properties. Our goal is to have a full type inference algorithm that additionally produces evidence 
+(such as dictionary abstractions and applications, and coercions) and enjoys a high-level specification.
+We are actively working on this subject. Not having to deal with local @let@-bound definitions seems to 
+be a major simplification.
+
+\section*{Acknowledgements}
+
+Many thanks to Manuel Chakravarty and Andrew Kennedy for their comments 
+on an earlier draft.
+
+{\small
+\bibliographystyle{alpha}
+\bibliography{./local}
+}
+
+\clearpage 
+\appendix
+\section{Technical material}
+
+\dv{TODO:
+\begin{itemize} 
+  \item Change $\vdash$ for equalities to $\Vdash$
+\end{itemize}} 
+
+We now sketch soundness. As a simplification we consider closed type annotations, though open 
+type annotations (via scoped type variables introduced at annotated @let@-nodes) are also not 
+complicated to add. Notice we do not include constraints of the form $[\alphas]\forall\as @.@ C$ 
+(annotated @lets@ always give rise to proper implications, if the annotation brings 
+any quantified variables or context in scope at all).
+
+We will work with a version of the algorithmic judgement that also records 
+deferred typing problems along with implication constraints. 
+It does not do anything with those recorded problems, but keeps them around only 
+to maintain the correspondence with the specification. In particular the syntax 
+of implication constraints is extended to: 
+\[  C ::= [\alpha](Q \supset C)_{<Q;\Gamma;e;\tau>}  \] 
+
+Additionally, if we are given a constraint $C$, we have a function to extract 
+the set $P$ of all deferred problems recorded in $C$, gathering the nested given contexts:
+\begin{eqnarray*}
+  \deferred{Q_1}{Q} & = & \emptyset  \\ 
+  \deferred{C_1 \land C_2}{Q} & = & \deferred{C_1}{Q} \land\deferred{C_2}{Q} \\ 
+  \deferred{[\alphas](Q \supset C)_{<Q;\Gamma;e;\tau>}}{Q_1} & = & \{<Q_1Q;\Gamma;e;\tau>\} \cup \\ 
+                                            &    & \deferred{C}{Q_1Q}
+\end{eqnarray*} 
+We write $\deferred{C}{Q}^\top$ for the deferred problems corresponding 
+to the top-level implications of $C$ in a given context $Q$. 
+
+%% The only interesting rule in this extended definition of the algorithm are the rules 
+%% for annotated let with context, \rulename{gleta}, and rule \rulename{gcase}. We give 
+%% below the extended \rulename{gcase} rule (rule \rulename{gleta} is similar).
+%% \[\begin{array}{c}\prooftree
+%%   \begin{array}{c} 
+%%     \Gamma \alg e : \tau ~~> C \quad \fresh{\beta,\gamma}  \\ 
+%%     \Gamma \alg e_1 : \tau_1 ~~> C_1 \quad \Gamma \alg e_2 : \tau_2 ~~> C_2 \\ 
+%%           \alphas = fuv(\beta,\gamma,\Gamma) \quad C' = (@R@\;\gamma \sim \tau),C   \\ 
+%%           p_1 = \langle(\gamma \sim @Bool@);\Gamma;e_1;\beta\rangle \\ 
+%%           p_2 = \langle(\gamma \sim @Int@);\Gamma;e_2;\beta\rangle \\ 
+%%     \begin{array}{l} 
+%%       C_1' = [\alphas](\gamma \sim @Bool@ \supset C_1 , \tau_1 \sim \beta)_{\color{red} p_1} \\ 
+%%       C_2' = [\alphas](\gamma \sim @Int@ \supset C_2 ,  \tau_2 \sim \beta)_{\color{red} p_2}
+%%     \end{array}
+%%   \end{array} 
+%%   --------------------------------------------------------------------------{gcase} 
+%%   \begin{array}{l} 
+%%     \Gamma \alg @case@\;e\;@of@ \\ 
+%%    \quad\quad\quad \{ @RBool@ \to e_1, @RInt@ \to e_2 \} : \beta ~~> C' , C_1' , C_2'
+%%   \end{array}
+%% \endprooftree\end{array}\] 
+
+Finally, notice the the condition on rule \rulename{bind} is just a ``most general type''
+condition, where we could have made use instead of a subsumption relation: 
+\[\begin{array}{c} 
+   \ruleform{Q_0 \vdash \sigma_1 \preceq \sigma_2} \\ \\ 
+\prooftree 
+   \begin{array}{c} 
+    \as_2 \# ftv(\forall\as_1 @.@ Q_1 \Rightarrow \tau_1) \\
+    Q_0Q_2 \Vdash ([\ol{a_1 \mapsto \upsilon}]Q_1) \land ([\ol{a_1 \mapsto \upsilon}]\tau_1) \sim \tau_2 \vspace{1pt}
+   \end{array}  
+   ----------------------------------------------------------{subs}
+    Q_0 \vdash \forall\as_1 @.@ Q_1 \Rightarrow \tau_1 \preceq \forall \as_2 @.@ Q_2 \Rightarrow \tau_2
+\endprooftree 
+\end{array}\] 
+
+%% We start with some easy structural lemmas. 
+
+\begin{definition} 
+We write $Q_0 \vdash P_1 \to P_2$ iff for every $\langle Q_i^1;\Gamma_i;e_i;\tau_i\rangle \in P_1$ it is the case 
+that $\langle Q_2^1;\Gamma_i;e_i;\tau_i\rangle \in P_2$ with $Q_0Q_i^1 \Vdash Q_i^2$. 
+\end{definition}
+
+\begin{lemma}[Weakening]\label{lem:weakening} 
+If $Q_0;Q_2;\Gamma \vdash e : \tau \btr P_2$ and $Q_0Q_1 \Vdash Q_2$ then $Q_0;Q_1;\Gamma \vdash e : \tau \btr P_1$, with $Q_0 \vdash P_1 \to P_2$. 
+\end{lemma} 
+\begin{proof} Easy induction on the derivation $Q_0;Q_2;\Gamma \vdash e : \tau \btr P_2$. \end{proof} 
+
+\begin{theorem}[Recursive weakening]\label{lem:rec-weakening} 
+If $Q_0;Q_2;\Gamma \rwf e : \tau$ and $Q_0Q_1 \Vdash Q_2$ then $Q_0;Q_1;\Gamma \rwf e : \tau$. 
+\end{theorem} 
+\begin{proof}
+Let us assume that $Q_0;Q_2;\Gamma \rwf e : \tau$, hence we have that:
+\begin{eqnarray} 
+  & &  Q_0Q_2 \Vdash Q \quad Q_0;Q;\Gamma \vdash e : \tau \btr P  \\  
+  & &  \forall Q',\tau',P', Q_0;Q';\Gamma \vdash e : \tau' \btr P' \Longrightarrow \nonumber \\ 
+  & &  \qquad\quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P', Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i 
+\end{eqnarray} 
+Since $Q_0Q_1 \Vdash Q_2$ it is also the case that $Q_0Q_1 \Vdash Q$. The rest of the 
+requirements to apply the \rulename{rmain} rule follow from the assumptions.
+\end{proof} 
+
+\begin{lemma}[Substitution]\label{lem:subst} 
+If $Q_0;Q;\Gamma \vdash e : \tau \btr P$ then $Q_0;\theta Q;\theta\Gamma \vdash e : \theta\tau \btr \theta P$. 
+\end{lemma} 
+\begin{proof} Easy induction, using the fact that 
+that the equational theory is preserved under substitution. \end{proof} 
+
+%% \begin{lemma}\label{lem:rev-subst}
+%% If $Q_0;Q;\theta\Gamma,\Delta \vdash e : \tau \btr P$ then $Q_0;Q \land \theta;\Gamma,\Delta \vdash e : \tau \btr P'$ 
+%% where for each $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$, it is $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P'$, with 
+%% $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$. 
+%% \end{lemma} 
+%% \begin{proof} The case for \rulename{nu} is interesting but straightfoward. The case for 
+%% \rulename{abs} is the one that forces us to use $\Delta$. We have that 
+%% $Q_0;Q;\theta\Gamma,\Delta \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P$ given that $Q_0;Q;\theta\Gamma,\Delta,(x{:}\tau_1) \vdash e : \tau_2 \btr P$. 
+%% By induction we get that $Q_0;Q \land \theta,\Gamma,\Delta,(x{:}\tau_1) \vdash e : \tau_2 \btr P'$ with the corresponding 
+%% property, and applying rule \rulename{abs} finishes the case. The rest of the cases are 
+%% straightforward. 
+%% \end{proof} 
+
+%% \begin{corollary}[Reverse substitution]\label{cor:rev-subst} 
+%% If $Q_0;Q;\theta\Gamma \vdash e : \tau \btr P$ with $dom(\theta) \# Q;\tau;P$ then $Q_0;Q \land \theta;\Gamma \vdash e : \tau \btr P'$ and 
+%% where for each $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$, it is $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P'$, with 
+%% $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$.
+%% \end{corollary}
+
+%% We are now ready to show a substitution lemma for $\rwf$. 
+
+%% \begin{lemma}[Recursive substitution]\label{lem:rec-subst}
+%% If $Q_0;Q;\Gamma \rwf e : \tau$ then $Q_0;\theta Q;\theta\Gamma \rwf e: \theta\tau$. 
+%% \end{lemma} 
+%% \begin{proof} We know that $Q_0;Q\land\theta;\Gamma \rwf e : \tau$, which means that: 
+%%   \begin{eqnarray} 
+%%   & &  Q_0Q \Vdash Q_1                                                \label{eq:recs1} \\ 
+%%   & &   Q_0;Q_1;\Gamma \vdash e : \tau_1 \btr P_1                                   \label{eq:recs2} \\ 
+%%   & &  \forall Q_2,\tau_2,P_2, Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \nonumber \\ 
+%%   & &  \qquad\quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P_2, Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i  \label{eq:recs3} 
+%%   \end{eqnarray} 
+%% By induction on the size of the term $e$. 
+%% Now from (\ref{eq:recs1}) we get that $Q_0\theta Q \vdash \theta Q_1$ by an easy substitution property of the 
+%% equational theory. Moreover, by Lemma~\ref{lem:subst} we get that $Q_0;\theta Q_1;\theta\Gamma \vdash e : \theta\tau_1 \btr \theta P_1$. 
+%% Then, let us fix a $Q_2',\tau_2',P_2'$ such that $Q_0;Q_2';\theta\Gamma \vdash e : \tau_2' \btr P_2'$. 
+%% Assume a suitable renaming $Q_2'^\star$,$\tau_2'^\star$ and $P_2'^\star$ so that they are disjoint from $dom(\theta)$. 
+%% Then also clearly $Q_0;Q_2'^\star;\theta\Gamma \vdash e : \tau_2'^\star \btr P_2'^\star$. 
+%% By Corollary~\ref{cor:rev-subst} we get that $Q_0;Q_2'^\star \land \theta;\Gamma \vdash e : \tau_2^\star \btr P_2''$. 
+%% Let us consider a single $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P_2'^\star$. Because of Corollary~\ref{cor:rev-subst}, it 
+%% must be the case that there exists a $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P_2''$ so that $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$.
+%% Because of (\ref{eq:recs3}) we know that $Q_0;Q_i \land \theta;\Gamma,\Delta_i \rwf e_i : \tau_i$. Hence, we have 
+%% that by induction hypothesis $Q_0;\theta Q_i;\theta\Gamma,\theta\Delta_i \rwf e_i : \theta\tau_i$. However, because of the freshness
+%% that we performed on $P_2'$ to get $P_2'^\star$, it must be that $Q_0;\theta Q_i;\theta\Gamma,\Delta_i \rwf e_i : \tau_i$, and hence by the reverse renaming 
+%% we get the required $\rwf$ result for the corresponding deferred typing problem that 
+%% originally appeared in $P_2'$ instead of $P_2'^\star$. 
+%% \end{proof} 
+
+%% \begin{corollary}\label{cor:rec-subst} If $Q_0;Q \land \theta;\Gamma \rwf e : \tau$ then $Q_0;\theta Q;\theta\Gamma \rwf e : \theta\tau$. \end{corollary} 
+
+\begin{lemma}[Basic soundness] 
+If $\Gamma \alg e : \tau ~~> C$ then 
+   \[ Q_0;\simple{C};\Gamma \vdash e : \tau \btr \deferred{C}{\simple{C}}^\top \] 
+\end{lemma} 
+\begin{proof} Easy induction, appealing to Lemma~\ref{lem:weakening}. \end{proof} 
+
+
+%% \begin{definition}[Linear environment] 
+%% We call the environment $\Gamma$ {\em linear} iff for all monomorphic 
+%% bindings $x{:}\tau$, it is the case that $\tau = \beta$ such that $\beta \notin fuv(\Gamma - (x{:}\beta))$.
+%% \end{definition}
+
+\begin{lemma}[Basic completeness]\label{lem:basic-completeness}
+   If $dom(\theta)$ is the set of the unification variables of $\Gamma$, 
+   and $Q_0;Q;\theta\Gamma \vdash e : \tau \btr P$ then $\Gamma \alg e : \tau_0 ~~> C_0$ and there exists a 
+   $\theta_0$ with $dom(\theta_0)$ as fresh as we want but at least disjoint from $\theta,\Gamma,Q,\tau,P$ such that:
+   \begin{eqnarray*} 
+         & & Q_0Q \Vdash \simple{\theta_0\theta C_0} \\ 
+%%         Q_0 \vdash \theta_0 \land \simple{C_0} \to Q \land \theta \\ 
+         & & Q_0Q Vdash (\theta_0\theta\tau_0) \sim \tau \\ 
+   \end{eqnarray*}
+Moreover, if $\langle Q_i;\theta\Gamma_i;e_i;\tau_i\rangle \in P$ it must be that $\langle Q_i^\star;\Gamma_i;e_i;\tau_i^\star\rangle \in \deferred{C_0}{\simple{C_0}}^\top$ with $Q_0Q_i \Vdash \theta_0\theta Q_i^\star$ and $Q_0Q_i \Vdash \theta_0\theta\tau_i^\star \sim \tau_i$. 
+\end{lemma}
+\begin{proof} 
+By induction on the derivation $Q_0;Q;\theta\Gamma \vdash e : \tau \btr P$. 
+\begin{itemize} 
+  \item Case \rulename{nu}. 
+        Since in this case $\nu \in dom(\theta\Gamma \cup \Gamma_0)$, it must be the case that 
+        $\nu \in dom(\Gamma \cup \Gamma_0)$. Hence let us assume that 
+        $(\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0$ and without loss of generality $\as \# \theta$. 
+        Hence, it is: 
+        $Q_0;Q;\theta\Gamma \vdash \nu : [\ol{a \mapsto \upsilon}](\theta\tau_1)$ given that: 
+        \begin{eqnarray} 
+            Q_0Q \Vdash [\ol{a \mapsto \upsilon}](\theta Q_1)  \label{eq:bc1}
+        \end{eqnarray} 
+        Algorithmically, we have that $\Gamma \alg \nu : [\ol{a \mapsto \alpha}]\tau_1 ~~> [\ol{a \mapsto \alpha}]Q_1$ 
+        by rule \rulename{nu}, 
+        and for sufficiently fresh $\alphas$ (the algorithic judgement allows $\alphas$ to be as fresh as is required). 
+        Take $\theta_0 = [\ol{\alpha \mapsto \upsilon}]$. Then, we need to show that: 
+        \begin{eqnarray} 
+          Q_0Q \Vdash \theta_0\theta([\ol{a \mapsto \alpha}]Q_1)  \\ 
+          Q_0Q \Vdash \theta_0\theta([\ol{a \mapsto \alpha}]\tau_1) \sim [\ol{a \mapsto \upsilon}]\theta\tau_1 
+        \end{eqnarray} 
+        The first, follows by (\ref{eq:bc1}), and the second is trivial. The returned deferred problems are empty, 
+        so the final goal follows as well. 
+  \item Case \rulename{abs}. 
+        We have that $Q_0;Q;\theta\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P$, 
+        given that   $Q_0;Q;\theta\Gamma,(x{:}\tau_1) \vdash e : \tau_2 \btr P$. 
+        Let us consider the extension of $\theta_x = [\beta \mapsto \tau_1]\cdot\theta$ for a fresh $\beta$.
+        We then have that 
+                     $Q_0;Q;\theta_x(\Gamma,(x{:}\beta)) \vdash e : \tau_2 \btr P$. 
+        Algorithmically, by induction we get that 
+        \[ \Gamma,(x{:}\beta) \alg e : \tau_0 ~~> C_0 \] and there exists a $\theta_0$ with: 
+        \begin{eqnarray}
+          Q_0Q \Vdash \simple{\theta_0\theta_xC_0}  \label{eq:bc2} \\ 
+          Q_0Q \Vdash (\theta_0\theta_x\tau_0) \sim \tau_2    \label{eq:bc3} 
+        \end{eqnarray}
+        Equivalently: 
+        \begin{eqnarray}
+          Q_0Q \Vdash \simple{(\theta_0\cdot[\beta \mapsto \tau_1]\cdot\theta)(C_0)}  \label{eq:bc2x} \\ 
+          Q_0Q \Vdash (\theta_0\cdot[\beta \mapsto \tau_1]\cdot\theta)(\tau_0) \sim \tau_2    \label{eq:bc3x} 
+        \end{eqnarray}
+        Take $\theta_0^\star = \theta_0\cdot[\beta \mapsto \tau_1]$. We need to show: 
+        \begin{eqnarray} 
+          Q_0Q \Vdash \simple{\theta_0^\star\theta C_0}    \label{eq:bc4} \\ 
+          Q_0Q \Vdash \theta_0^\star\theta(\beta \to \tau_0) \sim \tau_1 \to \tau_2 \label{eq:bc5}
+        \end{eqnarray}
+        Equation (\ref{eq:bc4}) follows from (\ref{eq:bc2x}). Using (\ref{eq:bc3x}) we 
+        can get (\ref{eq:bc5}) if we can show that: 
+        \[ Q_0Q \Vdash (\theta_0\cdot[\beta \mapsto \tau_1]\cdot\theta)(\beta) \sim \tau_1 \] 
+        By the freshness of $\beta$ it suffices to show that $Q_0Q \Vdash \theta_0\tau_1 \sim \tau_1$. 
+        However, by induction hypothesis we know that $\theta_0 \# \theta_0\cdot[\beta \mapsto \tau_1]$ and hence
+        $\theta_0\tau_1 = \tau_1$. Moreover we know by induction that $P$ and $\deferred{C_0}{\simple{C_0}}^\top$ 
+        and $P$ are connected under $Q_0Q$ via $\theta_0\theta_x$, and hence also by $\theta_0^\star\theta$.
+  \item Case \rulename{eq}. We have that $Q_0;Q;\theta\Gamma \vdash e : \tau_2$ given that 
+        $Q_0;Q;\theta\Gamma \vdash e : \tau_1$ and 
+        \begin{equation} 
+            Q_0Q \Vdash \tau_1 \sim \tau_2  \label{eq:bc6} 
+        \end{equation}
+        By induction, we have that 
+        $ \Gamma \alg e : \tau_1^\star ~~> C$ and there exists a $\theta_0$ such that: 
+        \begin{eqnarray} 
+           Q_0Q \Vdash \simple{\theta_0\theta C}      \label{eq:bc7} \\ 
+           Q_0Q \Vdash (\theta_0\theta\tau_1^\star) \sim \tau_1    \label{eq:bc8} 
+        \end{eqnarray} 
+        Hence, we need to show is that $Q_0Q \Vdash (\theta_0\theta\tau_1^\star) \sim \tau_2$, which 
+        follows by (\ref{eq:bc6}) and (\ref{eq:bc8}). The goal about the deferred problems 
+        follows by the induction hypothesis. 
+  \item Case \rulename{app}. We have that $Q_0;Q;\theta\Gamma \vdash e_1\;e_2 : \tau_2 \btr P_1\cup P_2$, 
+        given that 
+        \begin{eqnarray} 
+            Q_0;Q;\theta\Gamma \vdash e_1 : \tau_1 \to \tau_2 \btr P_1   \label{eq:bc9} \\ 
+            Q_0;Q;\theta\Gamma \vdash e_2 : \tau_1       \btr P_2   \label{eq:bc10} 
+        \end{eqnarray}
+        By induction hypothesis for (\ref{eq:bc9}) amd (\ref{eq:bc10}) we get that: 
+        \begin{eqnarray} 
+            \Gamma \alg e_1 : \tau^\star ~~> C_1          \\ 
+            \exists\theta_1, Q_0Q \Vdash \simple{\theta_1\theta C_1} \land Q_0Q \Vdash \theta_1\theta\tau^\star \sim \tau_1 \to \tau_2  \\ 
+            \Gamma \alg e_2 : \upsilon^\star ~~> C_2          \\ 
+            \exists\theta_2, Q_0Q \Vdash \simple{\theta_2\theta C_2} \land Q_0Q \Vdash \theta_2\theta\upsilon^\star \sim \tau_1 \\ 
+        \end{eqnarray} 
+        so that $dom(\theta_1), dom(\theta_2) \# \theta,\Gamma,Q$, and we can assume that $dom(\theta_1) \# \theta_2,\theta,C_2,\upsilon^\star,P_2$ 
+        and $dom(\theta_2) \# \theta_1,C_1,\theta,\tau^\star,P_1$ (since their domains depend only on the choices of the 
+        algorithm for unification variables). 
+        Consider a completely fresh $\alpha$ and $\theta_3 = [\alpha \mapsto \tau_2]$.
+        But we can claim here that $\theta_1\theta_2\theta C_2) = \theta_2\theta C_2$, $\theta_2\theta_1\theta C_1 = \theta_1\theta C_1$, 
+        $\theta_2\theta_1\theta\tau^\star = \theta_1\theta\tau^\star$ and $\theta_1\theta_2\theta\upsilon^\star = \theta_2\theta\upsilon^\star$. As a consequence, we have: 
+        \begin{eqnarray} 
+          Q_0Q \Vdash \simple{(\theta_1\cdot\theta_2\cdot\theta_3)\theta(C_1 \land C_2 \land \tau^\star \sim \upsilon^\star \to \alpha)} \\ 
+          Q_0Q \Vdash ((\theta_1\cdot\theta_2\cdot\theta_3)\theta\alpha) \sim \tau_2 
+        \end{eqnarray}
+        as required. Application of the induction hypotheses along with freshness 
+        conditions on the substitutions shows the deferred problem goals. 
+  \item Case \rulename{let} is straightforward as it can be encoded using 
+        an instance of rule \rulename{abs} and rule \rulename{app}. 
+  \item Case \rulename{leta}. We have in this case that 
+          $Q_0;Q;\theta\Gamma \vdash @let@\;x @::@ \tau_1 = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2$, given that
+        \begin{eqnarray} 
+             Q_0;Q;\theta\Gamma \vdash e_1 : \tau_1 \btr P_1 \quad \as \# Q,\theta\Gamma \\ 
+             Q_0;Q;\theta\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \btr P_2
+        \end{eqnarray} 
+        By induction hypothesis we get that: 
+        \begin{eqnarray} 
+             \Gamma \alg e_1 : \tau_1^\star ~~> C_1 \\ 
+             \exists\theta_1, Q_0Q \Vdash \simple{\theta_1\theta C_1} \land Q_0Q \Vdash \theta_1\theta\tau_1^\star \sim \tau_1 \\ 
+             \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2^\star ~~> C_2 \\ 
+             \exists\theta_2, Q_0Q \Vdash \simple{\theta_2\theta C_2} \land Q_0Q \Vdash \theta_2\theta\tau_2^\star \sim \tau_2 
+        \end{eqnarray}
+        Let us take $\theta_0 = \theta_1\cdot\theta_2$ (as in the case for \rulename{app} we assume suitable freshness for the domains of $\theta_1$ and $\theta_2$) 
+        We need to show that: 
+        \begin{eqnarray} 
+            QQ_0 \Vdash \simple{(\theta_1\cdot\theta_2)\theta(C_2 \land C_1 \land \tau_1 \sim \tau_1^\star)} \\ 
+            QQ_0 \Vdash (\theta_1\cdot\theta_2)(\theta\tau_2^\star) \sim \tau_2 
+        \end{eqnarray}
+        And both follow easily by the induction hypotheses (note that the domains of the 
+        substitutions consist of unification variables, and hence do not affect $\tau_1$). 
+        The deferred problems goal follows from induction hypotheses as well. 
+  \item Case \rulename{gcase}. Straightforward. 
+  \item Case \rulename{gleta}. Straightforward. 
+%%         \begin{eqnarray} 
+%%               & & Q_0;Q;\theta\Gamma \vdash e : @R@\;\tau \btr P \\ 
+%%               & & P_1 = \{<Q,\tau \sim @Bool@;\theta\Gamma;e_1;\tau_r> \nonumber \\ 
+%%               & & \qquad\qquad \cup <Q,\tau \sim @Int@;\theta\Gamma;e_2;\tau_r>\} \cup P
+%%         \end{eqnarray}
+%%         By induction hypothesis we have that: 
+%%         \begin{eqnarray} 
+%%               \Gamma \alg e : \tau^\star ~~> C \\ 
+%%               \exists\theta_0, Q_0Q \vdash \simple{\theta_0\theta C} \land Q_0Q \vdash \theta_0\theta\tau^\star \sim @R@\;\tau 
+%%         \end{eqnarray} 
+%%         and the domain of $\theta_0$ is fresh enough. 
+%%         Let us choose $\beta$ and $\gamma$ as fresh as required. 
+%%         Since constraint generation never fails, we also get:
+%%         \begin{eqnarray} 
+%%               \Gamma \alg e_1 : \tau_1 ~~> C_1 \\ 
+%%               \Gamma \alg e_2 : \tau_2 ~~> C_2 
+%%         \end{eqnarray} 
+%%         and finally, rule \rulename{gcase} in the algorithm finishes the case. However, we 
+%%         must show that there exists some $\theta_1$ such that: 
+%%         \begin{eqnarray} 
+%%               Q_0Q \vdash \simple{\theta_1\theta(@R@\;\gamma \sim \tau^\star \land C)} \\ 
+%%               Q_0Q \vdash \theta_1\theta\beta \sim \tau_r
+%%         \end{eqnarray} 
+%%         This is easy, if we pick $\theta_1 = [\beta \mapsto \tau_r]\cdot[\gamma \mapsto \tau]\cdot\theta_0$. Finally, for the deferred problems goal 
+%%         we need to show that: 
+%%         \begin{eqnarray} 
+%%               Q_0Q,(\tau \sim @Bool@)  \vdash \theta_1\theta(\simple{C}(\gamma \sim @Bool@) \\ 
+%%               Q_0Q,(\tau \sim @Bool@) \vdash \theta_1\theta(\beta) \sim \tau_r
+%%         \end{eqnarray} 
+%%         which hold. Similarly for the deferred problem corresponding to the 
+%%         second branch. 
+%%   \item Case \rulename{gleta}. This case is similar to \rulename{gcase}. 
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[Principality of deferring]\label{lem:princ-def}
+If $Q_0;Q;\Gamma \vdash e : \tau \btr P$ then there exist a $Q_1,\tau_1;P_1$ with 
+$Q_0;Q_1;\Gamma \vdash e : \tau_1 \btr P_1$ and for all $Q,\tau,P$ with $Q_0;Q;\Gamma \vdash e : \tau \btr P$, 
+it is the case that $Q_0Q \Vdash \theta Q_1$, $Q_0Q \Vdash (\theta\tau_1) \sim \tau$ (for some $\theta$ sufficiently fresh from $Q,\Gamma,\tau,P$, 
+and for each problem $<Q_i;\Gamma_i;e_i;\tau_i> \in P$ there exists the corresponding problem 
+$<Q_{i1};\Gamma_i;e_i;\tau_{i1}> \in P_1$ with $Q_0Q_i \Vdash \theta Q_{i1}$, $Q_0Q_i \Vdash (\theta\tau_{i1}) \sim \tau_i$. 
+\end{lemma}
+\begin{proof} 
+Assume that $Q_0;Q;\Gamma \vdash e : \tau \btr P$. Hence, it must be that 
+$\Gamma \alg e : \tau^\star ~~> C$ and there exists a suitably fresh $\theta$ such that $Q_0Q \Vdash \simple{\theta C}$ 
+and $Q_0Q \Vdash \theta\tau^\star \sim \tau$. Moreover, if $<Q_i;\Gamma_i;\tau_i;e_i> \in P$ it is the case that 
+$<Q_i^\star;\Gamma_i;e_i;\tau_i^\star> \in \deferred{C}{\simple{C}}^\top$. Moreover $Q_0Q \Vdash \theta Q_i^\star$ and $Q_0Q \Vdash \theta\tau_i^\star \sim \tau_i$. 
+
+By soundness it must be the case that 
+$Q_0;\simple{C};\Gamma \vdash e : \tau^\star \btr \deferred{C}{\simple{C}}^\top$.
+Pick then $Q_1 = \simple{C}, \tau_1 = \tau^\star, P_1 = \deferred{C}{\simple{C}}^\top$.
+
+With these choices, the results follow from basic completeness, Lemma~\ref{lem:basic-completeness}. 
+\end{proof} 
+
+
+\subsection{Implication constraints} 
+
+So far we have shown a non-recursive principality result. However in order to tie the recursive 
+knot for showing soundness, we have to introduce implication constraints 
+and assume the extension of our equational theory for those. 
+
+\begin{lemma}[Implication constraint variables]\label{lem:imp-vars}
+If $\Gamma \alg e : \tau ~~> C$, then for 
+every $[\alphas](Q_i \supset C_i)_{\langle Q_i;\Gamma_i;e_i;\tau_i\rangle} \in C$ 
+it is the case that $\alphas \supseteq fuv(\Gamma_i,\tau_i,Q_i)$. 
+\end{lemma} 
+\begin{proof} Easy induction.\end{proof} 
+
+%% \begin{definition}[Proof theory extension for implications] 
+%% We extend the equational theory $Q_1 \vdash Q_2$ (which is standard) 
+%% to show implications, ($Q \vdash C$) with the following rule: 
+%% \[\begin{array}{c}\prooftree
+%%      \begin{array}{c} 
+%%        \betas = fuv(Q_1,\simple{C_1}) - \alphas \\ 
+%%        \theta = [\ol{\beta \mapsto \tau}] \quad Q \land \theta Q_1 \vdash \theta C_1
+%%      \end{array} 
+%%      -------------------------------------{imp}
+%%       Q \vdash [\alphas]Q_1 \supset C_1
+%% \endprooftree\end{array}\]
+%% \end{definition}
+
+\subsection{Soundness}
+
+We now are in a position to prove the soundness of the algorithm. 
+
+\begin{theorem}[Recursive soundness]\label{lem:rec-sound}
+Assume that: 
+\begin{itemize*} 
+  \item $\Gamma \alg e : \tau ~~> C$ 
+  \item $Q_0Q \Vdash \simple{C}$ and $Q_0Q \Vdash \proper{C}$ 
+\end{itemize*} 
+Then $Q_0;Q;\Gamma \rwf e : \tau$.
+\end{theorem}
+\begin{proof}
+First, of all, because of soundness, we can show that 
+\begin{equation} 
+    Q_0;\simple{C};\Gamma \vdash e : \tau^\star \btr P^\star   \label{eq:rs1} 
+\end{equation}
+such that $P^\star = \deferred{C}{\simple{C}}^\top$. Moreover, we have that $Q_0Q \Vdash \simple{C}$. 
+To apply the rule \rulename{rmain} let us fix $Q_2,\tau_2,P_2$ and let
+$Q_2,\tau_2,P_2$ be such that 
+\begin{equation}
+    Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2
+\end{equation} 
+It must then be the case that there exists some $\theta$ for the internal 
+variables of $C$ such that $Q_0Q_2 \vdash \simple{\theta C}$ and $Q_0Q_2 \vdash \theta\tau^\star \sim \tau_1$ and 
+$P^\star$ and $P_2$ are similarly related. 
+
+Suppose that we know that for every deferred typing $\langle Q_i^\star;\Gamma_i;e_i;\tau_i^\star\rangle$ in $P^\star$, 
+it were the case that $Q_0;Q_i^\star;\Gamma_i \rwf e_i : \tau_i^\star$. This would mean also that 
+$Q_0;\theta Q_i^\star;\Gamma_i \rwf e_i : \theta\tau_i^\star$ (by a substitution property for $\rwf$), 
+and by weakening (Lemma~\ref{lem:rec-weakening}) 
+$Q_0;Q_i^2;\Gamma_i \rwf e_i : \tau_i^2$, where $Q_i^2$ and $\tau_i^2$ are the corresponding types for the 
+deferred problem in $P_2$. Hence we would be done. 
+
+It, thus, suffices to show that for every deferred typing $\langle Q_i^\star;\Gamma_i;e_i;\tau_i^\star\rangle$ 
+in $P^\star$, it is the case that $Q_0;Q_i^\star;\Gamma_i \rwf e_i : \tau_i^\star$. To show this, let the top-level
+implication constraint associated with this deferred problem be: 
+\[  [\alphas](Q_i \supset C_i)_{\langle Q_i;\Gamma_i;e_i;C_i\rangle} \] 
+where algorithmically $\Gamma_i \alg e_i : \upsilon_i ~~> C_i'$ so that $C_i = C_i' \land \upsilon_i \sim \tau_i$.
+We know that $Q_0Q \Vdash [\alphas](Q_i \supset C_i)$ and hence consider the appropriate 
+$\theta$ mapping the free unification variables of $C_i$ that are dijoint from $\alphas$, for
+which $Q_0QQ_i \Vdash \theta C_i$. Without loss of generality we may also assume those to be free from 
+$Q$ as well. Hence $Q_0QQ_i \Vdash \simple{\theta C_i}$ and $Q_0QQ_i \Vdash \proper{\theta C_i}$. Hence, 
+$Q_0QQ_i\land\theta \Vdash \simple{C_i'}$ and $Q_0QQ_i\land\theta \Vdash \proper{C_i'}$. By induction we get that
+$Q_0;QQ_i\land\theta;\Gamma_i \rwf e_i : \upsilon_i$, which implies that 
+$QQ_0;QQ_i\land\theta;\Gamma_i \rwf e_i : \tau_i$. But we know that $\theta$ has a domain disjoint from $\alphas$, 
+and $\alphas$ include $Q_i,\Gamma_i,\tau_i$. This means that 
+$Q_0;(\theta Q)Q_i;\Gamma_i \rwf e_i : \tau_i$ -- but we assumed that the internal
+unification variables of $C_i$ are disjoint from $Q$ and hence $\theta Q = Q$, which finishes 
+the proof.
+\end{proof} 
+
+\begin{corollary}\label{cor:rsound}
+If $\Gamma \vdash e : \tau ~~> C$ and $Q_0 \land \simple{C} \Vdash \proper{C}$ then $Q_0;\simple{C};\Gamma \rwf e : \tau$. 
+\end{corollary}
+
+%% \subsection{Completeness}
+%% \begin{lemma}[Recursive completeness]\label{lem:rec-complete} 
+%%    If $dom(\theta)$ is the set of the unification variables of $\Gamma$, 
+%%    and $Q_0;Q;\theta\Gamma \rwf e : \tau \btr P$ then $\Gamma \alg e : \tau_0 ~~> C_0$ such that there exists 
+%%    a $\theta_0$ with $dom(\theta_0)$ disjoint at least from $\theta,\Gamma,Q,\tau$ with
+%%    \begin{eqnarray*} 
+%%          Q_0Q \vdash \theta_0\theta C_0 \\ 
+%% %%         Q_0 \vdash \theta_0 \land \simple{C_0} \to Q \land \theta \\ 
+%%          Q_0Q \vdash (\theta_0\theta\tau_0) \sim \tau \\          
+%%    \end{eqnarray*}
+%% \end{lemma}
+%% \begin{proof} Induction on the $\rwf$ judgement, extending the proof of basic completeness 
+%% (Lemma~\ref{lem:basic-completeness}), and building derivations for showing implication 
+%% constraints for the first assumption. 
+%% \end{proof} 
+
+Finally, under the simplifier soundness conditions, it is not very hard to show 
+soundness for the top-level binding cases. 
+
+%% \section{Top-level lemmas} 
+
+
+
+%% We continue with top-level soundness and completeness. These depend on 
+%% conditions about the simplifier and the solver. 
+
+%% \begin{definition}[Simplifier conditions]\label{def:simplifier-spec}
+%% We assume that $simplify(Q_0;C)$ always succeeds and gives back a $Q;\theta;C_p$ so that: 
+%% \begin{itemize*} 
+%%   \item $Q$, $C_p$ are fixpoints of $\theta$.
+%%   \item We have $Q_0 \vdash \simple{C} \leftrightarrow Q \land \theta$. 
+%%   \item For all $Q_1$, we have 
+%%          \[ Q_0Q_1Q \land \theta \vdash C_p \leftrightarrow Q_0Q_1Q \land \theta \vdash \proper{C} \] 
+%% \end{itemize*}
+%% \end{definition} 
+
+%% Essentially, the only requirement from our simplifier is that it returns a constraint
+%% equivalent to the initial constraint, and where $Q \land \theta$ are equivalent to $\simple{C}$.
+%% Notice that a perfectly acceptable simplifier is also one that does no solving at all in
+%% terms of computing a $\theta$, but simply returns $\simple{C};\epsilon;\proper{C}$. This gives a 
+%% precise mathematical meaning to our informal discussion about our approach posing no 
+%% restrictions on the simplifier.
+
+%% On the other hand, our top-level solver must satisfy certain soundness and completeness 
+%% conditions. These necessarily have to be stated with respect to possible extensions of 
+%% the top-level axioms. 
+
+%% \begin{definition}[Solver conditions]\label{def:solver-spec} 
+%% We give below the soundness and completeness requirements from a solver. 
+%% \begin{description} 
+%%   \item[Soundness] If $solve(Q_0;C)$ then there exist $Q_\epsilon$ and $\theta$ such that $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \vdash C$. 
+%%   \item[Completeness] If there exist $Q_\varepsilon$ and $\theta$ such that 
+%%                       $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \vdash C$ then $solve(Q_0;C)$ succeeds.
+%% \end{description}
+%% \end{definition} 
+
+%% For example, if the solver is given a constraint $F\;\beta \sim @Int@$ in a top-level world 
+%% that says $F\;@Int@ \sim @Int@$, it can accept it, since we know that 
+%% there exists a $\theta_\varepsilon = [\beta \mapsto @Int@]$ that satisfies the constraint. 
+%% If the top-level world contains no axioms, it may again accept it, since we know that 
+%% we can create an extension of the world, namely the one with the axioms $F\;\tau \sim @Int@$ for 
+%% every $\tau$, in which the constraint is satisfiable. In some cases we will need both 
+%% $Q_\varepsilon$ and $\theta_\varepsilon$ and this is the reason why the solver conditions have provision for both. 
+
+%% We start with soundness and completeness lemmas for top-level bindings. 
+
+%% \begin{lemma}[Binding completeness]\label{lem:binding-completeness} 
+%% If $\Gamma$ is closed and $Q_\varepsilon Q_0;\Gamma \vdash M$ for some consistent extension of the world $Q_\varepsilon$ and 
+%% $Q_\varepsilon Q_0 \vdash \Gamma \succeq\preceq \Gamma'$ (i.e. all bindings in the contexts are equivalent)
+%% then $\Gamma' \alg M ~~> C$ and there exists a $\theta_\varepsilon$ such that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$.
+%% \end{lemma}
+%% \begin{proof} By induction on the derivation $Q_\varepsilon Q_0;\Gamma \vdash M$. We have the following cases: 
+%% \begin{itemize*} 
+%%   \item Case \rulename{empty}. Trivial. 
+%%   \item Case \rulename{abind}. We have in this case that 
+%%         \begin{equation} 
+%%           Q_\varepsilon Q_0;\Gamma \vdash @let@\;x\;@::@\;\sigma = e,M  \nonumber
+%%         \end{equation} 
+%%         given that
+%%         \begin{eqnarray} 
+%%               Q_\varepsilon Q_0;\epsilon;\Gamma \rwf @let@\;x@::@\sigma = e\;@in@\;@0@ : @Int@ \label{bic1} \\ 
+%%               Q_\varepsilon Q_0;\Gamma,(x{:}\sigma) \vdash M                                 \label{bic2} 
+%%         \end{eqnarray} 
+%%         By recursive completeness we have that 
+%%         \[ \Gamma \alg @let@\;x\;@::@\sigma = e\;@in@\;@0@ : @Int@ ~~> C \] 
+%%         and there exists a $\theta_\varepsilon^1$ such that: 
+%%         \begin{eqnarray} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon^1 \vdash C            \label{bic4} 
+%%         \end{eqnarray} 
+%%         Moreover, by induction hypothesis for (\ref{bic2}) 
+%%         we get the existence of a $\theta_\varepsilon^2$ and without loss of generality its domain is 
+%%         disjoint from the domain of $\theta_\varepsilon^1$ as they map different unification variables of each binding) so that:
+%%         \begin{eqnarray} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon^2 \vdash C_M          \label{bic5} \\ 
+%%             \Gamma',(x{:}\sigma) \alg M ~~> C_M    \label{bic6} 
+%%         \end{eqnarray} 
+%%         By (\ref{bic2}) and (\ref{bic6}) and application of rule \rulename{abind} we get 
+%%         the desired algorithmic derivation. By (\ref{bic4}) and (\ref{bic5}) we get that 
+%%         \begin{equation}
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C,C_M 
+%%         \end{equation} 
+%%         having picked $\theta_\varepsilon$ the union of $\theta_\varepsilon^1$ and $\theta_\varepsilon^2$. This finishes the case. 
+%%   \item Case \rulename{bind}. We have that $Q_\varepsilon Q_0;\Gamma \vdash @let@\;x = e,M$ given that: 
+%%         \begin{eqnarray} 
+%%            & & Q_\varepsilon Q_0;Q_1;\Gamma \rwf e : \tau_1 \quad \bs = ftv(\tau_1,Q_1)            \label{eq:bic7} \\ 
+%%            & & \forall Q,\tau, Q_\varepsilon Q_0;Q;\Gamma \vdash e : \tau \btr P \Longrightarrow \nonumber \\ 
+%%            & &   \quad Q_\varepsilon Q_0 \vdash \forall\bs @.@ Q_1 \Rightarrow \tau_1 \preceq \forall(ftv(\tau,Q)) @.@ Q \Rightarrow \tau \label{eq:bic8} \\ 
+%%            & & Q_\varepsilon Q_0;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash M                       \label{eq:bic9} 
+%%         \end{eqnarray}
+%%         By recursive completeness, Lemma~\ref{lem:rec-complete} for (\ref{eq:bic7}) we get that 
+%%         there exists a $\theta_0$ such that: 
+%%         \begin{eqnarray} 
+%%            & & \Gamma \alg e : \tau_1^\star ~~> C_1        \label{eq:bic10} \\ 
+%%            & & Q_\varepsilon Q_0;Q_1 \land \theta_0 \vdash C_1            \label{eq:bic11}  \\ 
+%%            & & Q_\varepsilon Q_0;Q_1 \vdash \theta_0\tau_1^\star \sim \tau_1        \label{eq:bic12} 
+%%         \end{eqnarray} 
+%%         Subsequently, we may call $simplify(Q_0;C_1) = Q;\theta;C_p$ for which 
+%%         we know that $Q_0 \vdash \simple{C_1} \leftrightarrow Q \land \theta$ and $C_p$ is equivalent to $\proper{C_1}$ under $Q \land \theta$
+%%         (by the simplifier conditions of Definition~\ref{def:simplifier-spec}). 
+%%         We gather the $\alphas = fuv(Q,\theta\tau)$ and let us assume that $\as$ are fresh type variables. 
+%%         The type $\forall\as @.@ [\ol{\alpha \mapsto a}]Q \Rightarrow \theta\tau$ must be equivalent to $\forall\bs @.@ Q_1 \Rightarrow \tau_1$ under $Q_\varepsilon Q_0$, 
+%%         since the latter is the most general, and the reverse subsumption follows from (\ref{eq:bic11}) 
+%%         and (\ref{eq:bic12}). By induction hypothesis for (\ref{eq:bic9}) we get that 
+%%         \begin{equation} 
+%%             \Gamma',(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}]Q \Rightarrow \theta\tau) \alg M ~~> C_M
+%%         \end{equation} 
+%%         and the existence of a $\theta_M$ such that $Q_\varepsilon Q_0 \land \theta_M \vdash C_M$.
+%%         We finally need to show the existence of a $\theta_\varepsilon$ such that: 
+%%         \begin{equation} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon  \vdash ([\ol{\alpha \mapsto a}](Q \supset C_p)) \land C_M  \label{eq:bic14} 
+%%         \end{equation} 
+%%         But we know from (\ref{eq:bic8}) that for some $\theta^\star$ it is the case that $Q_\varepsilon Q_0Q \vdash \theta^\star Q_1$. I.e.
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash Q_1 \land \theta_0$. By (\ref{eq:bic11}) it must be that 
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash \proper{C_1}$ and by the simplifier conditions this means that
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash C_p$. Hence also 
+%%             \[ Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]Q \land [\ol{\alpha \mapsto a}](\theta^\star \cup\theta_0) \vdash [\ol{\alpha \mapsto a}]C_p \] 
+%%         Pick $\theta_\varepsilon = \theta_M,[\ol{\alpha \mapsto a}](\theta^\star \cup\theta_0)$ (recall that without loss of generality the domain
+%%         of $\theta_M$ can be disjoint from the rest of the substitution, as the algorithm may choose fresh enough 
+%%         unification variables). This choice satisfies (\ref{eq:bic14}) and the case is finished.
+%% \end{itemize*} 
+%% \end{proof} 
+
+%% \begin{lemma}[Binding soundness]\label{lem:binding-soundness} 
+%% If $\Gamma$ is closed and $\Gamma \alg M ~~> C$ and there exists a consistent extension $Q_\varepsilon$ and 
+%% a substitution $\theta_\varepsilon$ such that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$ then $Q_\varepsilon Q_0;\Gamma \vdash M$. 
+%% \end{lemma} 
+%% \begin{proof} By induction on the derivation of $\Gamma \alg M ~~> C$ 
+%% \begin{itemize*} 
+%%   \item Case \rulename{empty}. Trivial. 
+%%   \item Case \rulename{abind}. We have that $\Gamma \alg @let@\;x@::@\sigma = e,M ~~> C,C_M$ given 
+%%         that 
+%%         \begin{eqnarray}
+%%           \Gamma \alg @let@\;x\;@::@\;\sigma = e\;@in@\;@0@ : @Int@ ~~> C  \label{bis1}  \\ 
+%%           \Gamma,(x{:}\sigma) \alg M ~~> C_M                              \label{bis2} 
+%%         \end{eqnarray} 
+%%        Moreover, by assumptions we know that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C,C_M$ and hence 
+%%        $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$. It follows from (\ref{bis1}) and recursive soundness, Lemma~\ref{lem:rec-sound}, 
+%%        that $Q_\varepsilon Q_0; \Gamma \rwf @let@\;x\;@::@\;\sigma = e\;@in@\;@0@ : @Int@$. By induction hypothesis
+%%        for (\ref{bis2}) it follows that $\Gamma,(x{:}\sigma) \vdash M$. Applying rule \rulename{abind} finishes
+%%        the case. 
+%%   \item Case \rulename{bind}. We have that 
+%%         \begin{equation} 
+%%             \Gamma \alg @let@\;x = e,M ~~> ([\ol{\alpha \mapsto a}](Q \supset C_p)),C_M \nonumber
+%%         \end{equation}
+%%         given that 
+%%         \begin{eqnarray} 
+%%              \Gamma \alg e : \tau ~~> C                                    \label{bis3} \\ 
+%%              simplify(Q_0;C) = Q;\theta;C_p                             \label{bis4} \\ 
+%%              \fresh{\as} \quad \alphas = fuv(\theta\tau,Q)                 \label{bis5} \\ 
+%%              \Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg M ~~> C_M \label{bis6}  \\ 
+%%              Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash ([\ol{\alpha \mapsto a}](Q \supset C_p)),C_M            \label{bis77}
+%%         \end{eqnarray}
+%%         It follows from \label{bis7} that $Q_\varepsilon Q_0 \land Q \land [\ol{\alpha \mapsto a}]\cdot\theta_\varepsilon \vdash C_p$. 
+%%         But we have (\ref{bis4}) and hence $C_p$ and $Q$ are fixpoints of $\theta$. It follows 
+%%         that $Q_0(Q_\varepsilon \land [\ol{\alpha \mapsto a}]\cdot\theta_\varepsilon) \land Q \land \theta \vdash C_p$, which means by the simplifiers conditions
+%%         (Definition~\ref{def:simplifier-spec}) that $Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta \vdash \proper{C}$. 
+%%         Hence, it must be that $Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta \vdash C$. 
+%%         By recursive soundness, Lemma~\ref{lem:rec-sound}, it follows that: 
+%%         \[                Q_\varepsilon Q_0;[\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta;\Gamma \rwf e : \tau \] 
+%%         However, $Q_\varepsilon$ and $Q_0$ are fixpoints of any substitution (since they are theories), 
+%%         and we can assume without loss of generality that $\theta_\varepsilon$ only maps internal variables
+%%         of $C_p$ and does not affect $Q$, and $\tau$ otherwise -- and $\Gamma$ is closed. 
+%%         Hence: 
+%%         \[   Q_\varepsilon Q_0; [\ol{\alpha \mapsto a}]Q;\Gamma \rwf e : [\ol{\alpha \mapsto a}]\theta\tau \]
+%%         Moreover, we know that this constraint and type express the most general type and 
+%%         constraint for $e$ (consequence of Lemma~\ref{lem:princ-def} and the fact that 
+%%         $Q_0 \vdash Q \land \theta \leftrightarrow \simple{C}$). Finally we get that 
+%%         \[   Q_\varepsilon Q_0;\Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \vdash M \] 
+%%         by induction hypothesis for (\ref{bis6}) using (\ref{bis77}).
+%% \end{itemize*}
+%% \end{proof} 
+
+%% Finally, module-level soundness and completeness follow easily, 
+%% appealing to the solver soundness and completeness conditions. 
+
+%% \begin{theorem}[Completeness]\label{thm:completeness} 
+%% If $Q_0 \vdash M\;@OK@$ then $\alg M\;@OK@$. 
+%% \end{theorem} 
+%% \begin{proof} 
+%% It must be that $Q_\varepsilon Q_0;\epsilon \vdash M$ for some consistent extension $Q_\varepsilon$. It follows by 
+%% Lemma~\ref{lem:binding-completeness} that $\alg M ~~> C$ and there exists a $\theta_\varepsilon$ 
+%% so that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$. From the solver completeness conditions 
+%% (Definition~\ref{def:solver-spec}) we have that $solve(Q_0;C)$ succeeds. 
+%% Rule \rulename{mok} is then applicable and finishes the proof.
+%% \end{proof} 
+
+%% \begin{theorem}[Soundness]\label{thm:soundness} 
+%% If $\alg M\;@OK@$ then $Q_0 \vdash M\;@OK@$. 
+%% \end{theorem} 
+%% \begin{proof} 
+%% We have that $\epsilon \alg M ~~> C$ and $solve(Q_0;C)$. By the solver soundness 
+%% conditions (Definition~\ref{def:solver-spec}) we have that there exist 
+%% consistent $Q_\varepsilon$ and $\theta_\varepsilon$ such that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$. By Lemma~\ref{lem:binding-soundness} 
+%% $Q_\varepsilon Q_0;\epsilon \vdash M$ and applying rule \rulename{mok} finishes the proof. 
+%% \end{proof} 
+
+%% \end{document} 
+
+%% \section{Scrapboard} 
+
+%% \begin{example}[Impossibility of alg. generalization] 
+%% Assume that: 
+%% \begin{itemize*} 
+%%   \item $C = F\;\alpha\;\beta \sim @Int@$, and 
+%%   \item $\tau = \beta \to \beta$, where now $\alpha$ is in the environment variables.
+%% \end{itemize*} 
+%% Moreover, assume top-level axioms $F\;@Int@\;\tau \sim \tau$ and $F\;@Bool@\;@Bool@ \sim @Int@$. 
+%% Finally, let the constraint from {\em the bod} of @let@-definition $e_2$ is $C' = \alpha \sim @Int@$. 
+
+%% Clearly at the generalization point, the algorithm should not be looking at the 
+%% body of the definition (for modularity) and has no best choice of discharging
+%% the constraint (either giving $e_1$ type $@Int@ \to @Int@$ or $@Bool@ \to @Bool@$) -- even knowing that the only axioms about $F$ are the given ones. 
+%% Hence, the only sound thing it can do is give type $\forall b @.@ b \to b$ and defer the constraint $\forall b @.@ F\;\alpha\;b \sim @Int@$. 
+%% Unfortunately, later on, when $\alpha$ is found out to be @Int@ this constraint is no longer dischargeable. 
+
+%% The specification on the other hand, could already have guessed $\alpha$ to be @Int@, from which 
+%% it could deduce that $\beta$ is @Int@, from which it could type the expression with the monomorphic
+%% type $@Int@ \to @Int@$. 
+%% \end{example} 
+
+%% These examples suggests that algorithmically, generalization is bad. 
+%% But not generalizing is equally bad, as the following example shows:
+
+%% \begin{example}[Impossibility of alg. non-generalization]\label{ex:imp-non-gen}
+%% Assume that: 
+%% \begin{itemize*} 
+%%   \item $C = F\;\alpha\;\beta \sim @Int@$, and 
+%%   \item $\tau = \beta \to \beta$, where $\alpha$ is as before in the environment variables. 
+%% \end{itemize*}
+%% Assume top-level axioms $F\;@Int@\;\tau \sim @Int@$ and $F\;@Bool@\;@Bool@ \sim @Int@$. 
+%% Should the algorithm generalize over $\beta$ or not? It turns out that in this case, 
+%% and contrary to the previous ones, it {\em should generalize} and defer the 
+%% constraint $\forall b @.@ F\;\alpha\;b \sim @Int@$, because {\em later} it will learn 
+%% that $\alpha \sim @Int@$ from the body of the definition. Hence the deferred constraint will 
+%% later become dischargeable. 
+
+%% In order however for the algorithm to perform this reasoning, it should be able 
+%% to examine the body of the definition, which, if possible at all, is not satisfactory 
+%% for modular type inference!
+%% \end{example} 
+
+%% We conclude that Option A is unsatisfactory.
+
+
+\end{document}

@@ -1,0 +1,2349 @@
+\documentclass{llncs}
+\usepackage{latexsym}
+\usepackage{amssymb,amsmath}
+\usepackage{code}
+\usepackage{fancyvrb}
+
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+\pagestyle{plain}
+
+\textwidth      150mm
+\textheight     210mm
+\oddsidemargin  -2mm
+\evensidemargin -2mm
+
+\renewcommand{\baselinestretch}{0.98}
+
+\setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+\setlength{\parsep}{\parskip}
+\setlength{\topsep}{0cm}
+\setlength{\parindent}{0cm}
+
+
+\input{macros-ms}
+\renewcommand{\tenv}{E}   % Envt *are* sets of equations
+
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+%%  \DeclareMathSymbol{\tenv}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\fix}[1]{\textbf{fix}(#1)}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\eqname}[2]{{#1}\mathbin{=}{#2}}
+\newcommand{\rewrite}[2]{#1 \rightarrow #2}
+\newcommand{\trs}[1]{R({#1)}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\tenv]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\tenv]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\rightarrow}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+\newcommand{\vars}[1]{\mathit{vars}(#1)}
+
+\newcommand{\trewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3}^{*} #2}
+\newcommand{\brewrite}[4]{#1 \stackrel{#4}{\rightarrowtail}_{#3} #2}
+\newcommand{\prewrite}[3]{\stackrel{#3}{\rightarrowtail}_{#2} #1}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%%\newtheorem{definition}{Definition}
+%%\newtheorem{theorem}{Theorem}
+%%\newtheorem{lemma}{Lemma}
+%%\newtheorem{corollary}{Corollary}
+%%\newtheorem{conjecture}{Conjecture}
+%%\newtheorem{claim}{Claim}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{#1}
+%\newcommand{\authornote}[1]{\emph{[#1]}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+
+%%\newenvironment{proof}{\begin{quote}\textbf{Proof:}}{\hfill $\Box$\end{quote}}
+
+
+\title{Type Checking with Indexed Type Synonyms -- 
+       CHR Based Approach \\ \today}
+
+\author{}
+
+\begin{document}
+
+\maketitle
+\makeatactive
+
+\bibliographystyle{plain}
+
+%==============================================================================%
+\section{Preliminaries}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Syntax and Naming Conventions}
+
+\bda{lcll}
+  \mbox{Type function constructors} & F, G \\
+  \mbox{Algebraic data type (ADT) constructors} & S, T \\
+  \mbox{Type variables} & A,B \\
+  \mbox{Skolem Constants} & a,b \\
+  \mbox{Schema Variables} & x,y \\
+  \mbox{Coercion variables} & g \\
+  \mbox{Function-Free Types} & c,d & ::= & a \mid S~c_1 ... c_n \\
+  \mbox{Types} & s,t,u,v & ::= & a \mid F~t_1 ... t_n \mid S~t_1 ... t_n \\
+  \mbox{Coercions} & \gamma, \delta & ::= & g~\tup{t} \mid F~\bar{\gamma} \mid S~\bar{\gamma} \mid t \mid 
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{S_i}{\gamma} \\
+%%\\ \mbox{Type Equations} & E & ::= & \{ \eqtype{s_1}{t_1}, ..., \eqtype{s_n}{t_n} \}
+   \mbox{Evidential Equation} & e & ::= & \gamma : \forall\bar{x}.\eqtype{s}{t}  \\
+   \mbox{Environment} & \tenv & ::= & \emptyset \mid \{ e \} \cup \tenv
+\eda
+
+Furthermore:
+\begin{itemize}
+\item We write $t[s]$ to refer to a {\em single} occurrence of type $s$ in type $t$.
+\item We write $t\{a\}$ to refer to all occurrences of type variable $a$ in type $t$.
+\end{itemize}
+
+We denote the set of schema variables that occur in a type $t$ as
+$\vars{t}$. We say that a type $t$ is {\em ground} iff $\vars{t} =
+\emptyset$. An evidential equation $\gamma : \forall\bar{x}.\eqtype{s}{t}$
+is {\em well-formed}  iff $\bar{x} = \vars{s} \supseteq \vars{t}$. Throughout
+the rest of this text we only consider well-formed evidential equations.
+An evidential equation $\gamma : \forall\bar{x}.\eqtype{s}{t}$
+is {\em ground} if $\vars{s} = \emptyset$. In that case we often write is simply as
+$\gamma : \eqtype{s}{t}$.
+
+%-------------------------------------------------------------------------------
+\subsection{Proof System}
+
+
+\fig{f:proof-system}{Type Equation Proof System}{
+
+
+\bda{cc}
+\ba{cc}
+ \tlabel{Refl} & 
+ \tenv \turns t : \eqtype{t}{t}
+\ea
+ &
+\ba{cc}
+ \tlabel{Var} &
+ \myirule{(g : \forall\bar{x}.\eqtype{s_1}{s_2}) \in \tenv}
+         {\tenv \turns g~\bar{t} : \eqtype{[\overline{t/x}]s_1}{[\overline{t/x}]s_2}}
+\ea
+\\ \\
+\ba{cc} 
+ \tlabel{Sym} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns \sym{\gamma} : \eqtype{t}{s}}
+\ea
+ &
+\ba{cc}
+ \tlabel{Trans} &
+ \myirule{\tenv \turns \gamma_1 : \eqtype{t_1}{t_2} 
+          \\ \tenv \turns \gamma_2 : \eqtype{t_2}{t_3}}
+         {\tenv \turns \trans{\gamma_1}{\gamma_2} : \eqtype{t_1}{t_3}}
+\ea
+\eda
+\bda{cc}
+\ba{cc}
+ \tlabel{CompF} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns F~\gamma_1 ... \gamma_2\ : \eqtype{F~s_1 ... s_n}{F~t_1 ... t_n}}
+\ea
+ &
+\ba{cc} 
+ \tlabel{CompT} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns T~\gamma_1 ... \gamma_2 : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n}}
+\ea
+\eda
+\bda{ccc}
+ \tlabel{DecompT} &
+  \myirule{\tenv \turns \gamma : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n} }
+          {\tenv \turns \decomp{T_i}{\gamma} : \eqtype{s_i}{t_i}}
+    & (i \in \{1,...,n\})
+\eda
+}
+
+Figure~\ref{f:proof-system} introduces the language of types and a proof system
+among type equations. Type equation proofs carry explicit proof terms
+to which we refer to as coercions. 
+\ms{todo: need to say a bit more why we refer to proof terms as coercions.}
+
+The type language is slightly unusual in that
+$F$ refers to a $n$-nary \emph{type function constructor} and 
+$T$ refers to a $n$-nary 
+\emph{data type constructor}. 
+Type function constructor are introduced
+via the {\tt type family} construct the in indexed type synonym system.
+Data type constructor refer to built-ins such as $\arrow$ (``function arrow'')
+or user-definable data types such as $[]$ (``lists'') etc.
+We will shortly see why there is a distinction.
+
+The type equation proof system is defined in terms of judgments
+$\tenv \turns \gamma : \eqtype{s}{t}$.
+Such judgments state that under environment $\tenv$ we can derive that
+$\eqtype{s}{t}$ where coercion $\gamma$ represents a proof of the statement.
+In essence, we apply the ``proofs-are-programs'' principle.
+The environment $\tenv$ contains (possibly)
+universally quantified type equations of the form
+$\forall\bar{x}.\eqtype{s_1}{t_1}$. Universally quantified type equations
+arise from {\tt type instance} definitions.
+For example,
+\begin{code}
+        type instance Add Zero x = y
+\end{code}
+%
+implies $\mathit{\forall y.\eqtype{Add~Zero~y}{y}}$.
+
+Let us take a look at the type equation proof rules.
+Rule \tlabel{Var} builds an instance of a universally quantified type equation.
+Rules \tlabel{Ref}, \tlabel{Sym} and \tlabel{Trans} describe
+reflexivity, symmetry and transitivity of type equations. 
+Rules \tlabel{CompF} and \tlabel{CompT} build proofs among type function
+and data type constructors assuming we have a proof for the arguments.
+Rule \tlabel{CompT} ``decomposes'' a proof among data type constructors into a proof
+among the arguments. Notice that there is no such rule for type function constructor.
+Therefore, we say that data type constructors are {\em injective} whereas
+function type constructors are {\em non-injective}.
+
+We generally restrict our attention to consistent type equation proof systems.
+Consistency guarantees that we cannot deduce a ``false'' constraint such
+as $\eqtype{Int}{Bool}$. We can easily verify that if $\emptyset \turns \eqtype{s}{t}$
+we have that $s$ and $t$ are syntactically identical, written $s \equiv t$.
+Hence, any potential inconsistency must be introduced by the environment $\tenv$.
+
+\begin{definition}[Consistency] \label{def:consistency}
+We say $\tenv$ is {\em consistent} iff there is no proof $\gamma$
+such that $\tenv \turns \gamma : \eqtype{T_1~\tup{s}}{T_2~\tup{t}}$
+where $T_1$ and $T_2$ are two distinct, data type constructors.
+\end{definition}
+
+\begin{definition}[Strength]
+We say that an $\tenv_1$ is is not weaker than $\tenv_2$, denoted $\tenv_2 \preceq \tenv_1$, iff:
+\[ \forall \tenv_1,\tenv_2: 
+        \tenv_2 \preceq \tenv_1
+        \Longleftrightarrow
+        \forall s, t, \gamma_2: \tenv_2 \turns \gamma_2 : \eqtype{s}{t} \Rightarrow \exists \gamma_1 : \tenv_1 \turns \gamma_1 : \eqtype{s}{t} \]
+\end{definition}
+
+\begin{definition}[Equivalence]
+We say that two environments $\tenv_1$ and $\tenv_2$ are equivalent iff:
+\[ \forall \tenv_1, \tenv_2 : \tenv_1 = \tenv_2 \Longleftrightarrow \tenv_1 \preceq \tenv_2 \wedge \tenv_2 \preceq \tenv_1 \]
+\end{definition}
+
+\begin{theorem}
+The strength relation $\preceq$ is a partial order over environments.
+\end{theorem}
+
+%-------------------------------------------------------------------------------
+\subsection{Environments as Term Rewriting Systems}
+
+An environment $\tenv$, i.e. a set of evidential equations, defines a 
+a term rewriting system. In particular, every equation in $\tenv$ is read from left to
+right as a rewrite rule.
+
+\begin{definition}
+The {\em term rewrite relation} $\rightarrowtail_\tenv$ of $\tenv$ is defined as:
+\bda{c}
+  \myirule{\gamma : \forall\bar{x}.\eqtype{t\{x\}}{t'\{x\}} \in \tenv}
+          {s[t\{u\}] \stackrel{\gamma~u}{\rightarrowtail}_{\tenv}^{1} s[t'\{u\}]} \\
+  \myirule{s_0 \stackrel{\gamma_1}{\rightarrowtail}_\tenv^i s_1 \hspace{1cm} s_1 \stackrel{\gamma_2}{\rightarrowtail}_\tenv^j s_2}
+          {s_0 \stackrel{\trans{\gamma_1}{\gamma_2}}{\rightarrowtail}_\tenv^{i+j} s_2} \\
+\eda
+and $\rightarrowtail_\tenv^*$ is its transitive closure.
+\end{definition}
+
+We say that $\tenv$ is confluent (terminating) when the term rewrite system
+it defines is confluent (terminating).
+
+\begin{definition}[Well-Behavedness]
+We say that an environment $\tenv$ is well-behaved iff it is both confluent and terminating.
+\end{definition}
+
+We write $s \downarrow_\tenv t$ to denote that there is a term $u$ such 
+that $s \rightarrowtail_\tenv^* u$ and $t \rightarrowtail_\tenv^* u$.
+
+\begin{theorem}[Rewriting as Proving]\label{th:env_trs}
+When $\tenv$ is well-behaved, provably equal terms rewrite 
+to the same syntactical form:
+\[ \forall s,t, \gamma : \tenv \turns \gamma : \eqtype{s}{t} \Longleftrightarrow s \downarrow_\tenv t \]
+Moreover, from rewriting we may construct a proof term:
+\[ \forall s,t,u,\gamma_1,\gamma_2 : s \stackrel{\gamma_1}{\rightarrowtail}_\tenv^* u \wedge t \stackrel{\gamma_2}{\rightarrowtail}_\tenv^* u 
+                                     \Longrightarrow 
+                                     \tenv \turns \trans{\gamma_1}{\sym{\gamma_2}} : \eqtype{s}{t} \]
+It is not necessarily so that every proof term corresponds with a rewriting sequence.
+\end{theorem}
+
+%==============================================================================%
+%==============================================================================%
+
+\part{Type Checking}
+
+%==============================================================================%
+%==============================================================================%
+
+%==============================================================================%
+\section{Outline}
+
+We have to solve a number of problems of the form:
+\begin{definition}[Problem Statement]
+Given $\tenv$, and $\eqtype{s}{t}$, find a $\gamma$ such that
+$\tenv \turns \gamma : \eqtype{s}{t}$ or report failure
+if no $\gamma$ exists.
+\end{definition}
+
+Here $\tenv$ falls apart in two sets of equations: $E_t \cup E_g$:
+\begin{itemize}
+\item $E_t$: the {\em top-level} equations
+\item $E_g$: the {\em given} (local) equations
+\end{itemize}
+Moreover, the equations $\eqtype{s}{t}$ are drawn from a third set of equations:
+\begin{itemize}
+\item $E_w$: the {\em wanted} (local) equations
+\end{itemize}
+
+Our solution strategy proceeds in two phases:
+\begin{enumerate}
+\item \textbf{Enforcing Well-Behavedness} (Section~\ref{sec:wellbehaved})
+
+        We ensure that $\tenv$ is well-behaved. If it is not,
+        we transform $\tenv$ into an equivalent form $\tenv'$ that
+        is, and use that instead.
+
+\item \textbf{Solving} (Section~\ref{sec:solving})
+
+        We compute $\gamma$ from the rewrite system $\tenv'$,
+        based on Theorem \ref{th:env_trs}.
+
+        When a $\gamma$ is obtained, the corresponding code is well-typed.
+        Otherwise it is ill-typed.                
+
+\end{enumerate}
+
+
+After we have considered the simple situation, we extend the problem in two ways:
+\begin{itemize}
+\item $E_w$ contains unfication variables $\alpha$.
+\item $E_w$ contains implication constraints $E_g \Rightarrow \eqtype{s}{t}$
+\item $E_w$ contains both unification variables and implication constraints
+\end{itemize}
+
+%==============================================================================%
+\section{Enforcing Well-Behavedness}\label{sec:wellbehaved}
+
+The generic algorithm of enforcing well-behavedness is:
+\[ \textbf{if }\mathit{precondition}(\tenv)\text{ \textbf{then} return }\mathit{preprocess}(\tenv)\text{ \textbf{else} report failure} \]
+where $\mathit{precondition}(\tenv)$ verifies whether some preconditions on $\tenv$ are satisfied,
+and $\mathit{preprocess}(\tenv)$ returns an equivalent but well-behaved environment.
+
+
+Hence, $\mathit{precondition}$ must ensure the goodness property:
+\begin{definition}[Goodness]
+\[ \tenv \text{ is good } \Longleftrightarrow \exists \tenv': \tenv = \tenv' \wedge \tenv' \text{ is well-behaved}\]
+\end{definition}
+
+It is the job of $\mathit{preprocess}$ to make good this goodness, and actually compute the well-behaved $\tenv'$.
+
+In the rest of this section, we outline a number of instances of this generic algorithm:
+
+%-------------------------------------------------------------------------------
+\subsection{No Preprocessing}
+
+
+In this instance, we assume that $\mathit{preprocess} \equiv \mathit{id}$. 
+
+From this assumption we derive that:
+\begin{itemize}
+\item $\mathit{precondition}(\tenv)$ must entail well-behavedness of $\tenv$
+\end{itemize}
+
+We propse the following precondition:
+
+\begin{definition}[Strong Well-Behavedness Conditions]
+A set of equations $E$ is said to be \emph{strongly well behaved} iff
+\begin{itemize}
+\item Equations in $\tenv$ are of the form $\eqtype{F~\tup{c}}{t}$,
+      where 
+      \begin{itemize}
+      \item $\tup{c}$ does not contain function applications,
+      \item $t$ does not contain {\em nested} function applications,
+      \item the number of ADT constructors, and schema variables in the arguments of any type-function application in $t$ 
+	is smaller than	the similar number in $\tup{c}$,
+      \item $t$ has no more occurrences of any schema variable $x$ than $\tup{c}$. (Perhaps can
+	strengthen to the number of schema variables in a call in $t$.)
+      \end{itemize} 
+\item Equations in $\tenv$ have non-overlapping LHS.
+\end{itemize}
+\end{definition}
+
+Examples that DO satisfy the Strong Well-Behavedness Conditions are:
+\begin{Verbatim}
+F x          =  x
+F [x]        =  F x
+F [x]        =  [F x]
+F [x]        =  [[[[[Int]]]]]
+F (x,x)      =  F x
+F [Bool]     =  F Char
+F (Int,Int)  =  (F Int,F Int)
+\end{Verbatim}
+Examples that DO NOT satisfy the Strong Well-Behavedness Conditions are:
+\begin{Verbatim}
+F x       =  (x,x)       -- one more x in RHS
+F [x]     =  F [x]       -- #LHS = #RHS = #{[],x} = 2
+F [x]     =  F [[x]]     -- 2 = #{[],x} = #LHS < #RHS = #{[],[]x,} = 3
+F Bool    =  F [Char]    -- 1 = #{Bool} = #LHS < #RHS = #{[],Char} = 2
+F [Char]  =  F (F Char)  -- nested function application
+\end{Verbatim}
+
+\begin{theorem}
+The Strong Well-Behavedness Conditions entail well-behavedness.
+\end{theorem}
+
+\begin{proof}
+Define the level-mapping of a ground function call as the sum of ADT constructors and function applications
+in arguments of that term. Let the norm of a term be the multiset of level-mappings of all its function applications.
+The ordering of norms is defined in the usual hydra manner: more bigger heads is bigger.
+The Strong Well-Behavedness Conditions ensure that the norm of the term decreases under rewriting.
+\end{proof}
+
+%-------------------------------------------------------------------------------
+\subsection{Given Preprocessing}
+
+In this instance, we assume that $\mathit{preprocess}(E_t \cup E_g) = E_t \cup \mathit{preprocess}_g(E_t \cup E_g)$ 
+and $\mathit{precondition}(E_t \cup E_g) \Leftrightarrow \mathit{precondition}_t(E_t)$. In other words,
+preprocessing preserves the top-level equations, and the precondition is independent of the local-equations.
+
+From these assumptions we derive that:
+\begin{itemize}
+\item $\mathit{precondition_t}$ must entail that $E_t$ is well-behaved.
+\end{itemize}
+
+The problem that $\mathit{preprocess}$ is faced with, is also known as the {\em word problem} or {\em
+completion}. When this problem is restricted to ground equations, it is known
+to be decidable in polynomial time \cite{plaisted96proof}.
+Our setting differs on two counts: 
+\begin{enumerate}
+\item we have top-level non-ground equations, and 
+\item we have ADT constructors.
+\end{enumerate}
+
+In the following two sections we explore this instance further:
+\begin{itemize}
+\item Section~\ref{sec:toplevel} investigates various versions of $\mathit{precondition}_t$.
+\item Section~\ref{sec:normalisation} presents our completion algorithm, called the {\em normalisation} algorithm.
+\end{itemize}
+
+%==============================================================================%
+\section{The Condition on the Toplevel Equations}\label{sec:toplevel}
+
+We have already derived in the previous section that $E_t$ must be well-behaved. The
+Strong Well-Behavedness Conditions ensure this property.
+
+However, well-behavedness of $E_t$ is not enough. It must also be possible
+to add arbitrary local equations, that after preprocessing, yield a combined
+well-behaved environment. In Section~\ref{sec:toplevel:counterexample} we illustrate
+with a counterexample why well-behavedness of $E_t$ does not entail the latter property.
+ 
+Hence, we must impose additional Compatibility Conditions on $E_t$. In
+the rest of this section, we explore the design space for these: first we
+transliterate the Functional Dependency conditions (Section~\ref{sec:toplevel:fd}), and
+then we generalise these to more liberal conditions (Section~\ref{sec:toplevel:tom}).
+
+Throughout, we will assume that 
+Very equation is of the form $\gamma : \forall \tup{x} . \eqtype{F~\tup{c}}{t}$. In other words,
+in the LHS the only type function application is at the top.
+%------------------------------------------------------------------------------%
+\subsection{The problem with arbitrary given equations}\label{sec:toplevel:counterexample}
+
+\begin{example}
+Here's an example of a singleton toplevel environment that is well-behaved by itself:
+\[ E_t = \{\gamma_t : \eqtype{F~Bool}{F~(G~Int)} \} \]
+Now let us assume that we add the given equation:
+\[ E_g = \{ \gamma_l : \eqtype{G~Int}{Bool} \} \]
+This equation does not change under normalisation.
+Nevertheless, the combination of both rules is non-terminating! 
+\end{example}
+
+Hence the well-behavedness condition on top-level equations is not sufficient
+for dealing with arbitrary given equations. We must add additional conditions.
+
+%------------------------------------------------------------------------------%
+\subsection{Conditions inspired by Functional Dependencies}\label{sec:toplevel:fd}
+
+Functional Dependencies are related to toplevel equations. A type function
+\texttt{F} with arity $n$ (also denoted $F/n$) can be encoded as a type class:
+\[
+\texttt{class FC x$_1$ \ldots x$_n$ x$_{n+1}$ | x$_1$ \ldots x$_n$ -> x$_{n+1}$}
+\]
+Toplevel equations $\forall x. \eqtype{F~\tup{s}[x]}{t[x]}$ may subsequently be encoded as
+instances of this type class:
+\[
+\texttt{instance FC $\tup{s}[x]$ $t[x]$}
+\]
+
+For type classes arbitrary given and wanted constraints may arise from program
+text. Hence, conditions have been developed for instances of type classes (with 
+functional dependencies) to {\em behave well} with given type equations (even without any preprocessing). When
+we translate these conditions from type class instances back to toplevel equations,
+we obtain suitable conditions on the toplevel equations.
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{The Coverage Condition}
+
+The translation of the FD coverage condition to toplevel equations is:
+\begin{definition}[Coverage Condition]
+For any evidential equation $\gamma : \forall \tup{x} . \eqtype{F~\tup{s}}{t}$
+we require that $t$ does not contain any type function $G$.
+\end{definition}
+
+Examples that DO satisfy the condition are:
+\begin{Verbatim}
+F1 Bool = Int
+F2 [a]  = Tree a
+F3 (a,b) = (b,a)
+\end{Verbatim}
+
+Examples that DO NOT satisfy the condition are:
+\begin{Verbatim}
+F4 Bool = F4 Int          -- type function in RHS
+F5 [a]  = [F5 a]          -- type function in RHS
+F6 [a]  = F6 a            -- type function in RHS
+F7 (a,b) = (F1 Bool,a)    -- type function in RHS
+\end{Verbatim}
+
+% %------------------------------------------------------------------------------%
+% \subsubsection{The Weak Coverage Condition}
+% 
+% The translation of the FD weak coverage condition to toplevel equations is:
+% \begin{definition}[Weak Coverage Condition]
+% The weak coverage condition does not impose any conditions. 
+% \end{definition}
+% 
+% However, it has to be taken together with the translation of the Basic Conditions:
+
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+\subsubsection{The Terminating Weak Coverage Condition}
+
+The translation of the FD terminating weak coverage condition to toplevel equations is:
+\begin{definition}[Weak Coverage Condition]
+Where the coverage condition is broken, we must have that the RHS is
+a type function application $F~\tup{c}$. There are no other function applications in the RHS.
+\end{definition}
+
+It has to be taken together with the Basic Condition
+or the Paterson Conditions.
+
+\begin{definition}[Basic Condition]
+In the RHS, all arguments of type function applications are distinct and
+free of ADT type constructors.
+\end{definition}
+
+An example that DOES satisfy the conditions is:
+\begin{Verbatim}
+F [x] = F x
+\end{Verbatim}
+
+Examples that DO NOT satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = [F x]           -- not a toplevel type function
+F [x]   = F Int           -- argument is ADT constructor
+G (x,x) = F x x           -- arguments are not distinct
+\end{Verbatim}
+
+\begin{definition}[Paterson Conditions]
+\begin{itemize}
+\item If there is a type function application on the RHS, it is at the top, i.e.
+      either the RHS is of the form $c$ or of the form $F~\tup{c}$.
+\item 
+If the RHS is of the form $F~\tup{c}$, no schema variable $x$ occurs more often
+in $\tup{c}$than in the LHS. If we do not allow repeated schema variables in
+the LHS, then this is at most one.
+\item 
+If the RHS is of the form $F~\tup{c}$, then $c$ has fewer ADT constructors and
+schema vriables $x$ than the LHS.
+\end{itemize}
+\end{definition}
+The first of these conditions is covered by the Weak Coverage Condition and the others
+by the Strong Well-Behavedness Conditions.
+
+Examples that DO satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = F x
+G (x,x) = F x x
+F [x]   = F Int
+\end{Verbatim}
+
+Examples that DO NOT satisfy the conditions are:
+\begin{Verbatim}
+F [x]   = [F x]           -- not a toplevel type function
+\end{Verbatim}
+%------------------------------------------------------------------------------%
+\subsection{The Strong Well-Behavedness Conditions Revisited}\label{sec:toplevel:tom}
+
+The above conditions, inspired by functional dependencies, are stronger than necessary.
+The reason is that the functional dependency setting is more complex than ours:
+\begin{itemize}
+\item Recall that the functional dependency conditions are concerned with arbitrary type
+class constraints, that are not preprocessed first.
+\item Multiple functional dependencies may exist per type class.
+\end{itemize}
+
+The Strong Well-Behavedness Conditions are more relaxed suitable conditions than any
+of the previous functional dependency-inspired ones.
+
+%==============================================================================%
+\section{Normalisation}\label{sec:normalisation}
+
+Normalisation consists of two phases, a {\em flattening phase} and an {\em unflattening phase}.
+The flattening phase is the actual workhorse: it either brings the environment $\tenv$ into
+a form $\tenv''$ that has the desired properties, or it signals failure, when $\tenv$ is inconsistent.
+The flattening phase introduces a number of skolem constants. The object of the unflattening phase is to 
+eliminate again as many of these skolem constants as possible.
+
+We may express the two phases as fixed points of rewrite rules over the set of given equations $E_g$. Hence,
+we define the following set of rewrite operations:
+\begin{itemize}
+\item $s$: apply a single rewrite rule from set $s$
+\item $\fix{r}$ : exhaustively apply 
+\item $\trans{r_1}{r_r2}$: first perform rewrite $r_1$ and then $r_2$ 
+\end{itemize}
+
+Then we define the two phases as:
+\begin{itemize}
+\item $\mathit{flattening}   ::= \fix{\trans{\fix{\mathit{flatten}}}{\mathit{substitute}}}$
+\item $\mathit{unflattening} ::= \trans{\fix{\mathit{backsubstitute}}}{\fix{\trans{\mathit{flip}}{\mathit{substitute}}}}$
+\end{itemize}
+and overall normalisation is defined as:
+
+        \[ \mathit{normalisation} ::= \trans{\mathit{flattening}}{\mathit{unflattening}} \]
+
+The individual steps are discussed below: 
+\begin{itemize}
+\item Section~\ref{sec:flattening} covers $\mathit{flatten}$
+\item Section~\ref{sec:substitution} covers $\mathit{substitution}$
+\item Section~\ref{sec:unflattening} covers $\mathit{backsubstitute}$ and $\mathit{flip}$
+\end{itemize}
+
+Section~\ref{sec:properties} lists the required properties of the normalisation algorithm.       
+
+% Initially, we only have some evidential equations, $E_g$, and we want to normalise them. Normalisation
+% proceeds 2 alternating phases of rewriting the equations, the {\em flattening} phase and the {\em substitution} phase.
+% The flattening phase has a higher priority than the substitution phase. In other words we first compute a fixed point
+% of flattening rewrite steps, then apply a single substitution rewrite, compute a flattening fixed point again, \ldots
+% until an overall fixedpoint is reached.
+
+%-------------------------------------------------------------------------------
+\subsection{Flattening}\label{sec:flattening}
+
+We flatten all occurrences of type functions in these evidential equations. Hence, we
+invent fresh skolem constants (a type variable $a,b,c$) to stand for them. For example,
+iven the equation
+$$\gamma : \eqtype{F~(G~ Int)}{Bool}$$
+we get the three equations
+$$\begin{array}{l}
+	\gamma : \eqtype{b}{Bool} \\
+	\eqname{G~Int}{a} \\
+	\eqname{F~a}{b} 
+\end{array}$$
+
+
+The formal rules for flattening are:
+
+\begin{description}
+\item[(FlatL-Ev)] Flattening on the left hand side of an evidential equation.
+$$
+\gamma: \eqtype{s[G~\tup{u}]}{t}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{s[a]}{t} \\
+  \eqname{G~\tup{u}}{a}
+\end{array}
+$$
+
+\item[(FlatR-Ev)] Flattening on the right hand side.
+$$
+\gamma: \eqtype{s}{t[G~\tup{u}]}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{s}{t[a]} \\
+  \eqname{G~\tup{u}}{a}
+\end{array}
+$$
+\item[(Flat-Eq)] Flattening in skolem constant definitions: 
+$$
+\eqname{F~\tup{s}\{G~\tup{t}\}}{a}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \eqname{F~\tup{s}\{b\}}{a} \\
+  \eqname{G~\tup{t}}{b}
+\end{array}
+$$
+\end{description}
+
+
+(NB: In (FlatR-Ev) we allow \emph{any} type in $G~\tup{u}$; hence the need for (Flat-Eq).
+Compared to Simon's version, even type functions at the top level of an evidential eqn are flattened, 
+which is much more uniform.)
+Now a rule to combine skolem constant definitions with identical left hand sides:
+\begin{description}
+\item[(Eq/Eq)] Two equality rewrites have the same left-hand side:
+$$\begin{array}[c]{l}
+\eqname{F~\tup{c}}{a} \\ \eqname{F~\tup{c}}{b}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l} \eqname{F~\tup{c}}{a} \\ \mbox{substitute $[a/b]$ throughout}
+\end{array}$$
+This rule effectively reduces the number of distinct skolem constants and their definitions by one.
+Note that two equality rewrites cannot have the same \emph{right} hand side,
+because the RHS of each equality rewrite is a \emph{distinct} type variable.
+\end{description}
+
+After flattening, function symbols only appear at the top-level in skolem constant definitions.
+We have (at most) one skolem constant and definition for each original occurrence of a type function symbol.
+
+Flattening also includes the following rules:
+
+First, we use the following global constraints: 
+\begin{itemize}
+\item If any rule creates a new evidential equation of form $\eqtype{a}{a}$, we simply
+drop the equation.
+\item
+if any rule that creates a new evidential equation of form
+$\eqtype{a}{c}$ where $T~\ldots~a~\ldots \in c$ makes the whole normalisation process fail.
+This is the occurs check, and it means that the original equations are inconsistent.
+Note the form of the evidential equation: a type variable $a$ on the left and a type-function-free 
+type $c$ on the right.
+\end{itemize}
+
+We do not want any non-skolem constants on the LHS of evidential equations.
+Hence, the two rules:
+\begin{description}
+\item[(Swap)] Swap sides of an evidential equation.
+$$
+\gamma: \eqtype{T~\tup{c}}{a}
+\quad \Longrightarrow \quad
+\sym{\gamma}: \eqtype{a}{T~\tup{c}}
+$$
+
+\item [(Decomp)] The usual decomposition rule.  
+$$
+\gamma: \eqtype{T~c_1 ... c_n}{T~d_1 ... d_n} 
+\quad \Longrightarrow \quad
+ \decomp{T_1}{\gamma} : \eqtype{c_1}{d_1}, ..., \decomp{T_n}{\gamma} : \eqtype{c_n}{d_n}.
+$$
+\end{description}
+
+Also apply top-level equations.
+\begin{description}
+\item[(Top)] Apply a reduction from the top-level axiom set $E_t$. 
+$$
+\eqname{F~\tup{c}\{\tup{d}\}}{a} 
+\quad \Longrightarrow \quad
+\gamma~\{\tup{d}\} : \eqtype{a}{t\{d\}}
+$$
+where $\gamma : \forall\bar{x}.\eqtype{F~\bar{c}\{\tup{x}\}}{t\{\tup{x}\}} \in E_t$.
+[TOM: now we also have to substitute skolems in evidence!]
+\end{description}
+
+Finally, we can define $\mathit{flatten}$:
+\[ \mathit{flatten} = \{ \textbf{(FlatL-Ev)}
+                       , \textbf{(FlatR-Ev)}  
+                       , \textbf{(FlatL-Eq)}  
+                       , \textbf{(Eq/Eq)}  
+                       , \textbf{(Swap)}  
+                       , \textbf{(Decomp)}  
+                       , \textbf{(Top)}  
+                       \} \]
+
+%-------------------------------------------------------------------------------
+\subsection{Substitution Rules}\label{sec:substitution}
+
+An evidential equation of form $\gamma : \eqtype{a}{c}$ should be thought
+of as a substitution with evidence. 
+If $a \neq c$, we want to eliminiate $a$ from all other places, replacing it by $c$, using evidence $\gamma$ to justify the substitution.
+Hence, rather than a standard global substitution, we apply \textbf{atomically} the following subsitutions.
+By ``atomically'' we mean that we pick an evidential equation $\eqtype{a}{c}$ and then exhaustively 
+apply that substutitution to eliminate $a$, using the following three rules:
+\begin{description}
+\item[(SubstL-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \gamma_2 : \eqtype{a}{d}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \trans{\sym{(\gamma_2)}}{\gamma_1} : \eqtype{d}{c}
+\end{array}$$
+\item[(SubstR-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \gamma_2 : \eqtype{b}{d\{a\}}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \trans{\gamma_2}{(d\{\gamma_1\})} : \eqtype{b}{d\{c\}}
+\end{array}$$
+
+\item[(SubstL-Eq')] An evidential equation has a type variable on the left, substitute into 
+ an equality rewrite.
+\bda{c}
+ \ba{l}
+   \gamma: \eqtype{a}{c} \\ 
+   \eqname{F~\tup{d}\{a\}}{b}
+ \ea
+\quad \Longrightarrow \quad
+\ba{l}
+  \gamma: \eqtype{a}{c} \\ 
+  F~\tup{d}\{\sym{\gamma}\} : \eqtype{F~\tup{d}\{c\}}{b}
+\ea 
+\eda
+%
+where $a \neq b$. This rewrite requires further flattening!
+\end{description}
+
+
+Doing this substition exhaustively for one variable is important. Why? 
+\begin{example}
+Consider
+$$\begin{array}{l}
+\gamma_1 : \eqtype{a}{b} \\
+\gamma_2 : \eqtype{b}{c} \\
+\gamma_3 : \eqtype{c}{b} \\
+\end{array}
+$$
+\end{example}
+
+In the (Subst*) rules it is also important that the types are all type-function-free $c,d$,
+so that the substitution is indeed guaranteed to be exhaustive.  That is, we
+must complete flattening before doing substitution. Why?
+\begin{example}
+$$\begin{array}{l}
+\gamma_1 : \eqtype{a}{b} \\
+\gamma_2 : \eqtype{b}{F~Int} \\
+\gamma_3 : \eqtype{c}{G~Bool} \\
+\eqname{G~Bool}{b} \\
+\eqname{F~Int}{c} 
+\end{array}$$
+If we substitute $b$, obtaining $\eqtype{a}{F~Int}$, then flatten only that new $F~Int$ to $c$, then 
+substitute $c$, then flatten only the new $F~Int$, ... then we're in a loop.
+\end{example}
+In effect, therefore, we flatten and decompose; then do one substutituion; then repeat.
+
+Notice that we \emph{retain} the original evidential eqn $\gamma:\eqtype{a}{c}$, and its
+definition $F~\tup{c} = a$, although these eqns are no longer useful for normalisation.
+We must retain them for use later when solving, in case $f~\tup{c}$ is used in the \emph{wanted} equations.
+We also need it in case (SubstL-Eq') creates a new occurrence of $F~\tup{c}$,
+which effectively re-introduces a new $a$.  TOM: Check that this does not
+invalidate the exhaustive-substitution arugment.
+
+\begin{example}
+\bda{ll}
+\multicolumn{2}{l}{\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_2 : \eqtype{F~(G~Int)}{Int} \}}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{F~a},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a} \}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a_1}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\; \eqname{G~Int}{a_1} \}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~a_2}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\; \eqname{G~Int}{a_2} \}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~a}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{b_1}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\;\eqname{F~a}{b_1}\}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{b}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\}
+\\ \arrow & \mbox{by (SubstR-Ev)} \\
+& \{\trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int},\; \gamma_2 : \eqtype{b}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\} 
+\eda
+\end{example}
+
+\begin{example}
+An example to illustrate the new rule \tlabel{SubstL-Eq}.
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow & \mbox{flattening}
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a_1}{Int}, 
+       \eqname{G~b}{c}, \eqname{F~a}{b},\eqname{H~Int}{a}, \eqname{H~Int}{a_1}  
+     \}
+\\ \arrow & \mbox{by (Eq/Eq) on $H~Int$} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, 
+       \eqname{G~b}{c}, \eqname{F~a}{b}, \eqname{H~Int}{a}
+     \}
+\\ \arrow & \mbox{by substituting $a$ in the other equations} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}, \eqname{H~Int}{a}
+     \}
+
+\eda
+\end{example}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Unflattening}\label{sec:unflattening}
+
+In the back-substitution phase we interpret all the skolem constant definitions as substitutions, i.e.
+$F~\tup{c} = a$ defines a subsitution $\sigma = \{a/F~\tup{c}\}$. 
+We remove one by one all these skolem constant definitions and apply their substitution to the remaining
+constraints. 
+
+\begin{description}
+\item[(BSubst)] 
+\[
+\eqname{F~\tup{s}}{a}
+\quad \Longrightarrow \quad
+\mbox{substitute $[F~\tup{s}/a]$ throughout}
+\]
+\end{description}
+
+\[ \mathit{backsubstitute} = \{ \textbf{(BSubst)} \} \]
+
+When no more skolem constant definitions are left, and some skolem constant $a$ still remains,
+we find an equation $\gamma : \eqtype{s}{a}$, invert it to $\sym{\gamma} : \eqtype{a}{s}$.
+\begin{description}
+\item[(Flip)]
+\[
+\gamma : \eqtype{F~\tup{s}}{a}
+\quad \Longrightarrow \quad
+\sym{\gamma} : \eqtype{a}{F~\tup{s}}
+\]
+where $a \not\in F~\tup{s}$
+\end{description}
+
+\[ \mathit{flip} = \{ \textbf{(Flip)} \} \]
+
+Next we substitute it in all other equations and
+drop it. This process repeats until  no more skolem constants are left or
+we cannot flip any more equation.
+
+The end result is a set of unflat rewrite rules with {\em few} skolem constants.
+
+\begin{example}
+We continue the previous example:
+\bda{ll}
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}, \eqname{H~Int}{a}
+     \}
+\\ \arrow & \mbox{by substitution of $a$} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}
+     \}
+\\ \arrow & \mbox{by substitution of $c$} 
+\\ & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, \gamma_2 : \eqtype{F~Int}{b} 
+     \}
+\\ \arrow & \mbox{by substitution of $b$ with $\sym{\gamma_2} : \eqtype{F~Int}{b}$} 
+\\ & \{ \trans{\gamma_1}{G~(\sym{\gamma_2})} : \eqtype{G~(F~Int)}{Int}, \gamma_2 : \eqtype{H~Int}{Int}
+     \}
+\eda
+\end{example}
+
+Note that not all skolem constants can be eliminated:
+\begin{Verbatim}
+ F Int ~ [G (F Int)]
+
+ ==>flatten
+
+ a ~ [b]
+ F Int = a
+ F Int = c
+ G c = b
+
+ ==>FD-step on
+  F Int = a
+  F Int = c
+
+ a ~ [b]
+ F Int = a
+ G a = b
+
+ ==> SubstL-Eq
+
+ a ~ [b]
+ F Int = a
+ G [b] ~ b
+
+ ==>re-flatten
+
+ a ~ [b]
+ F Int = a
+ c ~ b
+ G [b] = c
+
+ ==> back-substitution
+
+ F Int ~ [b]
+ G [b] ~ b
+\end{Verbatim}
+
+%===============================================================================
+\section{Properties of Normalisation}\label{sec:properties}
+
+In this section we prove a number of properties about the normalisation process
+and the resuling environment.
+
+First we show that the normalisation process itself terminates.
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\begin{theorem}[Termination 1]
+Normalisation terminates.
+\end{theorem}
+
+\begin{proof}
+
+For the proof we assume (a) Tom's Conditions as well as (b) well-behavedness of the
+toplevel equations.
+
+The application of the Flattening rules, namely
+\begin{center}
+(FlatL-Ev), (FlatR-Ev), (Flat-Eq), (Eq/Eq), (Swap), (Decomp), (Top)
+\end{center}
+obviously terminates, as, with the exception of (Top), we only
+decrease the (well-founded) nesting depth of terms in rewrite rules. For (Top) it is given (b)
+that the top-level rewrite rules terminate.
+
+That leaves the substitution rules: (SubstL-Ev), (SubstR-Ev), (SubstL-Eq').
+A single global substitution of a skolem constant $a$ is obviously finite, as there is
+at any time only a finite number of occurrences of $a$ in the equations. The number
+of times we can substitute a skolem constant is finite. 
+
+The number of skolem constants that can be substituted is also finite.
+Every global substitution of a skolem constant $a$ does not leave an opportunity for
+substituting $a$. Once intial flattening is done, no rule introduces a new skolem
+constant, except (SubstL-Eq') which introduces a \emph{single}, potentially new, 
+type-function application. There are three cases to consider:
+\begin{enumerate}
+\item (Top) applies to the type function application, a finite number of times as (Top) terminates.
+      Then either. Every rule of (Top) satisfies (a):
+       \begin{itemize}
+       \item either a type function application is eliminated,
+       \item or a type function application is substituted for one other type function application.
+       \end{itemize} 
+      Hence, when (Top) is exhausted, we end with at most one type function application. Now,
+      either of the following cases applies. 
+\item (Top) does not apply and the type-function application is {\em new}; so flattening introduces a new skolem constant $b'$. 
+In that case, there is no opportunity for
+substitution (being new it does not appear anywhere else). 
+\item (Top) does not apply and the type-function application is {\em not new}.
+        \begin{enumerate} 
+        \item In case it has not been eliminated yet, we are not repeating work. 
+        \item In case it has already been eliminated, then a single use of (SubstL-Ev)
+	  suffices to remove the new occurrence, without introducing any new skolems.
+        \end{enumerate}
+\end{enumerate}
+In conclusion, we can only apply the rule (SubstL-Eq') when substituting the original skolem
+constants and not to any newly introduced skolem constants through (SubstL-Eq'). Hence, we
+at most $\mathcal{O}(n^2)$ new skolem constants can be created for $n$ initial skolem constants.
+That means that we have at most $\mathcal{O}(n^2)$ global substitution steps. (Incidentally, this is
+the complexity of Plaisted's algorithm. While a global substitutioni takes only $\mathcal{O}(1)$ for Plaisted (thanks to acyclic graph)
+we should expect $\mathcal{O}(n)$ for fixing the evidences one by one.
+
+Hence the whole normalisation process is finite.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+With the outcome of the normalisation process we have an environment that is 
+equivalent to the original one. We prove this in two steps: soundness and completeness.
+
+\begin{theorem}[Soundness]
+Normalisation is sound:
+
+        \[ E_t \cup E_g' \preceq E_t \cup E_g\] 
+
+\end{theorem}
+
+\begin{proof}
+The proof is trivial. All the rewrites of equations keep track of their evidence, which
+establishes the soundness of each rewrite.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\begin{theorem}[Completeness]
+Normalisation is complete:  
+        \[ E_t \cup E_g \preceq E_t \cup E_g' \]
+\end{theorem}
+
+\begin{proof}
+The proof goes as follows.
+
+We show that any environment, $\tenv_a$\footnote{$a$ for after, $b$ for before.}, obtained through any single
+normalisation step ((Swap),(Decomp),(Top),\ldots) from any environment $\tenv_b$,
+proves at least as many terms equal. In other words $\tenv_b \preceq \tenv_a$.
+
+We do this by induction on the proof system rules.
+A proof term $\gamma'$ may be a different from $\gamma$, and in particular
+involving more proof steps. However, every proof step in $\gamma$ corresponds
+with a {\em finite} number of proof steps in $\gamma'$.
+
+Because of transitivity of $\preceq$, $\preceq$ is preserved throughout
+normalisation. Hence, $\tenv \preceq \tenv'$. In other words, normalisation is complete.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\begin{corollary}[Equivalence]
+Normalisation yields an equivalent environment:
+\[ E_t \cup E_g = E_t \cup E_g' \]
+\end{corollary}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Not only is the normalised environment equivalent to the original, it is well-behaved as well.
+
+
+\begin{lemma}
+$E_g'$ is terminating.
+\end{lemma}
+
+\begin{proof}
+It should follow from the normalisation procedure that $E_g'$ is terminating.
+Lemma 3 of the seminal Huet-Lankford paper should hold for our setting:
+\[ \text{If a term }t\text{ is immortal (starts an infinite derivation sequence), then some }\delta_i \text{(RHS of an equtation)} \text{ is also immortal.} \]
+However, none of the RHS is reducible! The (Subst*) rules make sure of that together with the elimination of
+direct loops.
+
+\end{proof}
+
+\begin{theorem}[Termination 2]
+$E_t \cup E_g'$ is terminating.
+\end{theorem}
+\begin{proof}
+For the proof we assume (a) Tom's Conditions as well as (b) well-behavedness of the
+toplevel equations.
+
+Moreover, we know that:
+\begin{itemize}
+\item (c) Neither the LHS or RHS of any equation in $E_g'$ rewrites under $E_t$, because we have
+      applied (Top) exhaustively.
+\item (d) Neither the LHR or RHS of any equation in $E_g'$ rewrites under $E_g'$, because we have
+      applied the (Subst*) rules exhaustively, dropped cyclic rules and failed for occurs-check
+      rules.
+\end{itemize}
+
+Now let us assume that there is an infinite derivation sequence $t_0 \rightarrowtail t_1 \rightarrowtail t_2 \ldots$.
+We show by contradiction that this is not possible.
+
+As $t_0$ is a finite term, $t_0$ contains a finite number of function applications $n$ that are potentially reducible.
+Every derivation step consumes at least one function application and may produce zero or more new function appliacations.
+
+Let us consider the possible reductions of function applications:
+\begin{itemize}
+\item Any rewrite from $E_t$ maintains or decreases $n$ because of (a).
+\item Any rewrite from $E_g'$ reduces this number by at least 1: at least one function symbol is consumed
+    an any function symbols produced are irreducible by themselves (because of (c) and (d), but require one
+    further function symbol for reduction)
+\end{itemize}
+
+Moreover, there cannot be an infinite sequence  that maintains the number of reducible function symbols, because
+$E_t$ terminates (b).
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\begin{theorem}[Confluence]
+Normalisation yields a confluent rewrite system.
+\end{theorem}
+\begin{proof}
+How to tackle this one?
+
+The normalised ground rules $E_g'$ have non-overlapping \footnote{For ground heads,
+overlapping means exact matches!} heads. The (Subst*) normalisations take care of that.
+Hence, $E_g'$ is confluent.
+
+It is a precondition that $E_t$ is confluent.
+
+The remaining question is whether $E_t \cup E_g$ is confluent. For them to be non-confluent,
+we must have one rule $r_t$ from $E_t$ and one rule $r_g'$ from $E_g'$ that are overlapping and non-joinable.
+Overlapping means that the head of $r_g'$ can be instantiated such that either matches a subterm of the other's head.
+No substitution of $r_t$ can match a (proper or improper) subterm of $r_g'$'s head, because we have already applied the (Top) rule exhaustively.
+Hence for the rules to overlap, there must be a proper subterm of an instantiation of $r_t$ that matches $r_g'$.
+Because of the restrictions imposed on the form of $r_t$'s head, this can only be
+an instantiation of a schema variable to $r_g'$'s head. Such an overlap cannot cause
+non-joinability. Non-joinability can only arise if manifest structures in the heads overlap.
+\end{proof}
+
+%~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+\begin{corollary}
+$E_t \cup E_g'$ is well-behaved.
+\end{corollary}
+
+\begin{corollary}
+We can use $E_t \cup E_g'$ as a rewrite system for proving equivalence, based on Theorem \ref{th:env_trs}.
+\end{corollary}
+
+%===============================================================================
+\section{Solving}\label{sec:solving}
+
+In the solving phase, we apply the strategy suggested by Theorem~\ref{th:env_trs}
+to every $\eqtype{s}{t} \in E_w$ separately:
+\begin{enumerate}
+\item rewrite $s$ to its normal form $u$: 
+        \[ \trewrite{s}{u}{\tenv'}{\gamma_1} \]
+\item rewrite $t$ to its normal form $v$: 
+        \[ \trewrite{t}{v}{\tenv'}{\gamma_2} \]
+\item if $u \not\equiv v$ then report failure
+\item if $u \equiv v$ then return the proof term $\trans{\gamma_1}{\sym{\gamma_2}}$
+\end{enumerate}
+
+\begin{example}
+Continuing the running example, it's trivial to prove the wanted constraint
+from the normalised rewrite system:
+        \[ \eqtype{G~(F~Int)}{Int} \]
+
+Following the algorithm :
+
+\begin{enumerate}
+\item rewrite $G~(F~Int)$ to its normal form $u$: 
+        \[ \trewrite{G~(F~Int)}{Int}{\tenv'}{\trans{\gamma_1}{G~(\sym{\gamma_2})}} \]
+\item rewrite $Int$ to its normal form $Int$: 
+        \[ \trewrite{Int}{Int}{\tenv'}{Int} \]
+\item as $Int \equiv Int$, we return the proof term $\trans{\trans{\gamma_1}{G~(\sym{\gamma_2})}}{\sym{Int}}$
+\end{enumerate}
+\end{example}
+
+
+\begin{theorem}[Completeness]
+Solving is complete.
+\end{theorem}
+TODO
+
+%===============================================================================
+\section{Solving with Unification Variables}\label{sec:solving:wobblies}
+
+%-------------------------------------------------------------------------------
+\subsection{Motivating Example}
+
+Consider the following program:
+\begin{Verbatim}
+type family F x
+
+type instance F Char = Char
+
+
+f :: a -> F a
+f = undefined
+
+
+test :: [Char] -> Bool
+c :: Char
+c = let g = \x -> if test (f x) then [x] else f x
+    in 'a'
+\end{Verbatim}
+out of which arise the wanted equations:
+\[ E_w = \{\eqtype{F~\alpha}{[\alpha]}, \eqtype{F~\alpha}{[Char]} \} \]
+
+Although we have that $E_t \turns E_w$ we cannot establish this by rewriting,
+as $E_w$ is irreducible under $E_t$.
+
+In other words, the previous solving strategy is {\em no longer complete} in the
+presence of unification variables. 
+
+%-------------------------------------------------------------------------------
+\subsection{General Problem Statement}
+
+We have to solve a number of problems of the form:
+\begin{definition}[Problem Statement]
+Given $\tenv$, and $\eqtype{s}{t}$, find a $\gamma$ such that
+$\tenv \turns \gamma : \eqtype{s}{t}$ or report failure
+if no $\gamma$ exists.
+\end{definition}
+
+Here $\tenv$ falls apart in two sets of equations: $E_t \cup E_g$:
+\begin{itemize}
+\item $E_t$: the {\em top-level} equations
+\item $E_g$: the {\em given} (local) equations
+\end{itemize}
+Moreover, the equations $\eqtype{s}{t}$ are drawn from a third set of equations:
+\begin{itemize}
+\item $E_w$: the {\em wanted} (local) equations
+\end{itemize}
+
+Now $E_w$ may also contain wobbly types, whereas, as before, $E_t$ and $E_g$ do not.
+
+%-------------------------------------------------------------------------------
+\subsection{Solving with Normalisation}
+
+Fortunately, we can borrow the idea from type inference to {\em normalise}
+the wanted equations as well. While normalisation of the wanteds is not strictly
+necessary for type inference, it is {\em essential} for type checking. 
+
+
+The overall algorithm becomes:
+
+\begin{Verbatim}
+ALGORITHM: SOLVE_WOBBLIES(E_t,E_g,E_w)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+E_g := normalise_givens(E_g)
+
+progress := true
+
+while(progress) {
+  progress := false
+  E_w := exhaustively_rewrite(E_w,E_t U E_g)
+  (E_w,progress) := normalise_wanteds(E_w) 
+}
+if E_w == {} 
+  then SUCCESS
+  else FAILURE
+\end{Verbatim}
+
+%==============================================================================%
+\section{Solving with Implication Constraints}\label{sec:solving:implication}
+
+%-------------------------------------------------------------------------------
+\subsection{General Problem Statement}
+
+
+TOM: Make the set of unification variables $\mathcal{V} $quantified over a parameter.
+
+We have to solve a number of problems of the form:
+\begin{definition}[Problem Statement]
+Given $\tenv$, and $\eqtype{s}{t}$, find a $\gamma$ such that
+$\tenv \turns \gamma : \eqtype{s}{t}$ or report failure
+if no $\gamma$ exists.
+\end{definition}
+
+Here $\tenv$ falls apart in two sets of equations: $E_t \cup E_g$:
+\begin{itemize}
+\item $E_t$: the {\em top-level} equations
+\item $E_g$: the {\em given} (local) equations
+\end{itemize}
+Moreover, the equations $\eqtype{s}{t}$ are drawn from a third set of equations:
+\begin{itemize}
+\item $E_w$: the {\em wanted} (local) equations
+\end{itemize}
+
+Now, $E_w$ may contain, in addition to ordinary equations $\eqtype{s}{t}$, also
+{\em implication constraints} $\forall \tup{a}.E_g' \Rightarrow E_w'$. Neither of $E_g'$ or
+$E_w'$ may contain implication constraints. $E_g'$ does not contain unification variables.
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: No Implication Constraints}
+
+In this simplified istance we assume that there are no wanted implication constraints.
+We may still generate some implication constraints as output though!
+
+TOM: don't meta-unify other unification variables. 
+     Defer those equations in implication constraints.
+
+\begin{Verbatim}
+ALGORITHM: SOLVE_IMPLICATION_0(V,E_t,E_g,E_w) = E_i
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+ASSERT( no_implication_constraints(E_w) )
+
+E_g := normalise_givens(E_g)
+E_i := {}
+
+for each s ~ t in E_w:
+  case i of
+    s ~ t                  ->
+        s := exhaustive_rewrite(s,E_t `union` E_g)
+        t := exhaustive_rewrite(t,E_t `union` E_g)
+        if s != t 
+           then if vars(s~t) = {}
+                  then FAIL
+                  else E_i = E_i `union` {s~t}
+\end{Verbatim}
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: $\vars{E_w} = \emptyset$}
+
+In this simplified istance we assume that no unification variables of $\mathcal{V}$ occur
+in $E_w$. The algorithm proceeds as for the basic case, but adds $E_g'$
+to the givens $E_g$ when solving $E_w'$.
+
+TOM: don't meta-unify other unification variables. 
+     Defer those equations in implication constraints.
+
+\begin{Verbatim}
+ALGORITHM: SOLVE_IMPLICATION_1(V,E_t,E_g,E_w) = E_i
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+ASSERT( V == {} )
+
+E_g := normalise_givens(E_g)
+E_i := {}
+
+for each i in E_w:
+  case i of
+    s ~ t                  ->
+        s := exhaustive_rewrite(s,E_t `union` E_g)
+        t := exhaustive_rewrite(t,E_t `union` E_g)
+        if s != t 
+           then if vars(s~t) = {}
+                  then FAIL
+                  else E_i = E_i `union` {s~t}
+    forall a. E_g' => E_w' ->      
+        E_i := E_i `union` SOLVE_IMPLICATION(V,E_w',E_t,E_g `union` E_g')
+\end{Verbatim}
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: Special} 
+
+In this simplified instance unification variables may occur
+in $E_w$ and $E_w'$. However, we will defer solving any $E_w'$ until 
+all unification variables have been instantiated...
+
+\begin{Verbatim}
+ALGORITHM: SOLVE_IMPLICATION_2(V,E_t,E_g,E_w) = E_i
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+(E_simple,E_implication) := split_simple_implication(E_w)
+
+E_i1 := SOLVE_IMPLICATION_0(V,E_t,E_g,E_w)
+
+ASSERT(vars(V) == {})
+
+E_i2 := SOLVE_IMPLICATION_1({},E_t,E_g,E_implication)
+
+E_i := E_i1 `union` E_i2
+\end{Verbatim}
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: General : Simple PLAN} 
+
+In this general instance, we reject the program if it does not fall under the
+Special case!
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: General : Plan GHC} 
+
+We tag every type term (and subterm) with its source of origin. We only
+rewrite types that arise from the appropriate origin. 
+
+An origin is appropirate iff it is not in a sibling branch. If all of a terms
+subterms are of the appropriate origin, then we can rewrite the term with a 
+rewrite rule that partly originates from a local given. If not, we do not rewrite
+that type term with such a rewrite rule.
+
+
+This approach mimics the wobbly types of GHC.
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Instance: General : Simple but reasonable} 
+
+%==============================================================================%
+
+\part{Type Inference}
+
+%==============================================================================%
+%==============================================================================%
+
+%==============================================================================%
+
+\section{Outline}
+
+%-------------------------------------------------------------------------------
+\subsection{Problem Statement}
+
+We have to solve a number of problems of the form:
+
+\begin{definition}[Problem Statement]
+Given $E_t$ and $E_w$, find a $E_g$ such that
+$E_w \preceq E_g$.
+\end{definition}
+
+The two sets of equations are as before:
+\begin{itemize}
+\item $E_t$: the {\em top-level} equations
+\item $E_w$: the {\em wanted} (local) equations
+\end{itemize}
+
+The wanted equations $E_w$ arise out of the type checking of an
+expression $e$ in a binder $\texttt{let }f = e$ together with a type $\tau$.
+The equations $E_g$ are to become the type context of the 
+inferred signature of $f$: 
+\[ f :: \forall. E_g \Rightarrow \tau \]
+
+In fact, we are not satisfied by just any $E_g$. No, we want to have a
+{\em principal type} signature; that is, not only $E_w \preceq E_g$ but also $E_g \preceq E_w$:
+
+\begin{definition}[Principal Types Problem Statement]
+Given $E_t$ and $E_w$, find a $E_g$ such that
+$E_w = E_g$.
+\end{definition}
+
+Next, as a matter of preference we want the equations to be {\em minimal}.
+\begin{definition}[Minimality]
+We say that environment $\tenv$ is minimal iff the following two conditions are met:
+\begin{itemize}
+\item There are no redundant equations: 
+        \[ \forall e \in \tenv : \tenv \setminus \{ e \} \neq \tenv \] 
+\item Substituting a unification variable for any other type alters the proof strength of the environment:
+        \[ \forall \alpha \in \vars{\tenv}: \forall t\not= \alpha.~  \tenv \neq \tenv \cup \{\eqtype{\alpha}{t}\} \]
+i.e.
+        \[ \forall \alpha \in \vars{\tenv}: \not\exists t\not= \alpha.~  \tenv \turns \eqtype{\alpha}{t}  \]
+\end{itemize}
+\end{definition}
+
+Finally, we would like to reject inconsistent equations where possible.  Allowing an inconsistent set
+of equations does not cause unsoundness; it simply infers a type that can never be used.  But it's good
+to detect un-callable functions as early as possible.
+
+\begin{definition}[Inconsistency]
+An environment $\tenv$ is inconsistent iff:
+\[ \exists S, T \neq S, \tup{c}, \tup{d}. \tenv \turns \eqtype{S~\tup{c}}{T~\tup{d}} \]
+where neither $c$ nor $d$ contains any skolems
+\end{definition}
+
+%-------------------------------------------------------------------------------
+\subsection{Solution Strategy}
+
+The Important Idea is that for \emph{inference} we do not need perfection.  Even a no-op would
+be enough, although it would not generate very small types!  Anything that simplifies the collection
+of constraints is good.
+
+Main idea: \emph{simply normalise the wanted constraints}.  No need to generate a rewrite syste; the normalised
+constraints will \emph{be} the simplified constraints.
+Specifically, to obtain a minimal environment $E_g$ that is equivalent to $E_w$
+we shall apply the normalisation algorithm for given equations to $E_w$, with the following differences:
+\begin{itemize}
+\item No flattening; hence no skolems; hence no rules involving skolems.
+\item Apply meta-variable unifications, by the rewrite rules:
+\begin{description}
+\item With respect to the (Top) rewrite, normalised given equations (in a mixed checking / inference context)
+      are treated as toplevel equations.
+\item[(MetaUnifyL)] 
+$$
+\gamma : \eqtype{\alpha}{t} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+        \text{apply the substitution $t/\alpha$ throughout} \\
+        \gamma := t \\
+\end{array}
+$$
+\item[(MetaUnifyR)] 
+$$
+\gamma : \eqtype{t}{\alpha} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+        \text{apply the substitution $t/\alpha$ throughout} \\
+        \gamma := t \\
+\end{array}
+$$
+\end{description}
+\item Define the evidence of the original rules in terms of the evidence of the new rules,
+      i.e. in a backwards manner rather than vice versa during normalisation of the given equations.
+
+      A naive approach would not be bothered by evidence at this stage. 
+      It would simply:
+      \begin{enumerate}
+      \item apply the normalisation without maintaining evidence
+      \item assign a fresh evidence name to every resulting equation in $E_g$
+      \item construct the coercion evidence with the help of the type \textbf{checking} algorithm
+      \end{enumerate} 
+
+\end{itemize}
+
+%-------------------------------------------------------------------------------
+\subsection{Examples}
+
+Tom's toy example:
+\begin{Verbatim}
+{ g1 : F x ~ [x], g2 : F x ~ [Int] }
+>-> (Subst) 
+{ g1  : F x ~ [x], g3 : [x] ~ [Int] }
+        g2 := g1 * g3
+>-> (Decomp)
+{ g1  : F x ~ [x], g4 : x ~ Int }
+        g3 := [g4]
+>-> (MetaUnifyL)
+{ g1  : F Int ~ [Int] }
+        g4 := Int
+>-> (Top : g5 : F Int = [Int])
+{ g6 : [Int] ~ [Int]}
+        g1 := g5 * g6
+>-> (Refl)
+{}
+        g6 := [Int]
+\end{Verbatim}
+
+Martin's ``skolem won't go away'' example does not introduce skolems here:
+\begin{Verbatim}
+{ g1 : F Int ~ [G (F Int)] }
+\end{Verbatim}
+Nothing to be done.
+
+%==============================================================================%
+
+\section{Engineering Issues}
+
+%-------------------------------------------------------------------------------
+\subsection{Defaulting}
+
+Do we wish to adjust the adhoc defaulting rules to take into account type functions?
+
+The unification variable $\alpha$ in following set of irreducible type class constraints
+is not defaulted to \texttt{Int} in the current defaulting scheme:
+
+\[ \{ \texttt{Num}~\alpha, \texttt{Num}~(\texttt{F}~\alpha)\} \]
+
+given the toplevel equation $\eqtype{\texttt{F Int}}{\texttt{Int}}$.
+
+The above situation arrises from the program:
+
+\begin{Verbatim}
+class Fun a where
+  type Arg a :: *
+  type Res a :: *
+  app        :: a -> Arg a -> Res a
+
+instance Fun Int where
+  type Arg Int = Int
+  type Res Int = Int
+  app          = (*)
+
+test =  2 `app` 3         --     6
+\end{Verbatim}
+
+The problem can be resolved by adding a suitable type declaration/annotation. E.g.
+
+\begin{Verbatim}
+test =  (2::Int) `app` 3  --     6
+\end{Verbatim}
+
+%-------------------------------------------------------------------------------
+\subsection{Handling Inconsistencies}
+
+%==============================================================================%
+%==============================================================================%
+
+\part{Other Ideas}
+
+%==============================================================================%
+%==============================================================================%
+\section{Translating Functional Dependencies into Type Functions}
+
+Type Functions are as expressive as functional dependencies. Here we give
+an algorithm for translating
+functional dependencies into type classes.
+
+The translation has to be done in the ordering:
+\begin{enumerate}
+\item all class declarations
+\item all contexts
+\item all instance declarations
+\end{enumerate}
+
+%-------------------------------------------------------------------------------
+\subsection{Translating Class Declarations}
+
+For every class declaration of the form:
+\[ \texttt{class}~\mathit{Ctxt}~\Rightarrow~C~\tup{a}~|~\mathit{FDs}~\texttt{where}~\mathit{Methods} \]
+we partition the paramters into two subsets $\tup{a} = \tup{a_1} \uplus \tup{a_2}$
+such that $\tup{a_1} \rightarrow \tup{a_2}$ according to $\mathit{FDs}$. Any partitioning
+of this form will do; it does not have to be a minimal one. Accordingly we partition $\mathit{FDs}$:
+$\mathit{FDs} = \mathit{FDs}_1 \uplus \mathit{FDs}_2$ where the RHS of $\mathit{FDs}_i \subseteq \tup{a}_i$.
+
+For every $\mathit{FD_i} \equiv \tup{b} \rightarrow c$ in $\mathit{FD}$ we create a type family $\mathit{TF}_i$:
+\[ \texttt{type family}~\mathit{TF}_i~\tup{b}\]
+
+Then we replace the original class declaration with:
+\[ \texttt{class}~\mathit{FDCtxt,Ctxt'}~\Rightarrow~C'~\tup{a_1}~\texttt{where}~\mathit{Methods}' \]
+We express the undefined parts above in terms of the following substitution $\theta$, where $\mathit{dom}(\theta) = \tup{a}_2$.
+
+\[ \theta = \mathit{lfp}~(\backslash \theta \rightarrow \{(\mathit{TF}_j~\tup{b}\theta) / a_2 ~|~ a_2 \in \tup{a_2} \wedge \mathit{FD}_j \equiv (\overline{b} \rightarrow a_2) \in \mathit{FDs}_2 \wedge \vars{\tup{b}\theta} \subseteq \tup{a_1}\})~\emptyset   \]
+
+Now we can define $\mathit{Methods'} = \mathit{Methods}\theta$, or in other
+words all occurrences of $\tup{a_2}$ are eliminated from the method signatures in
+favor of type function applications to $\tup{a_1}$. Similarly, $\mathit{Ctxt}' = \mathit{Ctxt}\theta$.
+
+Finally, $\mathit{FDCtxt}$ expresses the functional dependencies in terms of type equalities:
+\[ \mathit{FDCtxt} = (\mathit{map}~\mathit{fdToEq}~\mathit{FDs})\theta \]
+where
+\[ \mathit{fdToEq}(\mathit{FD_i} \equiv (\tup{b} \rightarrow c)) = \eqtype{\mathit{TF_i}~\tup{b}}{c} \]
+Note that $\mathit{FDCtxt}$ may contain trivial equations of the form $\eqtype{t}{t}$, which can be dropped safely (and soundly).
+
+\begin{example}
+Consider the famous variadic \texttt{Zip} class:
+\begin{Verbatim}
+class Zip a b c | c -> a, c -> b where
+  zip :: [a] -> [b] -> c  
+\end{Verbatim}
+Let $\tup{a_1} = \{c\}$ and $\tup{a_2}=\{a,b\}$ and
+\begin{Verbatim}
+type family TF1 c
+type family TF2 c
+\end{Verbatim}
+Then $\theta = \{ (\texttt{TF1}~c)/a,(\texttt{TF2}~c)/b \}$. Hence, the tranlated class declaration is:
+\begin{Verbatim}
+class (TF1 c ~ TF1 c,TF2 c ~ TF2 c) => Zip' c where
+  zip :: [TF1 c] -> [TF2 c] -> c
+\end{Verbatim}
+or, with simplification of the context:
+\begin{Verbatim}
+class Zip' c where
+  zip :: [TF1 c] -> [TF2 c] -> c
+\end{Verbatim}
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Translating Context Constraints}
+
+Any type class constraint $C~\tup{c}$ in a function, class or instance context
+has to be translated as well. The constraint defines a substitution $\sigma = \{\tup{t/a}\}$
+from the class parameters to its arguments.
+
+The translation is a set of constraints, one constraint of the new class and an equality constraint for every functional dependency:
+\[ C'~\tup{a_1}\sigma, \mathit{Ctxt} \]
+where
+\[ \mathit{Ctxt} = (\mathit{map}~\mathit{fdToEq}~\mathit{FD2s})\sigma\]
+
+\begin{example}
+Continuing the previous example, consider the context constraint
+\begin{Verbatim}
+Zip (a,b) c e
+\end{Verbatim}
+Then $\sigma = \{ (a,b)/a,c/b,e/c\}$. Hence, the translation is:
+\begin{Verbatim}
+Zip e, TF1 e ~ (a,b), TF2 e ~ c
+\end{Verbatim}
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Translating Instance Declarations}
+
+Every instance of the form:
+\[ \texttt{instance}~\mathit{ICtxt}~\Rightarrow~C~\tup{t}~\texttt{where}~\mathit{IMethods} \]
+determines a substitution $\sigma=\{\tup{t/a}\}$ from class parameters to instance parameters.
+
+We assume that for every ADT type constructor $T$ , for every $i$th argument thereof,
+a type selector function $\mathit{SelT_i}$ is defined:
+\[ \begin{array}{c}
+        \texttt{type family}~\mathit{SelT}_i~a \\
+        \texttt{type instance}~\mathit{SelT}_i~(T\tup{b})~=~b_i \\
+   \end{array}
+\]
+
+In order to determine the derived types $\tup{a_2}\sigma$ from the new instance's types $\tup{a_1}\sigma$,
+we first have to deterime the derived variables $\tup{b_2} = \vars{\tup{a_2}\sigma}$.
+Not all of these derived variables are given variables
+$\tup{b_1}=\vars{\tup{a_1}\sigma}$. Some may be determined indirectly through
+the instance context $\mathit{ICtxt}$. A similar problem occurs when we want to define the type functions $TF_i$.
+
+Hence, we define a special substitution $\phi_V$, parameterised by two set of variables $V_1,V_2$:
+as a nested least fixed point:
+\[ \phi_{V_1,V_2} = \mathit{lfp}~(\backslash \phi \rightarrow \{t / v_2 ~|~ v_2 \in V_2 \wedge (\eqtype{v_2}{t}) \in \mathit{solve}(\mathit{ICtxt}\phi) \wedge \vars{t} \subseteq V_1\})~\emptyset \] 
+where
+\[ \mathit{solve} = \mathit{lfp}~(\backslash S \rightarrow 
+                S \cup 
+                \{\eqtype{s}{t} ~|~ (\eqtype{t}{s}) \in S \} \cup
+                \{\eqtype{t_i}{\mathit{SelT_i}~s} ~|~ (\eqtype{T~t_1~\ldots~t_n}{s}) \in S \wedge 1 \leq i \leq n \} 
+                )
+\] 
+
+Now, we can generate for every $\mathit{FD_i} \equiv \tup{b} \rightarrow c$ in
+$\mathit{FD}$ a type family instance for every type function
+$\mathit{TF}_i$ of the form: 
+\[ (\texttt{type instance}~\mathit{TF}_i~\tup{b}~=~c)\sigma\phi_{\vars{\tup{b}\sigma},(\vars{c\sigma} \setminus \vars{\tup{b}\sigma})} \]
+
+The translated instance declaration looks like:
+\[ \texttt{class}~\mathit{ICtxt'}~\Rightarrow~C'~\tup{a_1}\sigma~\texttt{where}~\mathit{IMethods}' \]
+where
+$\mathit{Methods'} = \mathit{Methods}\sigma\phi$ and $\mathit{Ctxt}' = \mathit{Ctxt}\sigma\phi_{\tup{b_1},\tup{b_2}}$.
+
+\begin{example}
+The simple instance:
+\begin{Verbatim}
+instance Zip a b [(a,b)] where
+  zip :: [a] -> [b] -> [(a,b)]
+  zip = Prelude.zip
+\end{Verbatim}
+becomes:
+\begin{Verbatim}
+type instance TF1 [(a,b)] = a
+type instance TF2 [(a,b)] = b
+
+instance Zip' [(a,b)] where
+  zip :: [TF1 [(a,b)]] -> [TF2 [(a,b)]] -> [(a,b)]
+  zip = Prelude.zip
+\end{Verbatim}
+or after some simplification:
+\begin{Verbatim}
+type instance TF1 [(a,b)] = a
+type instance TF2 [(a,b)] = b
+
+instance Zip' [(a,b)] where
+  zip :: [a] -> [b] -> [(a,b)]
+  zip = Prelude.zip
+\end{Verbatim}
+\end{example}
+
+\begin{example}
+Now for a more convoluted example:
+\begin{Verbatim}
+instance Zip (a,b) c e => Zip a b ([c] -> e) where
+  zip :: [a] -> [b] -> ([c] -> e)
+  zip as bs cs = zip (Prelude.zip as bs) cs
+\end{Verbatim}
+First we translate the context:
+\begin{Verbatim}
+instance (Zip' e,TF1 e ~ (a,b),TF2 e ~ c) => Zip a b ([c] -> e) where
+  zip :: [a] -> [b] -> ([c] -> e)
+  zip as bs cs = zip (Prelude.zip as bs) cs
+\end{Verbatim}
+Solving for $a$ yields the substitution $\phi_{\{c,e\},\{a\}} = \{(\mathit{SelPair1}~(\mathit{TF1}~e))/a\}$, 
+and for $b$ yields the substitution $\phi_{\{c,e\},\{b\}} = \{(\mathit{SelPair2}~(\mathit{TF1}~e))/b\}$.
+We assume that the selector functions are defined as:
+\begin{Verbatim}
+type family SelPair1 p
+type instance SelPair1 (a,b) = a
+type family SelPair2 p
+type instance SelPair2 (a,b) = b
+\end{Verbatim}
+We these two we can define the respective type family instances:
+\begin{Verbatim}
+type instance TF1 ([c]->e) = SelPair1 (TF1 e)
+type instance TF2 ([c]->e) = SelPair2 (TF1 e)
+\end{Verbatim}
+Finally, solving for $a$ and $b$ yields $\phi_{\{c,e\},\{a,b\}} = \phi_{\{c,e\},\{a\}} \cup \phi_{\{c,e\},\{a\}}$,
+which gives us the resulting class instance:
+\begin{Verbatim}
+instance (Zip' e,
+          TF1 e ~ (SelPair1 (TF1 e), SelPair2 (TF1 e)),
+          TF2 e ~ c) 
+        => Zip' ([c] -> e) where
+  zip :: [SelPair1 (TF1 e)] -> [SelPair2 (TF1 e)] -> ([c] -> e)
+  zip as bs cs = zip (Prelude.zip as bs) cs
+\end{Verbatim}
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Special Case: Preservation of parameters ($\tup{a_1} = \tup{a}$) }
+
+A special case of the above scheme is where we do not drop any of the parameters
+from the original class declaration. In other words:
+\[
+              \left\{\begin{array}{rcl}
+               \tup{a_1} = \tup{a} \\
+               \tup{a_2} = \emptyset \\
+               \end{array}\right. 
+\]
+
+This is a particularly interesting case, because it has {\em minimal} impact on
+the program: context constraints do not have to be transformed. Hence, we only have
+to transform the class and instance declarations.  
+
+\begin{example}
+Let us revisit the \texttt{Zip} example in its entirety and see what happens:
+\begin{Verbatim}
+
+type family TF1 c
+type family TF2 c
+
+class (TF1 c ~ a, TF2 c ~ b) => Zip a b c where
+  zip :: [a] -> [b] -> c
+
+type instance TF1 [(a,b)] = a
+type instance TF1 [(a,b)] = b
+
+instance Zip a b [c] where
+  zip :: [a] -> [b] -> [c]
+  zip = Prelude.zip
+
+type family   SelPair1 p
+type instance SelPair1 (a,b) = a
+
+type family   SelPair2 p
+type instance SelPair2 (a,b) = b
+
+type instance TF1 ([c] -> e) = SelPair1 (TF1 e)
+type instance TF2 ([c] -> e) = SelPair2 (TF1 e)
+
+instance Zip (a,b) c e => Zip a b ([c] -> e) where
+  zip :: [a] -> [b] -> ([c] -> e)
+  zip as bs cs = zip (Prelude.zip as bs) cs
+\end{Verbatim}
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Special Case: associated type functions!}
+
+If we use associated, rather than top-level type families: we no longer need
+the complicated $\phi$ functions! Away go the type selector functions.
+
+\begin{example}
+Let us revisit the \texttt{Zip} example in its entirety and see what happens:
+\begin{Verbatim}
+class (TF1 c ~ a, TF2 c ~ b) => Zip a b c where
+  type TF1 c
+  type TF2 c
+  zip :: [a] -> [b] -> c
+
+instance Zip a b [c] where
+  type TF1 [(a,b)] = a
+  type TF1 [(a,b)] = b
+  zip :: [a] -> [b] -> [c]
+  zip = Prelude.zip
+
+instance Zip (a,b) c e => Zip a b ([c] -> e) where
+  type TF1 ([c] -> e) = a
+  type TF2 ([c] -> e) = b
+  zip :: [a] -> [b] -> ([c] -> e)
+  zip as bs cs = zip (Prelude.zip as bs) cs
+\end{Verbatim}
+\end{example}
+
+%-------------------------------------------------------------------------------
+\subsection{Special Case: Conditions Satisfied}
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+\paragraph{Assumptions}
+
+It seems like a good idea to restrict ourselves to a subclass of FD programs that satisfy:
+\begin{enumerate}
+\item the Paterson Conditions
+        \begin{enumerate}
+        \item the class context only mentions type variables,
+              distinct in each context constraint
+        \item No variable occurs more often in the context than
+              the head of an instance declaration.
+        \item The sum of variables and ADT constructors of the context
+              is smaller than that of the head of an instance declaration.
+        \item The instance declarations must not overlap
+        \end{enumerate}
+\item the FD conditions
+        \begin{enumerate}
+        \item the Consistency Condition,
+        \item the Coverage Condition,
+        \item the Bound Variable Condition
+        \end{enumerate}
+\end{enumerate}
+Moreover, we will assume that we {\em preserve the number of class parameters} in the transformation.
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+\paragraph{Class Declarations}
+
+The class declaration is of the form:
+\[ \texttt{class}~\mathit{Ctxt}~\Rightarrow~C~\tup{a}~|~\mathit{FDs}~\texttt{where}~\mathit{Methods} \]
+
+For every $\mathit{FD_i} \equiv \tup{b} \rightarrow c$ in $\mathit{FD}$ we create a type family $\mathit{TF}_i$:
+\[ \texttt{type family}~\mathit{TF}_i~\tup{b}\]
+
+Then we replace the original class declaration with:
+\[ \texttt{class}~\mathit{FDCtxt,Ctxt}~\Rightarrow~C~\tup{a}~\texttt{where}~\mathit{Methods} \]
+
+Finally, $\mathit{FDCtxt}$ expresses the functional dependencies in terms of type equalities:
+\[ \mathit{FDCtxt} = (\mathit{map}~\mathit{fdToEq}~\mathit{FDs}) \]
+where
+\[ \mathit{fdToEq}(\mathit{FD_i} \equiv (\tup{b} \rightarrow c)) = \eqtype{\mathit{TF_i}~\tup{b}}{c} \]
+
+Note that the Paterson condition 1.1 is more or less preserved: no ADT
+constructors are introduced, and only toplevel type functions. Moreover, every
+variable occurs at most once, assuming the same holds for the original
+functional dependencies. No other conditions are affected.
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+\paragraph{Context Constraints}
+
+There is nothing to be done for context constraints.
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+\paragraph{Instance Declarations}
+
+Every instance of the form:
+\[ \texttt{instance}~\mathit{ICtxt}~\Rightarrow~C~\tup{t}~\texttt{where}~\mathit{IMethods} \]
+determines a substitution $\sigma=\{\tup{t/a}\}$ from class parameters to instance parameters.
+
+We generate for every $\mathit{FD_i} \equiv \tup{b} \rightarrow c$ in
+$\mathit{FD}$ a type family instance for every type function
+$\mathit{TF}_i$ of the form: 
+\[ \texttt{type instance}~\mathit{TF}_i~\tup{b}\sigma~=~c\sigma \]
+
+The translated instance declaration looks like:
+\[ \texttt{class}~\mathit{ICtxt}~\Rightarrow~C~\tup{t}~\texttt{where}~\mathit{IMethods} \]
+
+Concerning the type family instances:
+\begin{itemize}
+\item They are wellformed, as no schema variable occurs on the RHS that does not occur in the LHS.
+      This follows from the Coverage Condition.
+\item They satisfy the Strong Well-Behavedness Conditions:
+        \begin{itemize}
+        \item $\tup{b}\sigma$ does not contain any type functions. This is trivial.
+        \item $c\sigma$ does not contain any nested function applications, nor
+              any other function applications for that matter. This is trivial.
+      \item the number of ADT constructors, and schema variables in any function application in $c\sigma$ is smaller than that in $\tup{b}\sigma$.
+            There are no function applications in $c\sigma$. Hence this is trivial.
+      \item $c\sigma$ has no more occurrences of any schema variable $x$ than $\tup{b}\sigma$. This follows from Paterson Condition 2.
+        \end{itemize}
+\end{itemize}
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+\paragraph{Other Properties}
+
+\begin{itemize}
+\item The translation $T_{FD}^{FT}$ does not get ``stuck'', i.e. $T_{FD}^{FT} :: P_{FD} \rightarrow P_{TF}$ is a {\em total function}
+      from FD programs to TF programs.
+      This follows from the algorithm, which is deterministic and unconditional.
+\item The translation is {\em sound}:
+        \[ T_{FD}^{TF}(P_{FD}) \turns e : \tau ~~~\Rightarrow~~~ P_{FD} \turns e : \tau \]
+\item The translation is {\em complete}:
+        \[ P_{FD} \turns e : \tau ~~~\Rightarrow~~~ T_{FD}^{TF}(P_{FD}) \turns e : \tau \]
+\end{itemize}
+
+Soundness and completeness should be proven in terms of type system definitions.
+
+%-------------------------------------------------------------------------------
+\subsection{The Inverse Translation}
+
+The inverse of the above translation, from associated type synonyms to functional
+dependencies, is possible as well, but harder. In constraint contexts we have to
+detect the combination of associated type functions and the corresponding class declarations
+and substitute them simultaneoulsy.
+
+% %~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+% \paragraph{Class Declarations}
+% 
+% For every class declaration of the form:
+% \[ \begin{array}{rl}
+%         \texttt{class} & \mathit{Ctxt}~\Rightarrow~C~\tup{a}~\texttt{where} \\
+%                        & \texttt{type}~\mathit{F}_1~\tup{a_1} \\
+%                        & \ldots \\
+%                        & \texttt{type}~\mathit{F}_n~\tup{a_n} \\
+%                        & \mathit{Methods}
+%    \end{array} \]
+% we generate a new class declaration of the form:
+% \[ \begin{array}{rl}
+%         \texttt{class} & \mathit{Ctxt}\theta~\Rightarrow~C~\tup{a}~b_1~\ldots~b_n~|~\tup{\mathit{FD}}~\texttt{where} \\
+%                        & \mathit{Methods'}\theta
+%    \end{array} \]
+% where $\theta = \{ \tup{(TF_i~\tup{a_i})/b_i} \}$ and $\mathit{FD}_i = \tup{a_i} \rightarrow b_i$. 
+% 
+% \begin{example}
+% \begin{Verbatim}
+% class Stack s where
+%   type Elem s
+%   push :: Elem s -> s -> s
+% \end{Verbatim}
+% becomes:
+% \begin{Verbatim}
+% class Stack s e | s -> e where
+%   push :: e -> s -> s
+% \end{Verbatim}
+% \end{example}
+% 
+% 
+% %~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~                                         `
+% \paragraph{Instance Declarations}
+% 
+% For every class declaration of the form:
+% \[ \begin{array}{rl}
+%         \texttt{instance} & \mathit{Ctxt}~\Rightarrow~C~\tup{t}~\texttt{where} \\
+%                        & \texttt{type}~\mathit{F}_1~\tup{t_1}~=~s_1 \\
+%                        & \ldots \\
+%                        & \texttt{type}~\mathit{F}_n~\tup{t_n}~=~s_n \\
+%                        & \mathit{Methods}
+%    \end{array} \]
+
+%==============================================================================%
+\section{Reversible Dictionaries}
+
+\begin{Verbatim}
+The program below is currently not accpepted by GHC:
+
+	data T a where
+	  MkT ::  b -> T [b]
+	
+	f :: Eq a => MkT a -> Bool
+	f = \x -> case x of
+	            MkT y -> y == y
+        
+
+but this one is:
+
+	data T a where
+	  MkT ::  b -> T [b]
+	
+	f :: Eq a => MkT a -> Bool
+	f = \x -> case x of
+	            MkT y -> [y] == [y]
+
+The problem lies in the implementation of type class dictionaries.
+From instnance superclass dictionaries we can obtain subclass dictionaries,
+but not vice versa.
+
+Here's a proposal for a reversible type class dictionary encoding using data families.
+
+        class Eq a where
+          (==) :: a -> a -> Bool
+
+gives rise to dictionary type and data family:
+
+        data EqDict a = EqDict {(==) :: a -> a -> Bool} (EqInstDict a)
+        
+        data family EqInstDict a 
+
+Here's an instance
+
+        instance Eq e => Eq [e] where ...
+
+which gives rise to a data family instance
+
+        data instance EqInstDict [e] = EqListInstDict (EqDict e)
+
+and two functions, one to create a new list dictionary:
+
+        mkEqListDict :: EqDict e -> EqDict [e]
+        mkEqListDict de = EqDict fun (EqListInstDict de)
+                        where fun [] []         = True
+                              fun (x:xs) (y:ys) = (==) de x y && fun xs ys
+                              fun _      _      = False
+
+and one to extract the element dictionary:
+
+        getEqElemDict :: EqDict [e] -> EqDict e
+        getEqElemDict (EqDict _ (EqListInstDict de)) = de
+
+With this dictionary encoding the example above, type classes could
+be desugared to:
+
+	f :: EqDict a -> MkT a -> Bool
+	f = \dl x -> case x of
+	               MkT y -> (==) (getEqElemDict dl)  y y
+
+Variant with type functions
+---------------------------
+
+Rather than data families, we can also use type families:
+
+        type family EqInstDict a
+
+        type instance EqInstDict [e] = EqDict e
+
+        mkEqListDict :: EqDict e -> EqDict [e]
+        mkEqListDict de = EqDict fun de
+                        where fun [] []         = True
+                              fun (x:xs) (y:ys) = (==) de x y && fun xs ys
+                              fun _      _      = False
+
+        getEqElemDict :: EqDict [e] -> EqDict e
+        getEqElemDict (EqDict _ de) = de
+
+For larger contexts, we can simply use tuples.
+
+Implementing OO class hierarchy with the same mechanism
+-------------------------------------------------------
+
+data Object ext        = Object 
+                       { id :: Int, 
+                         equals :: forall b . (Object b} -> Bool,
+                         objExt :: ext
+                       }
+
+data Collection a ext = Collection { size :: Int, colExt :: ext, contains :: Eq a => a -> Bool }
+                                      
+newObject :: Object ()
+newObject = newObjectImpl () 
+
+newObjectImpl :: ext -> Object ext
+newObjectImpl extension = Object { id = 1, equals = \ o -> id o == 1, objExt = () }
+
+newList :: Collection a [a]
+newList  =  newObject Collection { size = 0, elem    }
+
+\end{Verbatim}
+
+\end{document}

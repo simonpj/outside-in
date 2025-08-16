@@ -1,0 +1,252 @@
+The Hindley-Milner type system~\cite{damas:principal,hindley78} is a masterpiece of design. It
+offered a big step forward in expressiveness (parametric polymorphism)
+at very low cost.  The cost is low in several dimensions: the type
+system is technically easy to describe, and a straightforward 
+inference algorithm is both sound and complete with respect to the 
+specification.  And it does all this for programs with no type 
+annotations at all!
+
+Over the following thirty years, type systems have advanced rapidly, both in
+expressiveness and (less happily) in complexity.  One particular direction
+in which they have advanced lies in the \emph{type constraints} that
+they admit, such as type classes, implicit parameters, record
+constraints, subtype constraints, and non-structural equality constraints.
+Type inference obviously involves constraint solving, but it is natural 
+to ask whether one can design a system that is somehow independent of the 
+\emph{particular} constraint system.  The HM(X) system embodies precisely
+such an approach, by abstracting over the constraint domain ``X'' \cite{sulzmann-odersky-wehr:journal}.
+%% \simon{Did HM(X) come with an inference algorithm?}\ms{yes}
+
+However HM(X) is not expressive enough to describe the systems we need.
+The principal difficulty is caused by so-called \emph{local constraints}. 
+By local constraints we mean type constraints that hold in some 
+parts of the program but not others.
+Consider, for example, the following program, which uses a 
+Generalised Algebraic Data Type (GADT), a recently-introduced 
+and wildly popular feature
+of Haskell \cite{pj+:simple-gadt}:
+\begin{code}
+  data T :: * -> * where
+    T1 :: Int -> T Bool
+    T2 :: T a
+
+  test (T1 n) _ = n > 0
+  test T2     r = r 
+\end{code}
+The pattern match on @T1@ introduces a local constraint that the type of @(T1 n)@ 
+be equal to @T1 Bool@ {\em inside the body} @n > 0@. But that constraint need not hold outside
+that first pattern match. In fact, the second line for @test@ allows any type @T a@ for its 
+first argument.
+
+What type should be inferred for function @test@?  Alas, there are two possible most-general
+System F types, neither of which is an instance of the other\footnote{We write ``System F'' since 
+the answer to this question varies when more or less expressive types are considered.}:
+$$\begin{array}{lcl}
+@test@ & @::@ & \forall a.\, @T@\;a \to @Bool@ \to @Bool@ \\
+@test@ & @::@ & \forall a.\, @T@\;a \to a \to a 
+\end{array}$$
+The second type for @test@ arises from the fact that if its first argument has type @T a@, then 
+the first branch allows the return type @Bool@ to be replaced with @a@, since the local constraint 
+that @T a@ is equal to @T Bool@ holds in that branch (although not elsewhere). 
+The loss of principal types is both well-known 
+and unavoidable \cite{cheney-hinze:phantom-types}.
+%% \tom{I see that this @f1@ example occurs 3 times in the paper. Referee 3 complains about the instance on p.34.
+%%      How about the following alternative that does not suffer from partiality:}
+%% \begin{code}
+%%   f1' (T1 n) _ =  n > 0
+%%   f1' _      r =  r
+
+%% f1' :: forall a. T a -> Bool -> Bool
+%% f1' :: forall a. T a -> a    -> a
+%% \end{code}
+
+A variety of papers have tackled the problem of local constraints in the specific 
+context of GADTs, by a combination of
+user-supplied type annotations and/or constraint-based inference
+\cite{pj+:simple-gadt,pottier-regis-gianas-06,simonet-pottier-hmg-toplas,gadt-short}.
+Unfortunately, none of these approaches is satisfying, even to their
+originators, for a variety of reasons (Section~\ref{s:related}).
+Simonet and Pottier give an excellent summary in the
+closing sentences of their paper \cite{simonet-pottier-hmg-toplas}:
+\begin{quote}\em
+We believe that one 
+should, instead, strive to produce simpler constraints, whose satisfiability can be 
+efficiently determined by a (correct and complete) solver.
+Inspired by Peyton Jones et al.'s wobbly types \cite{pj+:simple-gadt}, recent work by
+Pottier and R\'egis-Gianas \shortcite{pottier-regis-gianas-06} proposes one way of doing so, by relying on
+explicit, user-provided type annotations and on an ad hoc local shape
+inference phase. It would be interesting to know whether it is possible to do
+better, that is, not to rely on an ad hoc preprocessing phase.
+\end{quote}
+
+Our system produces simpler constraints than the constraints Simonet and Pottier use,
+and does not rely 
+on an \emph{ad hoc} local shape inference phase. Furthermore, it does this not only for the specific case of GADTs, 
+but for the general case of an arbitrary constraint system in the style of HM(X).
+Specifically, we make the following contributions:
+\begin{itemize}
+\item We describe a constraint-based type system that, like HM(X), is parameterised
+over the underlying constraint system X (Section~\ref{s:local}), and includes:
+\begin{itemize}
+\item Data constructors with existential type variables.
+\item Data constructors that introduce local constraints, of which GADTs are a special case.
+\item Type signatures on local @let@-bound definitions.
+\item Top-level axiom schemes (such as Haskell's @instance@ declarations).
+\end{itemize}
+These extensions offer substantially improved expressiveness, but at significant cost to
+the specification and implementation. Local constraints from data constructors or signatures
+are certainly not part of HM(X); existential variables can sometimes be accommodated by the 
+techniques found in some presentations \cite{pottier:pierce-chapter}, and top-level axiom schemes 
+is only part of Mark Jones' qualified types~\cite{jones:thesis}.
+
+\item 
+While developing our type system 
+we show a surprising result: while sound and complete implicit
+generalisation for local @let@ bindings is straightforward in
+Hindley-Milner, it becomes prohibitively complicated when
+combined with a rich constraint system that includes local assumptions (Section~\ref{s:lmng}).  
+Happily, we demonstrate that local generalisation is almost never used, and
+when it absolutely has to be used, a local type signature makes these complications go away. Thus motivated,
+albeit controversially, we propose to simplify the language by
+removing implicit generalisation of local @let@ bindings.
+
+\item
+We give an inference algorithm, \OutsideIn{X}, that is
+stratified into (a) an inference engine that is independent of the
+constraint system X, and (b) a constraint solver for X itself (Section~\ref{s:outsidein}).  
+We show that our approach is not {\em ad-hoc}: any program accepted by
+our algorithm can be typed with a principal type in the 
+simple natural constraint-based type system. 
+% That type system lacks
+% principal types for many concrete instantiations, such as GADTs (Section~\ref{s:outsidein:expr}). 
+Previous work~\cite{pj+:simple-gadt,pottier-regis-gianas-06} only infers principal types
+with respect to specialized type systems, but not with respect to the natural 
+constraint-based type system.
+%% \simon{this sounds like a property of the type system, not the inference algorithm.
+%% Shouldn't we be claiming soundness and completeness?}
+%% %% We show in Section~\ref{s:outsidein:expr} that our approach is expressive: 
+%% %%In the concrete instantiation with GADTs, it 
+%% %% types strictly more programs than GHC's existing algorithm~\cite{pj+:simple-gadt}
+%% %% ~\footnote{Modulo implicit local @let@ generalization}, 
+%% %% and nearly all those typed by \cite{pottier-regis-gianas-06}. More importantly 
+%% \simon{Summarise properties?}
+
+\item 
+A particularly useful, but particularly delicate, class of constraints are
+\emph{type-equality constraints}, including those introduced by GADTs, and by
+type-level functions ({\em type families} in the Haskell jargon). Section~\ref{s:concrete} 
+gives a concrete instantiation of X with the constraints arising from these features, as well as  
+with the more traditional Haskell type class constraints. Our concrete solver subsumes and
+simplifies our previous work on solving constraints involving type families~\cite{schrijvers:icfp2008}, 
+and is now part of the GHC implementation.
+%% \dv{Added this bit about evidence but I am not entirely happy with it. I know Simon wants, bug can we say anything
+%% about evidence really in this ppaer?}
+
+%% We did not find it easy to construct an efficient and 
+%% complete solver for these constraints, so Section~\ref{s:concrete} describes
+%% the one we have developed.
+\end{itemize}
+
+
+%% The \OutsideIn{X} inference engine and our concrete solver are designed with {\em evidence generation} in mind.
+%% Though we do not explicitly discuss evidence generation in this paper, solver-generated evidence is necessary for the elaboration of source 
+%% programs to well-typed programs in an expressive typed intermediate language~\cite{schrijvers:icfp2008,sulzmann-et-al:fc}. 
+%% \dv{Added this, but I don't feel it is the right place.} 
+
+This paper draws together, in a single uniform framework, the results of a multi-year 
+research project, documented in several earlier papers 
+\cite{pj+:simple-gadt,ifl2007,Jon+Was+Wei:2004,schrijvers:icfp2008,schrijvers+:outsidein,vytiniotis+:lmng}.
+By taking the broader perspective of abstracting over the constraint domain ``X'' we hope to
+bring out the core challenges in higher relief, and contribute towards building a single
+generic solution rather than a multitude of \emph{ad-hoc} compromises.
+
+The principal shortcoming of our system is shared by every other paper on 
+the subject: an unsatisfactory account of {\em ambiguity}, 
+a notion first characterized by Jones~\shortcite{jones93}.  We discuss the issue, along with a detailed 
+account of incompleteness, in Section~\ref{s:ambiguity}.  There is also a good deal of related work, 
+which we describe in Section~\ref{s:related}.
+
+%% \dv{The introduction is pretty misleading. Let me try to sketch the argument which is technically right, 
+%%     and we will see later how to articulate this:  
+%% \begin{itemize} 
+%%   \item Hindley-Milner includes vanilla equality constraints 
+%%   \item Haskell 98 includes Hindley-Milner and class constraints. 
+%%   \item No danger for principal types for those, see HM(X) and Mark Jone's qualified types work. 
+%% \end{itemize} 
+%% But we want to go further: 
+%% \begin{enumerate} 
+%%   \item GADTs introduce (a) local equality assumptions from pattern matching
+%%   \item Data constructors with type class constraints introduce (b) local type class assumptions from pattern maching 
+%%   \item User type signatures with qualified types introduce both (a) and (b) 
+%%   \item Finally, type family axioms, classes with functional dependencies, units of measure etc introduce (c) 
+%%         non-structural equalities, which because of pattern matching and user signatures can also appear as local assumptions. 
+%% \end{enumerate} 
+%% Those extensions make it tricky ({\bf NOT IMPOSSIBLE, because we can simply quantify over ALL possible constraints}) to come up 
+%% with a practical type system specification with the principal types property. 
+
+%% {\bf Our paper is about (a) tackling the local assumptions problem, (b) being able to properly deal with arbitrary non-structural 
+%% notions of equality and other constraints (the X part) in a uniform way} 
+%% }
+
+
+%% \subsection{Contributions and Summary}  
+
+%% \simon{I propose to nuke this entire subsection.  I'm leaving it here for now, 
+%% so that we can see whether any material in here belongs in the ``contributions'' list.}
+
+%% A central problem we address in this paper is type inference in the presence of 
+%% {\em local assumptions} arising from pattern matching and user type signatures. Such 
+%% local assumptions may be type class constraints, type equalities, or other forms of 
+%% constraints -- such as the non-structural equalities outlined above -- over which 
+%% we {\em parameterize} type inference. 
+
+%% We start in Section~\ref{s:challenge} with an informal description of the 
+%% lack of principal types problem, using the GADT case and signatures as our working examples.
+
+%% In Section~\ref{s:constraints}, we review constraint-based type inference for a 
+%% simple language, in the spirit of HM(X)~\cite{sulzmann-odersky-wehr:journal} and 
+%% Qualified Types~\cite{jones:thesis}.
+
+%% In Section~\ref{s:local} we extend our language with features that introduce 
+%% local assumptions: {\em pattern matching} against constructors with constrained types,
+%% and {\em user type signatures} for @let@ bindings. We then give the ``natural'' type 
+%% system for such a language, observing that it is over-permissive and lacks principal types. 
+
+%% In Section~\ref{s:lmng} we show yet one more problem with the natural type system: Whereas vanilla 
+%% Hindley-Milner local @let@-bound definitions can become polymorphic, the only technically-straightforward 
+%% way to combine local assumptions with implicit @let@-generalisation for local definitions has unpalatable 
+%% practical consequences, that appear to be unavoidable. Hence we propose to abandon the generalization of 
+%% local @let@-bound definitions. We demonstrate that this is a feature that is seldom used; 
+%% that is, few Haskell programs fail to typecheck were this feature absent (Section~\ref{s:lmng:evidence}). 
+%% %% We base this claim on compiling hundreds of public-domain Haskell packages. Furthermore, those programs 
+%% %% that do fail are readily fixed by adding a type signature. Having abandoned local @let@-generalization
+%% %% we present the ``natural'' constraint-based type system with constraints arising from local assumptions. 
+
+%% Having abandoned local @let@ generalization, in Section~\ref{s:outsidein} we present our approach to type inference 
+%% with local assumptions, \OutsideIn{X}. \OutsideIn{X} deals with the tricky problem of solving so-called {\em implication constraints} 
+%% by allowing information to propagate from outside a pattern match to the inside, but not vice versa. 
+%% Rather than fix on a particular set of ``sophisticated extensions'', 
+%% \OutsideIn{X} stands in the tradition of HM(X) \cite{sulzmann-odersky-wehr:journal}, 
+%% and Jones's Qualified Types \cite{jones:thesis}, but unlike HM(X) it deals with {\em local assumptions} introduced 
+%% by pattern matching and type signatures, and unlike QT it deals with both \emph{type equalities} and local assumptions.
+%% We present algorithmic infrastructure which is parameterized over a constraint solver for the constraint domain X. 
+%% %% We show that \OutsideIn{X} enjoys sound 
+%% %% and efficient type inference, conditional on intuitive requirements from the X theory solver (Section~\ref{s:outsidein:solver}). 
+%% We discuss the expressivity of our solution in Section~\ref{s:outsidein:expr} and  
+%% %% We show in Section~\ref{s:outsidein:expr} that our approach is expressive: In the concrete instantiation with GADTs, it 
+%% %% types strictly more programs than GHC's existing algorithm~\cite{pj+:simple-gadt}~\footnote{Modulo implicit local @let@ generalization}, 
+%% %% and nearly all those typed by \cite{pottier-regis-gianas-06}. More importantly 
+%% show that our approach {\em is not ad-hoc}: Any program accepted by our type system {\em can be typed with a principal type} 
+%% in the simpler natural constraint-based type system, which in general lacks principal types for many concrete 
+%% instantiations (such as GADTs). This property is {\em not true} of previous work~\cite{pj+:simple-gadt,pottier-regis-gianas-06}.
+
+%% In Section~\ref{s:completeness} we discuss the lack of completeness 
+%% of \OutsideIn{X} with respect to the natural type system and show a more restrictive specification 
+%% that only covers GADTs, closely connected to the original presentation of OutsideIn~\cite{schrijvers+:outsidein}.
+%% We argue that the completeness problems are associated with {\em ambiguity}, a recurring issue in type systems for Haskell. 
+
+%% In Section~\ref{s:concrete} we give a concrete solver for GADT equalities, extend 
+%% it to type class constraints, and sketch an implementation for type families. 
+
+%% In Section~\ref{s:discuss} we discuss related work and possible ways to address the 
+%% ambiguity problem. We conclude with directions for future work in Section~\ref{s:future}. 

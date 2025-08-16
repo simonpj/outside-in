@@ -1,0 +1,2775 @@
+\documentclass{llncs}
+\usepackage{latexsym}
+\usepackage{amssymb,amsmath}
+\usepackage{code}
+\usepackage{fancyvrb}
+
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+\pagestyle{plain}
+
+\textwidth      150mm
+\textheight     210mm
+\oddsidemargin  -2mm
+\evensidemargin -2mm
+
+\renewcommand{\baselinestretch}{0.98}
+
+\setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+\setlength{\parsep}{\parskip}
+\setlength{\topsep}{0cm}
+\setlength{\parindent}{0cm}
+
+
+\input{macros-ms}
+
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+\DeclareMathSymbol{\Gamma}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+\newcommand{\eqname}[2]{{#1}\mathbin{=}{#2}}
+\newcommand{\rewrite}[2]{#1 \rightarrow #2}
+\newcommand{\trs}[1]{R({#1)}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\Gamma]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\Gamma]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\rightarrow}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+\newcommand{\vars}[1]{\mathit{vars}(#1)}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%%\newtheorem{definition}{Definition}
+%%\newtheorem{theorem}{Theorem}
+%%\newtheorem{lemma}{Lemma}
+%%\newtheorem{corollary}{Corollary}
+%%\newtheorem{conjecture}{Conjecture}
+%%\newtheorem{claim}{Claim}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{#1}
+%\newcommand{\authornote}[1]{\emph{[#1]}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+
+%%\newenvironment{proof}{\begin{quote}\textbf{Proof:}}{\hfill $\Box$\end{quote}}
+
+
+\title{Type Checking with Indexed Type Synonyms -- 
+       CHR Based Approach \\ \today}
+
+\author{}
+
+\begin{document}
+
+\maketitle
+\makeatactive
+
+\bibliographystyle{plain}
+
+%==============================================================================%
+\section{Preliminaries}
+
+
+%-------------------------------------------------------------------------------
+\subsection{Syntax and Naming Conventions}
+
+\bda{lcll}
+  \mbox{Type function constructors} & F, G \\
+  \mbox{Data type constructors} & S, T \\
+  \mbox{Type variables} & A,B \\
+  \mbox{Skolem Constants} & a,b \\
+  \mbox{Schema Variables} & x,y \\
+  \mbox{Coercion variables} & g \\
+  \mbox{Function-Free Types} & c,d & ::= & a \mid S~c_1 ... c_n \\
+  \mbox{Types} & s,t,u,v & ::= & a \mid F~t_1 ... t_n \mid S~t_1 ... t_n \\
+  \mbox{Coercions} & \gamma, \delta & ::= & g~\tup{t} \mid F~\bar{\gamma} \mid S~\bar{\gamma} \mid t \mid 
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{S_i}{\gamma} \\
+%%\\ \mbox{Type Equations} & E & ::= & \{ \eqtype{s_1}{t_1}, ..., \eqtype{s_n}{t_n} \}
+   \mbox{Evidential Equation} & e & ::= & \gamma : \forall\bar{x}.\eqtype{s}{t}  \\
+   \mbox{Environment} & \tenv & ::= & \emptyset \mid \{ e \} \cup \tenv
+\eda
+
+Furthermore:
+\begin{itemize}
+\item We write $t[s]$ to refer to a {\em single} occurrence of type $s$ in type $t$.
+\item We write $t\{a\}$ to refer to all occurrences of type variable $a$ in type $t$.
+\end{itemize}
+
+We denote the set of schema variables that occur in a type $t$ as
+$\vars{t}$. We say that a type $t$ is {\em ground} iff $\vars{t} =
+\emptyset$. An evidential equation $\gamma : \forall\bar{x}.\eqtype{s}{t}$
+is {\em well-formed}  iff $\bar{x} = \vars{s} \supseteq \vars{t}$. Throughout
+the rest of this text we only consider well-formed evidential equations.
+An evidential equation $\gamma : \forall\bar{x}.\eqtype{s}{t}$
+is {\em ground} if $\vars{s} = \emptyset$. In that case we often write is simply as
+$\gamma : \eqtype{s}{t}$.
+
+%-------------------------------------------------------------------------------
+\subsection{Environments as Term Rewriting Systems}
+
+An environment $\Gamma$, i.e. a set of evidential equations, defines a 
+a term rewriting system $\trs{\Gamma}$. The term rewriting system $\trs{\Gamma}$
+is defined as the minimal set of rewrite rules such that:
+$$\forall (\gamma : \forall \tup{x} . \eqtype{s}{t}) \in \Gamma : (\rewrite{s}{t}) \in \trs{\Gamma}$$.
+
+%-------------------------------------------------------------------------------
+\subsection{Proof System}
+
+
+\fig{f:proof-system}{Type Equation Proof System}{
+
+
+\bda{cc}
+\ba{cc}
+ \tlabel{Refl} & 
+ \tenv \turns t : \eqtype{t}{t}
+\ea
+ &
+\ba{cc}
+ \tlabel{Var} &
+ \myirule{(g : \forall\bar{x}.\eqtype{s_1}{s_2}) \in \tenv}
+         {\tenv \turns g~\bar{t} : \eqtype{[\overline{t/x}]s_1}{[\overline{t/x}]s_2}}
+\ea
+\\ \\
+\ba{cc} 
+ \tlabel{Sym} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns \sym{\gamma} : \eqtype{t}{s}}
+\ea
+ &
+\ba{cc}
+ \tlabel{Trans} &
+ \myirule{\tenv \turns \gamma_1 : \eqtype{t_1}{t_2} 
+          \\ \tenv \turns \gamma_2 : \eqtype{t_2}{t_3}}
+         {\tenv \turns \trans{\gamma_1}{\gamma_2} : \eqtype{t_1}{t_3}}
+\ea
+\eda
+\bda{cc}
+\ba{cc}
+ \tlabel{CompF} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns F~\gamma_1 ... \gamma_2\ : \eqtype{F~s_1 ... s_n}{F~t_1 ... t_n}}
+\ea
+ &
+\ba{cc} 
+ \tlabel{CompT} &
+ \myirule{\tenv \turns \gamma_i : \eqtype{s_i}{t_i} \sgap i=1,...,n}
+         {\tenv \turns T~\gamma_1 ... \gamma_2 : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n}}
+\ea
+\eda
+\bda{ccc}
+ \tlabel{DecompT} &
+  \myirule{\tenv \turns \gamma : \eqtype{T~s_1 ... s_n}{T~t_1 ... t_n} }
+          {\tenv \turns \decomp{T_i}{\gamma} : \eqtype{s_i}{t_i}}
+    & (i \in \{1,...,n\})
+\eda
+}
+
+Figure~\ref{f:proof-system} introduces the language of types and a proof system
+among type equations. Type equation proofs carry explicit proof terms
+to which we refer to as coercions. 
+\ms{todo: need to say a bit more why we refer to proof terms as coercions.}
+
+The type language is slightly unusal in that
+$F$ refers to a $n$-nary \emph{type function constructor} and 
+$T$ refers to a $n$-nary 
+\emph{data type constructor}. 
+Type function constructor are introduced
+via the {\tt type family} construct the in indexed type synonym system.
+Data type constructor refer to built-ins such as $\arrow$ (``function arrow'')
+or user-definable data types such as $[]$ (``lists'') etc.
+We will shortly see why there is a distinction.
+
+The type equation proof system is defined in terms of judgments
+$\tenv \turns \gamma : \eqtype{s}{t}$.
+Such judgments state that under environment $\tenv$ we can derive that
+$\eqtype{s}{t}$ where coercion $\gamma$ represents a proof of the statement.
+In essence, we apply the ``proofs-are-programs'' principle.
+The environment $\tenv$ contains (possibly)
+universally quantified type equations of the form
+$\forall\bar{x}.\eqtype{s_1}{t_1}$. Universally quantified type equations
+arise from {\tt type instance} definitions.
+For example,
+\begin{code}
+        type instance Add Zero x = y
+\end{code}
+%
+implies $\mathit{\forall y.\eqtype{Add~Zero~y}{y}}$.
+
+Let us take a look at the type equation proof rules.
+Rule \tlabel{Var} builds an instance of a universally quantified type equation.
+Rules \tlabel{Ref}, \tlabel{Sym} and \tlabel{Trans} describe
+reflexivity, symmetry and transitivity of type equations. 
+Rules \tlabel{CompF} and \tlabel{CompT} build proofs among type function
+and data type constructors assuming we have a proof for the arguments.
+Rule \tlabel{CompT} ``decomposes'' a proof among data type constructors into a proof
+among the arguments. Notice that there is no such rule for type function constructor.
+Therefore, we say that data type constructors are {\em injective} whereas
+function type constructors are {\em non-injective}.
+
+We generally restrict our attention to consistent type equation proof systems.
+Consistency guarantees that we cannot deduce a ``false'' constraint such
+as $\eqtype{Int}{Bool}$. We can easily verify that if $\emptyset \turns \eqtype{s}{t}$
+we have that $s$ and $t$ are syntactically identical, written $s \equiv t$.
+Hence, any potential inconsistency must be introduced by the environment $\tenv$.
+
+\begin{definition}[Consistency] \label{def:consistency}
+We say $\tenv$ is {\em consistent} iff there is no proof $\gamma$
+such that $\tenv \turns \gamma : \eqtype{T_1~\tup{s}}{T_2~\tup{t}}$
+where $T_1$ and $T_2$ are two distinct, data type constructors.
+\end{definition}
+
+%==============================================================================%
+\section{Top-level Equations}
+
+\begin{definition}[Top-level Equations]
+The top-level equations $\Gamma_t$ are a set of evidential equations,
+i.e. an environment, such that $\trs{\Gamma_t}$ is a confluent and terminating
+term rewriting system. Every evidential equation is of the form $\gamma : \forall\tup{x}.\eqtype{F~c}{t}$.
+\end{definition}
+
+%------------------------------------------------------------------------------%
+\subsection{The problem with local equations}
+
+\begin{example}
+Here's an example of a global equation that's terminating and confluent by itself and there are no
+other global equations:
+\[ \gamma_t : \eqtype{F~Bool}{F~(G~Int)}\]
+Now let us assume that we add the local equation:
+\[ \gamma_l : \eqtype{G~Int}{Bool}\]
+This equation does not change under normalisation.
+Nevertheless, the combination of both rules is non-terminating! 
+\end{example}
+
+Hence the above conditions on top-level equations are not sufficient for dealing with local conditions 
+Hence, we impose the following conditions, derived from the FD conditions:
+
+%------------------------------------------------------------------------------%
+\subsection{Jones' Restrictions}
+
+\begin{definition}[Consistency Condition]
+For any two equations 
+\[
+\ba{c}
+        \gamma_1 : \forall \tup{x} . \eqtype{s_1}{t_1} \\ 
+        \gamma_2 : \forall \tup{y} . \eqtype{s_2}{t_2}  
+\ea
+\]
+the following condition must hold: for any substitution $\phi$ such that
+$\phi(s_1) = \phi(s_2)$ we must have that $\phi(t_1) = \phi(t_2)$.
+\end{definition}
+The consistency condition rules out non-confluency in a syntacical manner.
+
+\begin{definition}[Coverage Condition]
+For any evidential equation $\gamma : \forall \tup{x} . \eqtype{s}{t}$
+we require that $t$ does not contain any type function $F$.
+\end{definition}
+The bound variable condition ensures termination.
+
+Examples that satisfy the condition are:
+\begin{Verbatim}
+type instance F1 Bool = Int
+type instance F2 [a]  = Tree a
+type instance F3 (a,b) = (b,a)
+\end{Verbatim}
+
+Examples that do NOT satisfy the condition are:
+
+\begin{Verbatim}
+type instance F4 Bool = F4 Int
+type instance F5 [a]  = [F5 a]
+type instance F6 (a,b) = (F1 Bool,a)
+\end{Verbatim}
+
+%------------------------------------------------------------------------------%
+\subsection{Weak Coverage Restrictions}
+
+\begin{definition}[Terminating Weak Coverage Condition with Patterson Condition]
+All evidential equations are of the form $\gamma : \forall \tup{x} . \eqtype{F~\tup{c}}{G~\tup{d}}$ or
+of the form $\gamma : \forall \tup{x} . \eqtype{F~\tup{c}}{x}$.
+Furthermore, $c$ has fewer constructors and variables (taken together counting repetitions) than $s$.
+\end{definition}
+
+%------------------------------------------------------------------------------%
+\subsection{Speculation}
+
+This looks like a fairly reasonable condition. It allows recursive calls but rules out
+potential unavoidable non-termination when combined with local equations.
+
+\begin{definition}[Tom's Condition]
+All evidential equations are of the form $\gamma : \forall \tup{x} . \eqtype{F~\tup{c}}{t}$
+where:
+\begin{itemize}
+\item  $t$ does not contain type function applications inside other type function applications 
+\end{itemize}
+\end{definition}
+
+%==============================================================================%
+\section{Outline}
+
+The inference algorithm processes the following data:
+\begin{itemize}
+\item $R_t$: top-level rewrite rules for user-defined type functions
+\item $C_g$: given, local equality constraints
+\item $C_w$: wanted, inferred equality constraints
+\end{itemize}
+
+The algorithm proceeds as follows:
+\begin{enumerate}
+\item \textbf{normalization:} 
+        \[ C_g \rightarrowtail (E_v \gd E_q) \]
+
+        The normalization phase transforms the local equality constraints
+        into two sets of directed equations, evidence-carrying equations and
+        skolem constant definitions.
+
+        This phase may fail, indicating that the local equations are inconsistent
+        and the related code is dead.
+
+\item \textbf{back-substitution:} 
+        \[ (E_v \gd E_q) \rightarrowtail (R_l \gd \emptyset) \] 
+
+        The back-substitution phase eliminates again the skolem constants that were
+        previously used for flattening local equations. The end result is a set of
+        rewrite rules, the local rewrite rules.
+
+\item \textbf{solving:} 
+        \[ (R_t \gd R_l) \gd C_w \rightarrowtail (R_t \gd R_l \gd C_w \gd \mathit{true}) \]
+        or 
+        \[ (R_t \gd R_l \gd C_w) \rightarrowtail (R_t \gd R_l \gd C_w \gd \mathit{false}) \]
+
+        
+        We rewrite the wanted constraints with the help of the global and local
+        rewrite rules until all wanted constraints are discharged or failure is encountered.
+        In the former case, the related code is well-typed and in the latter it's ill-typed.
+
+\end{enumerate}
+
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - %
+\section{Normalisation}
+
+The object of normalisation + back-substitutions is, given a set of local equations $C_g$, to derive a 
+terminating and confluent rewrite system $R$ such that:
+\[ \forall s_1, s_2 : E_g \vdash \eqtype{s_1}{s_2} \Leftrightarrow s_1 \downarrow_R s_2 \]
+The problem of finding an $R$ is also known as the {\em word problem} or {\em completion}.
+When this problem is restricted to ground equations, it is known to be decidable in polynomial time \cite{plaisted96proof}.
+In our setting, we adapt Plaisted's ground completion algorithm to also support ADT type functions.
+The outcome of our algorithm is a set of equations that, read from left to right, function is rewrite rules.
+
+Initially, we only have some evidential equations, $E_g$, and we want to normalise them. Normalisation
+proceeds 2 alternating phases of rewriting the equations, the {\em flattening} phase and the {\em substitution} phase.
+The flattening phase has a higher priority than the substitution phase. In other words we first compute a fixed point
+of flattening rewrite steps, then apply a single substitution rewrite, compute a flattening fixed point again, \ldots
+until an overall fixedpoint is reached.
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 
+\subsection{Flattening Rules}
+
+We flatten all occurrences of type functions in these evidential equations. Hence, we
+invent fresh skolem constants (a type variable $a,b,c$) to stand for them. For example,
+iven the equation
+$$\gamma : \eqtype{F~(G~ Int)}{Bool}$$
+we get the three equations
+$$\begin{array}{l}
+	\gamma : \eqtype{b}{Bool} \\
+	\eqname{G~Int}{a} \\
+	\eqname{F~a}{b} 
+\end{array}$$
+
+
+The formal rules for flattening are:
+
+\begin{description}
+\item[(FlatL-Ev)] Flattening on the left hand side of an evidential equation.
+$$
+\gamma: \eqtype{s[G~\tup{u}]}{t}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{s[a]}{t} \\
+  \eqname{G~\tup{u}}{a}
+\end{array}
+$$
+
+\item[(FlatR-Ev)] Flattening on the right hand side.
+$$
+\gamma: \eqtype{s}{t[G~\tup{u}]}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{s}{t[a]} \\
+  \eqname{G~\tup{u}}{a}
+\end{array}
+$$
+\item[(Flat-Eq)] Flattening in skolem constant definitions: 
+$$
+\eqname{F~\tup{s}\{G~\tup{t}\}}{a}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \eqname{F~\tup{s}\{b\}}{a} \\
+  \eqname{G~\tup{t}}{b}
+\end{array}
+$$
+\end{description}
+
+
+(NB: In (FlatR-Ev) we allow \emph{any} type in $G~\tup{u}$; hence the need for (Flat-Eq).
+Compared to Simon's version, even type functions at the top level of an evidential eqn are flattened, 
+which is much more uniform.)
+Now a rule to combine skolem constant definitions with identical left hand sides:
+\begin{description}
+\item[(Eq/Eq)] Two equality rewrites have the same left-hand side:
+$$\begin{array}[c]{l}
+\eqname{F~\tup{c}}{a} \\ \eqname{F~\tup{c}}{b}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l} \eqname{F~\tup{c}}{a} \\ \mbox{substitute $[a/b]$ throughout}
+\end{array}$$
+This rule effectively reduces the number of distinct skolem constants and their definitions by one.
+Note that two equality rewrites cannot have the same \emph{right} hand side,
+because the RHS of each equality rewrite is a \emph{distinct} type variable.
+\end{description}
+
+After flattening, function symbols only appear at the top-level in skolem constant definitions.
+We have (at most) one skolem constant and definition for each original occurrence of a type function symbol.
+
+Flattening also includes the following rules:
+
+First, we use the following global constraints: 
+\begin{itemize}
+\item If any rule creates a new evidential equation of form $\eqtype{a}{a}$, we simply
+drop the equation.
+\item
+if any rule that creates a new evidential equation of form
+$\eqtype{a}{c}$ where $a \in c$ and $a \not= c$ makes the whole normalisation process fail.
+This is the occurs check, and it means that the original equations are inconsistent.
+Note the form of the evidential equation: a type variable $a$ on the left and a type-function-free 
+type $c$ on the right.
+\end{itemize}
+
+We do not want any non-skolem constants on the LHS of evidential equations.
+Hence, the two rules:
+\begin{description}
+\item[(Swap)] Swap sides of an evidential equation.
+$$
+\gamma: \eqtype{T~\tup{c}}{a}
+\quad \Longrightarrow \quad
+\sym{\gamma}: \eqtype{a}{T~\tup{c}}
+$$
+
+\item [(Decomp)] The usual decomposition rule.  
+$$
+\gamma: \eqtype{T~c_1 ... c_n}{T~d_1 ... d_n} 
+\quad \Longrightarrow \quad
+ \decomp{T_1}{\gamma} : \eqtype{c_1}{d_1}, ..., \decomp{T_n}{\gamma} : \eqtype{c_n}{d_n}.
+$$
+\end{description}
+
+Also apply top-level equations.
+\begin{description}
+\item[(Top)] Apply a reduction from the top-level axiom set $E_t$. 
+$$
+\eqname{F~\tup{c}\{\tup{d}\}}{a} 
+\quad \Longrightarrow \quad
+\gamma~\{\tup{d}\} : \eqtype{a}{t\{d\}}
+$$
+where $\gamma : \forall\bar{x}.\eqtype{F~\bar{c}\{\tup{x}\}}{t\{\tup{x}\}} \in E_t$.
+[TOM: now we also have to substitute skolems in evidence!]
+\end{description}
+
+%~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ 
+\subsection{Substitution Rules}
+
+An evidential equation of form $\gamma : \eqtype{a}{c}$ should be thought
+of as a substitution with evidence. 
+If $a \neq c$, we want to eliminiate $a$ from all other places, replacing it by $c$, using evidence $\gamma$ to justify the substitution.
+Hence, rather than a standard global substitution, we apply \textbf{atomically} the following subsitutions.
+By ``atomically'' we mean that we pick an evidential equation $\eqtype{a}{c}$ and then exhaustively 
+apply that substutitution to eliminate $a$, using the following three rules:
+\begin{description}
+\item[(SubstL-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \gamma_2 : \eqtype{a}{d}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \trans{\sym{(\gamma_2)}}{\gamma_1} : \eqtype{d}{c}
+\end{array}$$
+\item[(SubstR-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \gamma_2 : \eqtype{b}{d\{a\}}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{c} \\ \trans{\gamma_2}{(d\{\gamma_1\})} : \eqtype{b}{d\{c\}}
+\end{array}$$
+
+\item[(SubstL-Eq')] An evidential equation has a type variable on the left, substitute into 
+ an equality rewrite.
+\bda{c}
+ \ba{l}
+   \gamma: \eqtype{a}{c} \\ 
+   \eqname{F~\tup{d}\{a\}}{b}
+ \ea
+\quad \Longrightarrow \quad
+\ba{l}
+  \gamma: \eqtype{a}{c} \\ 
+  F~\tup{d}\{\gamma\} : \eqtype{F~\tup{d}\{c\}}{b}
+\ea 
+\eda
+%
+where $a \neq b$. This rewrite requires further flattening!
+\end{description}
+
+
+Doing this substition exhaustively for one variable is important. Why? 
+\begin{example}
+Consider
+$$\begin{array}{l}
+\gamma_1 : \eqtype{a}{b} \\
+\gamma_2 : \eqtype{b}{c} \\
+\gamma_3 : \eqtype{c}{b} \\
+\end{array}
+$$
+\end{example}
+
+In the (Subst*) rules it is also important that the types are all type-function-free $c,d$,
+so that the substitution is indeed guaranteed to be exhaustive.  That is, we
+must complete flattening before doing substitution. Why?
+\begin{example}
+$$\begin{array}{l}
+\gamma_1 : \eqtype{a}{b} \\
+\gamma_2 : \eqtype{b}{F~Int} \\
+\gamma_3 : \eqtype{c}{G~Bool} \\
+\eqname{G~Bool}{b} \\
+\eqname{F~Int}{c} 
+\end{array}$$
+If we substitute $b$, obtaining $\eqtype{a}{F~Int}$, then flatten only that new $F~Int$ to $c$, then 
+substitute $c$, then flatten only the new $F~Int$, ... then we're in a loop.
+\end{example}
+In effect, therefore, we flatten and decompose; then do one substutituion; then repeat.
+
+Notice that we \emph{retain} the original evidential eqn $\gamma:\eqtype{a}{c}$, and its
+definition $F~\tup{c} = a$, although these eqns are no longer useful for normalisation.
+We must retain them for use later when solving, in case $f~\tup{c}$ is used in the \emph{wanted} equations.
+We also need it in case (SubstL-Eq') creates a new occurrence of $F~\tup{c}$,
+which effectively re-introduces a new $a$.  TOM: Check that this does not
+invalidate the exhaustive-substitution arugment.
+
+\begin{example}
+\bda{ll}
+\multicolumn{2}{l}{\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_2 : \eqtype{F~(G~Int)}{Int} \}}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{F~a},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a} \}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a_1}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\; \eqname{G~Int}{a_1} \}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~a_2}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\; \eqname{G~Int}{a_2} \}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{F~a}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{b_1}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\;\eqname{F~a}{b_1}\}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2 : \eqtype{b}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\}
+\\ \arrow & \mbox{by (SubstR-Ev)} \\
+& \{\trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int},\; \gamma_2 : \eqtype{b}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b}\} 
+\eda
+\end{example}
+
+\begin{example}
+An example to illustrate the new rule \tlabel{SubstL-Eq}.
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow & \mbox{flattening}
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a_1}{Int}, 
+       \eqname{G~b}{c}, \eqname{F~a}{b},\eqname{H~Int}{a}, \eqname{H~Int}{a_1}  
+     \}
+\\ \arrow & \mbox{by (Eq/Eq) on $H~Int$} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, 
+       \eqname{G~b}{c}, \eqname{F~a}{b}, \eqname{H~Int}{a}
+     \}
+\\ \arrow & \mbox{by substituting $a$ in the other equations} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}, \eqname{H~Int}{a}
+     \}
+
+\eda
+\end{example}
+
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - %
+\section{Properties of Normalisation}
+
+\begin{theorem}
+Normalisation is sound: if $E_g$ normalises to $E_g'$, then $E_t, E_g \vdash E_g'$.  That is,
+every evidential equation in $E_g'$ is a consequence of $E_t, E_g$.
+\end{theorem}
+
+\begin{proof}
+Trivial. All the rewrites of equations keep track of their evidence, which
+establishes the soundness of each rewrite.
+\end{proof}
+
+\begin{theorem}
+Normalisation terminates.
+\end{theorem}
+
+\begin{proof}
+TOM: adjust to Top rule.
+
+
+The application of the Flattening rules, namely
+\begin{center}
+(FlatL-Ev), (FlatR-Ev), (Flat-Eq), (Eq/Eq), (Swap), (Decomp), (Top)
+\end{center}
+obviously terminates, as, with the exception of (Top), we only
+decrease the (well-founded) nesting depth of terms in rewrite rules. For (Top) it is given 
+that the top-level rewrite rules terminate.
+
+That leaves the substitution rules: (SubstL-Ev), (SubstR-Ev), (SubstL-Eq').
+A single global substitution of a skolem constant $a$ is obviously finite, as there is
+at any time only a finite number of occurrences of $a$ in the equations. The number
+of times we can substitute a skolem constant is finite. 
+
+The number of skolem constants that can be substituted is also finite.
+Every global substitution of a skolem constant $a$ does not leave an opportunity for
+substituting $a$. Once intial flattening is done, no rule introduces a new skolem
+constant, except (SubstL-Eq') which introduces a \emph{single}, potentially new, 
+type-function application. There are two cases to consider:
+\begin{enumerate}
+\item The type-function application is new; so flattening introduces a new skolem constant $b'$. 
+In that case, there is no opportunity for
+substitution (being new it does not appear anywhere else). 
+\item The type-function application is not new.
+        \begin{enumerate} 
+        \item In case it has not been eliminated yet, we are not repeating work. 
+        \item In case it has already been eliminated, then a single use of (SubstL-Ev)
+	  suffices to remove the new occurrence, without introducing any new skolems.
+        \end{enumerate}
+\end{enumerate}
+In conclusion, we can only apply the rule (SubstL-Eq') when substituting the original skolem
+constants and not to any newly introduced skolem constants through (SubstL-Eq'). Hence, we
+at most $\mathcal{O}(n^2)$ new skolem constants can be created for $n$ initial skolem constants.
+That means that we have at most $\mathcal{O}(n^2)$ global substitution steps. (Incidentally, this is
+the complexity of Plaisted's algorithm. While a global substitutioni takes only $\mathcal{O}(1)$ for Plaisted (thanks to acyclic graph)
+we should expect $\mathcal{O}(n)$ for fixing the evidences one by one.
+
+Hence the whole normalisation process is finite.
+\end{proof}
+
+\begin{theorem}
+Normalisation is complete.  That is, if $E_g$ normalises to $E_g'$, and $E_t,E_g \vdash E_w$ then $E_t,E_g' \vdash E_w$.
+\end{theorem}
+
+\begin{theorem}
+Normalisation yields a terminating rewrite system.
+\end{theorem}
+
+\begin{theorem}
+Normalisation yields a confluent rewrite system.
+\end{theorem}
+
+\begin{theorem}
+Normalisation yields a rewrite system that is complete wrt the original equations.
+\end{theorem}
+NB of course 6 implies 3.
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - %
+\section{Back-substitution}
+
+
+In the back-substitution (unflattening) phase we interpret all the skolem constant definitions as substitutions, i.e.
+$F~\tup{c} = a$ defines a subsitution $\sigma = \{a/F~\tup{c}\}$. 
+We remove one by one all these skolem constant definitions and apply their substitution to the remaining
+constraints. When no more skolem constant definitions are left, and some skolem constant $a$ still remains,
+we find an equation $\gamma : \eqtype{s}{a}$, invert it to $\sym{\gamma} : \eqtype{a}{s}$ and substitute it in all other equations.
+Then we drop it. This process repeats until no more skolem constants are left.
+
+TOM: justify the claim that there must be an eqn $\gamma : \eqtype{s}{a}$.
+
+
+The end result is a set of unflat rewrite rules without any skolem constants.
+
+\begin{example}
+We continue the previous example:
+\bda{ll}
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{a}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}, \eqname{H~Int}{a}
+     \}
+\\ \arrow & \mbox{by substitution of $a$} 
+\\ & \{ \gamma_1 : \eqtype{c}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, \gamma_2 : \eqtype{F~Int}{b}, 
+       \eqname{G~b}{c}
+     \}
+\\ \arrow & \mbox{by substitution of $c$} 
+\\ & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, \gamma_2 : \eqtype{F~Int}{b} 
+     \}
+\\ \arrow & \mbox{by substitution of $b$ with $\sym{\gamma_2} : \eqtype{F~Int}{b}$} 
+\\ & \{ \trans{\gamma_1}{G~(\sym{\gamma_2})} : \eqtype{G~(F~Int)}{Int}, \gamma_2 : \eqtype{H~Int}{Int}
+     \}
+\eda
+\end{example}
+
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - %
+\section{Solving}
+
+In the solving phase, we exhaustively apply the top-level rewrite rules and the
+normalised local rewrite rules to each wanted equation separately. If we can rewrite all
+wanted equations to trivial ones of the form $\eqtype{t}{t}$, the code is
+well-typed. Otherwise, if we get stuck, it's ill-typed (or we have inferred
+missing local constraints that can be added as annotations?).
+
+While we rewrite the a wanted equation, we keep track of the evidence used
+to build up a proof term that discharges the wanted equation. For this purpose, the initial wanted equation
+is adorned with an uninstantiated proof term $\delta_0$. Successive rewrites of this wanted equation then further instantiate
+the proof term until it is fully instantiated. Every application of a rewrite rule $\gamma : \eqtype{s}{t}$ to the wanted equation
+$\delta_i : \eqtype{u\{s\theta\}}{v}$, instantiates $\delta_i$ to $\trans{u\{\gamma\}}{\delta_{i+1}}$ 
+where $\delta_{i+1}$ is the remaining uninstantiated part. The remaining wanted equation becomes $\delta_{i+1} : \eqtype{u\{t\theta\}}{v}$.
+Similarly for rewriting on the RHS of the wanted equation,
+the application of a rewrite rule $\gamma : \eqtype{s}{t}$ to the wanted equation
+$\delta_i : \eqtype{u}{v\{s\theta\}}$, instantiates $\delta_i$ to $\trans{\delta_{i+1}}{u\{\sym{\gamma\}}}$ 
+where $\delta_{i+1}$ is the remaining uninstantiated part. The remaining wanted equation becomes $\delta_{i+1} : \eqtype{u}{v\{t\theta\}}$.
+Upon reaching a wanted equation of the form $\delta : \eqtype{t}{t}$, we instantiate $\delta$ to $t$.
+
+In effect, solving is a backward chaining procedure.
+
+\begin{example}
+Continuing the running example, it's trivial to prove the wanted constraint
+from the normalised rewrite system:
+        \[ \eqtype{G~(F~Int)}{Int} \]
+
+We have the derivation:
+
+\bda{lll}
+ & \delta_0 : \eqtype{G~(F~Int)}{Int} \\
+\arrow & \mbox{rewrite using $\trans{\gamma_1}{G~(\sym{\gamma_2})} : \eqtype{G~(F~Int)}{Int}$} \\
+ & $Int$ : \eqtype{Int}{Int}  & \mbox{where $\delta_0 = \trans{\trans{\gamma_1}{G~(\sym{\gamma_2})}}{Int}$} \\
+\eda
+
+\end{example}
+
+%- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - %
+\subsection{Properties of Solving}
+
+\begin{lemma}
+The composition of the global and local TRSs terminates.
+\end{lemma}
+
+\begin{lemma}\label{lemma:termination:composition}
+The composition of the global and local TRSs is confluent.
+\end{lemma}
+
+\begin{theorem}
+Solving is sound.
+\end{theorem}
+
+\begin{theorem}
+Solving terminates.
+\end{theorem}
+
+\begin{proof}
+This is an obvious corrolary of Lemma~\ref{lemma:termination:composition}.
+\end{proof}
+
+\begin{theorem}
+Solving is complete.
+\end{theorem}
+
+%==============================================================================%
+\appendix
+
+%===============================================================================
+\section{Simon's thoughts}
+
+Notation:
+\begin{itemize}
+\item $S, T$ denote data-type constructors.
+\item $F, G$ denote type functions.
+\item $a, b$ denote type variables.
+\item $c, d$ denotes a type that has no type functions in it; it may have
+datatype consructors though.
+\item $s, t$ denote arbitrary types, possibly including type functions.
+\item We write $t[s]$ to refer to a {\em single} occurrence of type $s$ in type $t$.
+\item We write $t\{a\}$ to refer to all occurrences of type variable $a$ in type $t$.
+\end{itemize}
+
+Intuition. I want to produce a rewrite system in \emph{canonical form},
+whose left hand sides are all of form 
+$$
+\begin{array}{rcll}
+F~\tup{c} & \reducesto & d \quad & \mbox{Rewrite a type-function application}\\
+a & \reducesto & d & \mbox{Substitute for a type variable} 
+\end{array}
+$$
+I'll do this by transforming the type equations until they can be read left-to-right
+as rewrites of the above form.  There are two sorts of type equations:
+\begin{itemize}
+\item $\gamma : \eqtype{s}{t}$, a type equation with evidence $\gamma$.  We'll call this
+an \emph{evidential equation}.
+\item $\eqname{F~\tup{c}}{a}$, a type equation with no evidence.  The right hand
+side is always just a type variable; the intuition is that this type variable is
+a bit like a unification variable in Algorithm W: it is a name for an as-yet-unknown
+type.
+Type equations of this form are, by construction, in the desired normal form.
+We'll call this an \emph{equality rewrite}.  
+
+\simon{I think that the RHS of each equality rewrite is a \emph{distinct} type variable.}
+\end{itemize}
+
+Intially, we only have some evidential equations, $E_g$, and we want to normalise them.
+We take the key CHR idea, and whenever we have an argument that is a type-function 
+application, we invent a fresh skolem constant (a type variable $a,b,c$) to stand for it.
+But we do not flatten \emph{every} such application.  For example, given the equation
+$$\gamma : \eqtype{F~(G~ Int)}{Bool}$$
+we only make a up a name for the $(G~Int)$ argument, so that we get the two equations
+$$\begin{array}{l}
+	\gamma : \eqtype{F~a}{Bool} \\
+	\eqname{G~Int}{a} 
+\end{array}$$
+This decomposition is directly guided by the equivalent CHR formulation.
+
+If both sides of an evidential equation are type functions, then we arbitrarily choose
+one to be the left hand side.  For example, given $\gamma : \eqtype{F~Int}{G~[Int]}$ we could normalise
+either to
+$$\begin{array}{l}
+	\gamma : \eqtype{F~Int}{a} \\
+	\eqname{G~[Int]}{a} 
+\end{array}
+\qquad
+\mbox{or to}
+\qquad
+\begin{array}{l}
+	\sym{\gamma} : \eqtype{G~[Int]}{a}  \\
+	\eqname{F~Int}{a}
+\end{array}
+$$
+So here are the normalisation rules.  First a set of rules that make 
+the LHS of each evidential equation have the canonical form of either 
+a type variable or a type-function left hand side $F~\tup{c}$.
+\begin{description}
+\item[(FlatL)] Flattening on the left hand side of an evidential equation.
+$$
+\gamma: \eqtype{F~s_1 \ldots s_i[G~\tup{c}] \ldots s_n}{t}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{F~s_1 \ldots s_i[a] \ldots s_n}{t} \\
+  \eqname{G~\tup{c}}{a}
+\end{array}
+$$
+
+\item[(FlatR)] Flattening on the right hand side.
+$$
+\gamma: \eqtype{F~\tup{s}}{t[G~\tup{c}]}
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+  \gamma: \eqtype{F~\tup{s}}{t[a]} \\
+  \eqname{G~\tup{c}}{a}
+\end{array}
+$$
+
+\item[(Swap)] Swap sides of an evidential equation.
+$$
+\gamma: \eqtype{T~\tup{s}}{t}
+\quad \Longrightarrow \quad
+\sym{\gamma}: \eqtype{t}{T~\tup{s}} \quad \mbox{if $t$ is a type variable
+or of form $F~\tup{t}$}
+$$
+
+\item [(Decomp)] The usual decomposition rule.  
+$$
+\gamma: \eqtype{T~t_1 ... t_n}{T~s_1 ... s_n} 
+\quad \Longrightarrow \quad
+ \decomp{T_1}{\gamma} : \eqtype{t_1}{s_1}, ..., \decomp{T_n}{\gamma} : \eqtype{t_n}{s_n}.
+$$
+\end{description}
+Now a set of equations that combine equations with identical left hand sides:
+\begin{description}
+\item[(Eq/Eq)] Two equality rewrites have the same left-hand side:
+$$\begin{array}[c]{l}
+\eqname{F~\tup{c}}{a} \\ \eqname{F~\tup{c}}{b}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l} \eqname{F~\tup{c}}{a} \\ \mbox{substitute $[a/b]$ throughout}
+\end{array}$$
+Note that two equality rewrites cannot have the same \emph{right} hand side,
+because the RHS of each equality rewrite is a \emph{distinct} type variable.
+
+\item[(Ev/Eq)] An evidential equation and an equality rewrite have the same left-hand side:
+$$\begin{array}[c]{l}
+\gamma : \eqtype{F~\tup{c}}{d} \\ \eqname{F~\tup{c}}{a}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l} \gamma : \eqtype{a}{d} \\ \gamma : \eqtype{F~\tup{c}}{d} 
+\end{array}$$
+provided $a \not\in d$ (the occurs check).  Notice that the rewrite replaces
+an equality rewrite with an evidential equation; and that the two resulting
+evidential equations have the same evidence $\gamma$.
+\end{description}
+An evidential equation of form $\gamma : \eqtype{a}{c}$ should be thought
+of as a substitution with evidence. We want to eliminiate $a$ entirely, replacing it by $c$, using evidence $\gamma$ to justify the substitution.
+\begin{description}
+\item[(SubstL-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{d} \\ \gamma_2 : \eqtype{s\{a\}}{t}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{d} \\ \trans{\sym{(s\{\gamma_1\})}}{\gamma_2} : \eqtype{s\{d\}}{t}
+\end{array}$$
+
+\item[(SubstR-Ev)] An evidential equation has a type variable on the left, substitute into another
+evidential equation
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{d} \\ \gamma_2 : \eqtype{s}{t\{a\}}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l}
+\gamma_1 : \eqtype{a}{d} \\ \trans{\gamma_2}{(s\{\gamma_1\})} : \eqtype{s}{t\{d\}}
+\end{array}$$
+
+\item[(Ev/Ev)] Two evidential equations have the same left-hand side:
+$$\begin{array}[c]{l}
+\gamma_1 : \eqtype{F~\tup{c}}{d_1} \\ \gamma_2 : \eqtype{F~\tup{c}}{d_2}
+\end{array} 
+\quad \Longrightarrow \quad
+\begin{array}[c]{l} 
+\gamma_1 : \eqtype{F~\tup{c}}{d_1} \\ 
+\trans{\sym{\gamma_1}}{\gamma_2} : \eqtype{d_1}{d_2}
+\end{array}$$
+I'm not so sure about this one.
+\ms{looks okay to me}
+
+ \item[(SubstR-Eq)] An evidential equation has a type variable on the left which
+   appears on the right of an equality rewrite.
+\bda{c}
+ \ba{l}
+   \gamma: \eqtype{a}{d} \\ \eqname{F~\bar{c}}{a}
+ \ea
+\quad \Longrightarrow \quad
+\ba{l}
+  \gamma: \eqtype{a}{d} \\ \gamma : \eqtype{F~\bar{c}}{d}
+\ea 
+\eda
+
+\item[(SubstL-Eq)] An evidential equation has a type variable on the left, substitute into 
+ an equality rewrite.
+\bda{c}
+ \ba{l}
+   \gamma: \eqtype{a}{d} \\ \eqname{s\{a\}}{b}
+ \ea
+\quad \Longrightarrow \quad
+\ba{l}
+  \gamma: \eqtype{a}{d} \\ s\{\sym{\gamma}\} : \eqtype{s\{d\}}{b}
+\ea 
+\eda
+%
+where $a \not= b$ \ms{do we need this condition? does it ever happen
+that we encounter a rewrite rule of the form $\eqname{F~a}{a}$.
+more on this below.}
+\end{description}
+Finally, apply top-level equations.
+\begin{description}
+\item[(Top)] Apply a reduction from the top-level axiom set $E_t$.  This amounts to two steps:
+\begin{itemize}
+\item Instantiate an axiom to make a new evidential equation.
+\item Apply (Ev/Eq) or (Ev/Ev) as appropriate.
+\end{itemize}
+\ms{some further details how instantiation works}
+
+Assume $\gamma : \forall\bar{a}.\eqtype{F~\bar{c}}{t} \in E_t$
+and there exists an application site $C[F~\bar{d}]$ where
+$\phi(\bar{c})=\bar{d}$ and $domain(\phi)\subseteq \bar{a}$.
+
+\begin{enumerate}
+ \item Flatten the axiom:
+
+ $$\gamma : \eqtype{F~\bar{c}}{t} \arrow^*_{Flat} C', \gamma : \eqtype{F~\bar{c}}{d}$$
+
+ \item We rewrite $C[F~\bar{d}]$ to
+    $C[F~\bar{d}], \phi(C'), \gamma~\phi : \eqtype{F~\phi(\bar{c})}{\phi(d)}$.
+\end{enumerate}
+
+
+\end{description}
+
+The occurs-check might fail in the unifications of (Eq/Eq) or (Ev/Eq); or unification
+might fail by trying to match $Int$ against $Bool$, say. That's fine; normalisation fails.
+
+
+\begin{example}
+\bda{ll}
+\multicolumn{2}{l}{\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_2 : \eqtype{F~(G~Int)}{Int} \}}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{F~a},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a} \}
+\\ \arrow & \mbox{by (FlatR)} \\
+& \{\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~(G~Int)}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (FlatL)} \\
+& \{\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~a_1}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b},\; \eqname{G~Int}{a_1} \}
+\\ \arrow & \mbox{by (Eq/Eq)} \\
+& \{\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~a}{Int},\; \eqname{G~Int}{a},\;\eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (Ev/Eq), lhs $(G~Int)$} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~a}{Int},\; \eqname{F~a}{b} \}
+\\ \arrow & \mbox{by (Ev/Eq), lhs $(F~a)$} \\
+& \{\gamma_1 : \eqtype{a}{b}; \gamma_2:\eqtype{b}{Int},\; 
+	\gamma_1 : \eqtype{G~Int}{b},\; \gamma_2 : \eqtype{F~a}{Int} \}
+\\ \arrow & \mbox{by (SubsR) on $b$} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2:\eqtype{b}{Int},\; 
+	\trans{\gamma_1}{\gamma_2} : \eqtype{G~Int}{Int},\; 
+     \gamma_2 : \eqtype{F~a}{Int} \}
+\\ \arrow & \mbox{by (SubsL) on $a$} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2:\eqtype{b}{Int},\; 
+	\trans{\gamma_1}{\gamma_2} : \eqtype{G~Int}{Int},\; 
+     \trans{F~ (\sym{\gamma_1})}{\gamma_2} : \eqtype{F~b}{Int} \}
+\\ \arrow & \mbox{by (SubsL) on $b$} \\
+& \{\gamma_1 : \eqtype{a}{b},\; \gamma_2:\eqtype{b}{Int},\; 
+	\trans{\gamma_1}{\gamma_2} : \eqtype{G~Int}{Int},\; 
+     \trans{F~(\sym{\gamma_2})}{\trans{F~ (\sym{\gamma_1})}{\gamma_2}} : \eqtype{F~Int}{Int} \}
+\eda
+\end{example}
+
+\begin{example}
+An example to illustrate the new rule \tlabel{SubstL-Eq}.
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow & \mbox{flattening}
+\\ & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+       \eqname{F~a}{b}, \eqname{H~Int}{a} 
+     \}
+\\ \arrow & \mbox{by (Ev/Eq) on $H~Int$} 
+\\ & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+       \eqname{F~a}{b}
+     \}
+\\ \arrow & \mbox{by (SubstL-Eq) on $F~a$} 
+\\ & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\eda
+\end{example}
+
+
+We take a look at solving.
+$C_g$ refers to the given set of evidential equations and rewrite rules
+and $C_w$ refers to the wanted set of evidential equations and rewrite rules.
+We specify solving in terms of rewritings among configurations $(C_g \gd C_w)$.
+
+\simon{I wonder if we might want to explictly quantify over the skolem variables, thus
+$(\tup{a} \gd C_g \gd C_w)$?}
+
+
+\subsection{Martin's stuff about solving}
+
+\simon{See the next subsection for Simon's version of this}
+
+Solving rules:
+
+\begin{description}
+ \item[(Eq/Eq)]
+
+\bda{ll}
+  & (C_g, \eqname{F~\bar{c}}{a} \gd C_w, \eqname{F~\bar{c}}{b})
+\\ \arrow & (C_g, \eqname{F~\bar{c}}{a} \gd [a/b]C_w)
+\eda
+
+\item[(Ev/Ev)]
+
+Cases such as $(C_g, \gamma_1 : \eqtype{a}{d} \gd C_w, \gamma_a : \eqtype{s\{a\}}{t})$
+are easy to deal with. Details are omitted.
+
+\item[(Ev/Eq)]
+
+\bda{ll}
+ & (C_g, \gamma : \eqtype{F~\bar{c}}{d} \gd C_w, \eqname{F~\bar{c}}{a})
+\\ \arrow & (C_g, \gamma : \eqtype{F~\bar{c}}{d}, \gamma : \eqtype{a}{d}  \gd C_w)
+\eda 
+
+The idea of rule \tlabel{Ev/Eq} is to rewrite all occurrences of $a$ by $d$.
+We achieve this effect by adding $\gamma : \eqtype{a}{d}$ to the set of given equations.
+
+\end{description}
+
+
+
+
+\begin{example} \label{ex3}
+We show how to deduce $\eqtype{G~(F~Int)}{Int}$ from
+$\{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}$.
+We first normalize the given and wanted set of equations.
+
+From above, we find that
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow^* & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\eda
+
+Normalization of the wanted equation is straightforward.
+\bda{c}
+ \{ \eqtype{G~(F~Int)}{Int} \}  \arrow^* \{ \eqtype{G~a_1}{Int}, \eqname{F~Int}{a_1} \}
+\eda
+
+
+Next, we apply the solving steps. We assign fresh coercion variables
+to each wanted evidential equation.
+
+\bda{ll}
+ & (\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int}, \eqname{F~Int}{a_1} \})
+\\ \arrow & \mbox{by \tlabel{Ev/Eq}}
+\\ & (\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int} \})
+\\ \arrow & \mbox{we can further normalize the given equations}
+\\ & (\{ \trans{(G~(F~(\sym{\gamma_2})))}{\gamma_1} : \eqtype{G~a_1}{Int}, 
+        \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int} \})
+\\ \arrow & \mbox{we can match the wanted equation against a given equation}
+\\ & (\{ \trans{(G~(F~(\sym{\gamma_2})))}{\gamma_1} : \eqtype{G~a_1}{Int}, 
+        \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \} \sgap\mbox{where $\gamma_3 =\trans{(G~(F~(\sym{\gamma_2})))}{\gamma_1}$}
+\eda
+
+Points to note: Normalization rule \tlabel{SubstL-Eq} and solving rule \tlabel{Ev/Eq}
+are essential here.
+Without the normalization rule \tlabel{SubstL-Eq}, we find that
+
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow^* & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+       \eqname{F~a}{b} \}
+\eda
+
+Not obvious how to solve $\{ \eqtype{G~a_1}{Int}, \eqname{F~Int}{a_1} \}$ then.
+In $\eqname{F~Int}{a_1} \}$, 
+we would need to substitute $Int$ by $a$ via $\gamma_2 : \eqtype{a}{Int}$?
+
+\end{example}
+
+\ms{todos:}
+Do we need to deal with cases such as
+
+\bda{c}
+ (C_g, \gamma : \eqtype{a}{d} \gd C_w, \eqname{s\{a\}}{b})
+\eda
+
+Without the solving rule \tlabel{Ev/Eq} such cases would never arise.
+It's only through rule \tlabel{Ev/Eq} that ``type name variables'' can cross over
+from the wanted to the given set of equations.
+
+We need such cases now.
+Consider deducing $\eqtype{G~(F~(H~Int))}{Int}$
+from $\{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}$.
+
+\begin{description}
+ \item[(Subst-Ev/Eq)]
+
+\bda{ll}
+ & (C_g, \gamma : \eqtype{a}{d} \gd C_w, \eqname{s\{a\}}{b})
+\\ \arrow & (C_g, \gamma : \eqtype{a}{d}, s\{\sym{\gamma}\}:\eqtype{s\{d\}}{b} \gd C_w)
+\eda
+where $a \not= b$ \ms{see \tlabel{SubstL-Eq} rule above}
+\end{description}
+
+An example to see this rule in action.
+
+
+\begin{example} \label{ex4}
+We show how to deduce $\eqtype{G~(F~(H~Int))}{Int}$
+from $\{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}$.
+
+We first normalize.
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow^* & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\eda
+
+\bda{c}
+\{\eqtype{G~(F~(H~Int))}{Int}\} \arrow^* 
+\{\eqtype{G~a_1}{Int}, \eqname{F~a_2}{a_1}, \eqname{H~Int}{a_2}\}
+\eda
+
+
+Next, we perform solving. As usual, we assign fresh coercion variables
+to wanted evidential equations.
+\bda{ll}
+ & (
+\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int}, \eqname{F~a_2}{a_1}, \eqname{H~Int}{a_2}\})
+\\ \arrow & \mbox{by \tlabel{Ev/Eq}}
+\\ & (
+\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, \gamma_2 : \eqtype{a_2}{Int}
+     \}
+\\ & \gd \{ \gamma_3 :\eqtype{G~a_1}{Int}, \eqname{F~a_2}{a_1} \})
+\\ \arrow & \mbox{by \tlabel{Subst-Ev/Eq} on $\gamma_2 : \eqtype{a_2}{Int}$
+         and $\eqname{F~a_2}{a_1}$}
+\\ & (
+\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, \gamma_2 : \eqtype{a_2}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{a_1}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int} \})
+\\ \arrow & \mbox{normalize $C_g$ by \tlabel{Ev/Ev} on $F~Int$}
+\\ & (
+\{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, \gamma_2 : \eqtype{a_2}{Int},
+\\ & 
+        \trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))} : 
+         F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int} \})
+\\ & \mbox{normalize $C_g$ by \tlabel{Subst} $\eqtype{a_1}{b}$ on $G~b$}
+\\ & (
+\{ \trans{(G~(\trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))}))}{\gamma_1} 
+        : \eqtype{G~a_1}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+\\ & 
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, \gamma_2 : \eqtype{a_2}{Int},
+        \trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))} : 
+         F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \gamma_3 : \eqtype{G~a_1}{Int} \})
+\\ & \mbox{we can solve the wanted equation}
+\\ & (
+\{ \trans{(G~(\trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))}))}{\gamma_1} 
+        : \eqtype{G~a_1}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+\\ & 
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}, \gamma_2 : \eqtype{a_2}{Int},
+        \trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))} : 
+         F~(\sym{\gamma_2}) : \eqtype{a_1}{b}
+     \}
+\\ & \gd \{ \}
+\\ & \mbox{where $\gamma_3 = \trans{(G~(\trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))}))}{\gamma_1}$}
+\eda
+
+Notice that
+$\trans{(G~(\trans{(\sym{(F~(\sym{\gamma_2}))})}{(F~(\sym{\gamma_2}))}))}{\gamma_1}$
+is effectively equivalent to $\gamma_1$.
+
+\end{example}
+
+\subsection{Simon's version of solving}
+
+I treat the wanted constraints $C_g$ quite differently to the given ones.  Here's my plan:
+\begin{itemize}
+\item Normalise the given constraints $C_g$, giving $C_g'$.
+\item Apply the top-level equations $E_t$, \emph{and} the normalised constraints $C_g'$, exhaustively
+as rewrite equations to the wanted constraints $C_w$.  Do not normalise $C_w$!!
+\end{itemize}
+
+Here are the examples from the previous subsection.  
+
+Example \ref{ex3}:
+We show how to deduce $\eqtype{G~(F~Int)}{Int}$ from
+$\{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}$.
+We first normalize the given and wanted set of equations.
+
+We first normalize $C_g$ as before:
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow^* & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\eda
+
+Assign a fresh coercion variable to the (un-normalised)
+wanted equation, thus $\delta_0: \eqtype{G~(F~Int)}{Int}$ 
+and then rewrite it,
+assigning a fresh coercion variable in each step:
+
+\bda{lll}
+ & \delta_0 : \eqtype{G~(F~Int)}{Int} \\
+\arrow & \mbox{rewrite using $F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}$} \\
+ & \delta_1 : \eqtype{G~b}{Int} & \mbox{where $\delta_0 = \trans{G~(F~(\sym{\gamma_2}))}{\delta_1}$} \\
+\arrow & \mbox{rewrite using $ \gamma_1 : \eqtype{G~b}{Int}$} \\
+ & \delta_2 : \eqtype{Int}{Int}  & \mbox{where $\delta_1 = \trans{\gamma_1}{\delta_2}$} \\
+\eda
+Not $\delta_2 = id$, so we finally get $\delta_0 =  \trans{G~(F~(\sym{\gamma_2}))}{\gamma_1}$.  Easy!
+
+Example \ref{ex4}:
+We show how to deduce $\eqtype{G~(F~(H~Int))}{Int}$
+from $\{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}$.
+
+We first normalize the given equations.
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~(F~(H~Int))}{Int}, \gamma_2 : \eqtype{H~Int}{Int} \}
+\\ \arrow^* & \{ \gamma_1 : \eqtype{G~b}{Int}, \gamma_2 : \eqtype{H~Int}{Int}, 
+        \gamma_2 : \eqtype{a}{Int},
+        F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}
+     \}
+\eda
+Now assign a fresh variable to the wanted equation and normalise:
+
+\bda{lll}
+ & \delta_0 : \eqtype{G~(F~(H~Int))}{Int} \\
+\arrow & \mbox{rewrite by $ \gamma_2 : \eqtype{H~Int}{Int}$} \\
+ & \delta_1 : \eqtype{G~(F~Int)}{Int} & \mbox{where $\delta_0 = \trans{G~(F~\gamma_2)}{\delta_1}$} \\
+\arrow & \mbox{rewrite by $F~(\sym{\gamma_2}) : \eqtype{F~Int}{b}$} \\
+ & \delta_2 : \eqtype{G~b}{Int} & \mbox{where $\delta_1 = \trans{G~(F~(\sym{\gamma_2}))}{\delta_2}$} \\
+\arrow & \mbox{rewrite by $\gamma_1 : \eqtype{G~b}{Int}$} \\
+ & \delta_3 : \eqtype{Int}{Int} & \mbox{where $\delta_2 = \trans{\gamma_1}{\delta_3}$} \\
+\eda
+
+No ``crossing over'' of ``type name variables'' from wanted to givens.  It's all very straightforward... just do rewriting!
+
+\subsection{Other thoughts}
+\ms{What about cycles in equations such as $\eqtype{F~a}{a}$ and $\eqname{F~a}{a}$?}
+
+\begin{example} \label{ex5}
+Flattening of $\eqtype{F~(G~Int)}{G~Int}$
+yields $\{ \eqtype{F~a}{b}, \eqname{G~Int}{a}, \eqname{G~Int}{b} \}$.
+After normalization, we find
+$\{ \eqtype{F~a}{a}, \eqname{G~Int}{a} \}$.
+\end{example}
+
+\begin{example}
+Flattening of $\eqtype{H~(F~(G~Int))}{G~Int}$ leads to
+$\{ \eqtype{H~a_3}{a_2}, \eqname{F~a_1}{a_3}, \eqname{G~Int}{a_1},
+     \eqname{G~Int}{a_2} \}$.
+After normalization, we find
+$\{ \eqtype{H~a_3}{a_1}, \eqname{F~a_1}{a_3}, \eqname{G~Int}{a_1}\}$.
+\end{example}
+
+Can we construct an example where we encounter $\eqname{F~a}{a}$?
+\simon{Well, example \ref{ex5} seems to be such an example!  Remember we can
+make any equations via GADTs.}
+
+It doesn't seem like it. This is very useful cause then
+the side condition $a \not= b$ in normalization rule \tlabel{SubstL-Eq} and 
+solving rule \tlabel{Subst-Ev/Eq} is always satisfied.
+
+\section{NEW APPROACH}
+
+This approach tries to keep all evidential equations
+in the form $\eqtype{c}{d}$ but we can't maintain this invariant
+in case of examples such as $\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_a : \eqtype{F~(G~Int)}{Int} \}$.
+
+
+
+\subsection{Preliminaries}
+
+We introduce a new form of type {\em name} equation $\eqname{s}{t}$.
+Such equations will not carry evidence.
+
+
+We write $t[s]$ to refer to a {\em single} occurrence of type $s$ in type $t$.
+
+We write $t<s>$ to refer to {\em all} occurrences of type $s$ in type $t$.
+
+\subsection{Flattening}
+
+We exhaustively perform the following (flattening) transformation.
+For each type function constructor $S$
+\bda{ccc}
+C[S~t_1 ... t_n] & \arrow & C[a], \eqname{a}{S~t_1 ... t_n}
+\eda
+%
+where $a$ is a fresh variable. 
+
+After flattening equations are either of the form
+$\gamma: \eqtype{s}{t}$ where $s$ and 
+$t$ only refer to data type constructors, or are of the form
+$\eqname{a}{S~t_1 ... t_n}$ where $S$ is a type function constructor and
+$t_1$, ..., $t_n$ only refer to data type constructors.
+We refer to this as the flattened normal form.
+
+
+\begin{example}
+Flattening of $\gamma: \eqtype{G~Int}{F~(G~Int)}$ where $G$ and $F$ are type function constructors
+yields
+\bda{ll}
+ & \gamma : \eqtype{G~Int}{F~(G~Int)}
+\\ \arrow & \gamma : \eqtype{a}{F~(G~Int)}, \eqname{a}{G~Int}
+\\ \arrow & \gamma : \eqtype{a}{b}, \eqname{a}{G~Int}, \eqname{b}{F~(G~Int)}
+\\ \arrow & \gamma : \eqtype{a}{b}, \eqname{a}{G~Int}, \eqname{b}{F~c}, \eqname{c}{G~Int}
+\eda
+\end{example}
+
+\begin{example}
+Flattening of $\gamma :\eqtype{G~Int}{[G~Int]}$ leads to
+$\gamma : \eqtype{a}{[b]}, \eqname{a}{G~Int}, \eqname{b}{G~Int}$.
+\end{example}
+
+
+\subsection{Normalization}
+
+We perform the following normalization steps on flattened constraints.
+
+
+\begin{enumerate}
+\item Name removal: 
+            $C, \eqname{a}{t}, \eqname{b}{t} \arrow [a/b] C, \eqname{a}{t}$
+
+
+\item Name replacement:
+
+\begin{enumerate}
+  \item $C, \eqname{a}{t}, \gamma : \eqtype{t}{s} \arrow C, \gamma : \eqtype{a}{s},\eqtype{t}{s}$
+ \item  $C, \eqname{a}{t}, \gamma : \eqtype{s}{t} \arrow C, \sym{\gamma} : \eqtype{a}{s},\eqtype{t}{s}$
+\end{enumerate}
+
+By construction, $t$ does not refer to any type function constructor.
+Hence, we maintain the invariant that for each flattended equation $\gamma : \eqtype{t_1}{t_2}$,
+types $t_1$ and $t_2$ only refer to dat type constructors.
+
+\item Type variable substitution:
+
+\begin{enumerate}
+ \item    $C, \eqname{b}{t_1<a>}, \gamma : \eqtype{a}{t_2} 
+   \arrow C, \eqname{b}{t_1<t_2>}, \gamma : \eqtype{a}{t_2} $
+ \item     $C, \gamma_1: \eqtype{t_1<a>}{t_1'}, \gamma_2 : \eqtype{a}{t_2}
+   \arrow C, \trans{\sym{t_1<\gamma_2>}}{\gamma_1}: \eqtype{t_1<t_2>}{t_1'}, 
+        \gamma : \eqtype{a}{t_2} $
+ \item     $C, \gamma_1: \eqtype{t_1'}{t_1<a>}, \gamma_2 : \eqtype{a}{t_2}
+   \arrow C, \trans{\gamma_1}{t_1<\gamma_2>}: \eqtype{t_1'}{t_1<t_2>}, 
+        \gamma : \eqtype{a}{t_2} $
+\end{enumerate}
+\ms{plus symmetric rules $\gamma_2 : \eqtype{t_2}{a}$}
+
+Side condition:
+We assume $a \not = b$. 
+
+Notice that it's important to replace {\em all} occurences of $a$.
+For example, consider $\eqname{b}{S~(a,a)}, \gamma : \eqtype{a}{t}$.
+
+\item Decomposition:
+ $C, \gamma: \eqtype{T~t_1 ... t_n}{T~s_1 ... s_n} \arrow
+ C, \decomp{T_1}{\gamma} : \eqtype{t_1}{s_1}, ..., \decomp{T_n}{\gamma} : \eqtype{t_n}{s_n}$.
+
+We assume that $T$ refers to a data type constructor.
+\end{enumerate}
+
+
+\begin{example}
+Flattening of $\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_2 : \eqtype{F~(G~Int)}{Int} \}$
+leads to
+$\{ \gamma_1 : \eqtype{a}{b}, \gamma_2 : \eqtype{d}{Int},
+    \eqname{a}{G~Int}, \eqname{b}{F~c}, \eqname{c}{G~Int}, \eqname{d}{F~e}, \eqname{e}{G~Int} \}$.
+We perform normalization.
+\bda{ll}
+ & \{ \gamma_1 : \eqtype{a}{b}, \gamma_2 : \eqtype{d}{Int},
+    \underline{\eqname{a}{G~Int}}, 
+     \eqname{b}{F~c}, \underline{\eqname{c}{G~Int}}, \eqname{d}{F~e}, \eqname{e}{G~Int} \}
+\\ \arrow &
+\{ \gamma_1 : \eqtype{a}{b}, \gamma_2 : \eqtype{d}{Int},
+    \underline{\eqname{a}{G~Int}}, \eqname{b}{F~a},  \eqname{d}{F~e}, \underline{\eqname{e}{G~Int}} \}
+\\ \arrow &
+\{ \gamma_1 : \eqtype{a}{b}, \gamma_2 : \eqtype{d}{Int},
+    \eqname{a}{G~Int}, \underline{\eqname{b}{F~a}},  \underline{\eqname{d}{F~a}} \}
+\\ \arrow &
+\{ \gamma_1 : \underline{\eqtype{a}{b}}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, \underline{\eqname{b}{F~a}} \}
+\\ \arrow &
+\{ \gamma_1 : \underline{\eqtype{a}{b}}, \gamma_2 : \underline{\eqtype{b}{Int}},
+    \eqname{a}{G~Int}, \eqname{b}{F~b} \}
+\\ \arrow & 
+\{ \trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, \eqname{b}{F~b} \}
+\eda
+%
+No further normalization steps are applicable.
+Notice that the side condition in type variable substitution rule
+prevents us from applying $\eqtype{b}{Int}$ on $\eqname{b}{F~b}$.
+\end{example}
+
+\ms{argh, the current normal form representation is not suitable to verify
+that $\{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_a : \eqtype{F~(G~Int)}{Int} \}$
+implies $\eqtype{F~Int}{Int}$.}
+
+\ms{should we allow the following normalization step?}
+
+\bda{ll}
+ & \{ \trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, \eqname{b}{F~b} \}
+\\ \arrow & 
+\{ \trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, \eqname{b}{F~Int} \}
+\eda
+
+\ms{but then it seems like $\gamma_2 : \eqtype{F~Int}{Int}$, wrong evidence.}
+
+\ms{the last should rather be}
+
+\bda{ll}
+ & \{ \trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, \eqname{b}{F~b} \}
+\\ \arrow & 
+\{ \trans{\gamma_1}{\gamma_2} : \eqtype{a}{Int}, \gamma_2 : \eqtype{b}{Int},
+    \eqname{a}{G~Int}, F~\gamma_2 : \eqtype{b}{F~Int} \}
+\eda
+\ms{doesn't look correct}
+
+
+\ms{but we're also in trouble if we allow equations of the from $\eqtype{S~t}{s}$.}
+
+\bda{ll}
+ & \{\gamma_1 : \eqtype{G~Int}{F~(G~Int)}, \gamma_2 : \eqtype{F~(G~Int)}{Int} \}
+\\ \arrow & \mbox{normalization}
+ \{ \gamma_1 : \eqtype{G~Int}{a}, \gamma_2 : \eqtype{F~c}{Int},
+     \eqname{a}{F~b}, \eqname{b}{G~Int}, \eqname{c}{G~Int} \}
+\\ \arrow & 
+ \{ \gamma_1 : \eqtype{G~Int}{a}, \gamma_2 : \eqtype{F~b}{Int},
+     \eqname{a}{F~b}, \eqname{b}{G~Int} \}
+\\ \arrow &  \{ \gamma_1 : \eqtype{G~Int}{a}, \gamma_2 : \eqtype{a}{Int},
+     \eqname{a}{F~b}, \eqname{b}{G~Int} \}
+\\ \arrow &  \{ \gamma_1 : \eqtype{b}{a}, \gamma_2 : \eqtype{a}{Int},
+     \eqname{a}{F~b}, \eqname{b}{G~Int} \}
+\\ \arrow &  \{ \trans{\gamma_1}{\gamma_2} : \eqtype{b}{Int}, \gamma_2 : \eqtype{a}{Int},
+     \eqname{a}{F~b}, \eqname{b}{G~Int} \}
+\eda
+
+\ms{I'm clearly missing something here}
+
+\section{Introduction}
+
+
+The task: Given a set $\tenv$ of type equations and types $t_1$ and $t_2$,
+we want to compute a proof such that $\tenv \turns \gamma : \eqtype{t_1}{t_2}$,
+or fail if no proof exists.
+
+There's quite a bit of work on E-unification which considers a similar problem.
+The E-unification literature distinguishes between three categories
+of E-unification problems.
+
+\begin{itemize}
+ \item Rigid E-unification: $\tenv$ only contains quantifier-less equations 
+  (our local assumptions, assuming we disallow higher-rank equations).
+ \item Universal E-unification: $\tenv$ contains equations $\forall \bar{a}.\eqtype{s}{t}$
+  where $\tv(s,t) = \bar{a}$. That is, all variables in $s$ and $t$ are bound by the quantifier.
+  \item Mixed E-Unification such as $\forall a. S~(a,b) = T~a$, that is, not all variables
+    are universally bound.
+\end{itemize}
+
+Our problems fits into the rigid and universal E-unification class.
+
+
+Some observations after a quick scan through the E-unification literature:
+
+\begin{itemize}
+ \item Term rewritings are used, but this leads to non-termination in case of
+    $\eqtype{G~Int}{F~(G~Int)}$.
+ \item Term orderings are imposed to guarantee termination, but this is like giving
+     up on termination.
+\end{itemize}
+
+
+Currently, we have three approaches:
+
+\begin{itemize}
+ \item Plan MC: has problems with confluence and termination.
+ \item Plan MS: has problems with termination, the algorithm seems close to algorithms
+    used in the E-unification literature, though the E-unification guys don't care
+    about proof terms.
+ \item Plan MS revised: addressed the termination problem, couldn't find anything similar
+    in the literature. Below we formalize some of the details of plan MS revised.
+
+\end{itemize}
+
+
+
+\section{Basic Facts}
+
+We make the following simplifying assumptions.
+All type function constructors are unary. All ordinary constructors are either unary
+or constant. We omit higher-kinded types.
+
+
+\subsection{Types and Equations}
+
+For convenience, we keep types and coercions (type equation proofs) separate.
+We omit ``decomposition'' and ``universal type function equations'' which will be dealt with
+in Sections~\ref{sec:decomp} and~\ref{sec:type-functions}.
+
+\bda{lcll}
+  \mbox{Types} & s,t & ::= & a \mid S~t \mid T~t \mid T
+\\ \mbox{Type Equations} & eq & ::= & \eqtype{t}{t} \mid eq \wedge eq
+\\ \mbox{Coercions} & \gamma & ::= & a \mid S~\gamma \mid T~\gamma \mid T \mid 
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{T}{\gamma}
+\\ \mbox{Environment} & \tenv & ::= & \{ \gamma : \eqtype{t}{t}, ...,\gamma : \eqtype{t}{t} \}
+\eda
+
+$S$ refers to a unary type function constructor and $T$ refers either to a unary or constant
+ordinary constructor.
+COMMENT: Because we omit decomposition for the moment, there's actually no point to
+make a distinction between type function and ordinary constructors. Anyway,
+we'll make this distinction already here.
+ENDOFCOMMENT.
+The proof rules are in Figure~\ref{f:proof-system2}.
+
+\fig{f:proof-system2}{Type Equation Proof System}{
+
+\bda{cc}
+\ba{cc}
+ \tlabel{Refl} & 
+ \tenv \turns t : \eqtype{t}{t}
+\ea
+ &
+\ba{cc}
+ \tlabel{Var} &
+ \myirule{(a : \eqtype{s}{t}) \in \tenv}
+         {\tenv \turns a : \eqtype{s}{t}}
+\ea
+\\ \\
+\ba{cc} 
+ \tlabel{Sym} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns \sym{\gamma} : \eqtype{t}{s}}
+\ea
+ &
+\ba{cc}
+ \tlabel{Trans} &
+ \myirule{\tenv \turns \gamma_1 : \eqtype{t_1}{t_2} 
+          \\ \tenv \turns \gamma_2 : \eqtype{t_2}{t_3}}
+         {\tenv \turns \trans{\gamma_1}{\gamma_2} : \eqtype{t_1}{t_3}}
+\ea
+\eda
+\bda{cc}
+\ba{cc}
+ \tlabel{CompS} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns S~\gamma : \eqtype{S~s}{S~t}}
+\ea
+ &
+\ba{cc} 
+ \tlabel{CompT} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns T~\gamma : \eqtype{T~s}{T~t}}
+\ea
+\eda
+}
+
+\subsection{Proof Transformations}
+
+A coercion $\gamma$ represents a proof for a statement $\eqtype{s}{t}$ with respect
+to some assumption $\tenv$. We transform the proof 
+by introducing an equational theory among coercions.
+Of course, we wish that the transformed proof is still a valid proof
+for the statement $\eqtype{s}{t}$.
+In Figure~\ref{f:proof-transform}, we define the proof transformation rules.
+We assume that the symbol $F$ ranges over $S$ and $T$.
+
+\fig{f:proof-transform}{Proof Transformations}{
+\bda{lrcl}
+\tlabel{PushF} &   F~(\trans{\gamma_1}{\gamma_2}) & = & \trans{(F~\gamma_1)}{(F~\gamma_2)}
+\\ \\ \tlabel{PushSym} & \sym{(\trans{\gamma_1}{\gamma_2})} & = & \trans{(\sym{\gamma_2})}{(\sym{\gamma_1})}
+\\ \\ \tlabel{CancelSym} & \sym{\sym{\gamma}} & = & \gamma
+\\ \\ \tlabel{CancelRefl1} & \sym{\gamma} & = & \gamma \sgap ;\tv(\gamma)=\emptyset
+\\ \\ \tlabel{CancelRefl2} & \trans{\gamma}{\gamma'} & = & \gamma' \sgap ;\tv(\gamma)=\emptyset
+\\ \\ \tlabel{CancelRefl3} & \trans{\gamma'}{\gamma} & = & \gamma' \sgap ;\tv(\gamma)=\emptyset
+%% we could also define t 'trans' g = g     for fv(t)=empytset
+\\ \\ \tlabel{Swap} & \sym{(F~\gamma)} & = & F~(\sym{\gamma})
+\\ \\ \tlabel{CancelInv1} & \trans{\gamma'}{(\trans{\sym{\gamma}}{\gamma})} & = & \gamma'
+\\ \\ \tlabel{CancelInv2} & \trans{(\trans{\sym{\gamma}}{\gamma})}{\gamma'} & = & \gamma'
+\\ \\ \tlabel{CancelInv3} & \trans{\gamma'}{(\trans{\gamma}{\sym{\gamma}})} & = & \gamma'
+\\ \\ \tlabel{CancelInv4} &\trans{(\trans{\gamma}{\sym{\gamma}})}{\gamma'} & = & \gamma'
+\eda
+}
+
+
+Notice that the  equations in Figure~\ref{f:proof-transform}
+imply a (bi-directional) rewrite relation among coercions.
+The above equations are clearly correct. For example,
+
+\bda{c}
+\tenv \turns F~(\trans{\gamma_1}{\gamma_2}) : \eqtype{t_1}{t_2}
+\eda
+%
+iff
+\bda{c}
+\tenv \turns \trans{(F~\gamma_1)}{(F~\gamma_2)} : \eqtype{t_1}{t_2}
+\eda
+
+\begin{proof}
+By induction over the derivation.
+
+$''\Rightarrow''$:  The statement
+$\tenv \turns F~(\trans{\gamma_1}{\gamma_2}) : \eqtype{t_1}{t_2}$
+implies that $\tenv \gamma_1 : \eqtype{s_1}{s_3}$
+and $\tenv \gamma_2 : \eqtype{s_3}{s_2}$ where 
+$t_1\equiv F~s_1$ and $t_2\equiv F~s_2$.
+But then we can immediately conclude that
+$\tenv \turns \trans{(F~\gamma_1)}{(F~\gamma_2)} : \eqtype{t_1}{t_2}$.
+
+$''\Leftarrow$: Similarly.
+\end{proof}
+
+Via the equations in Figure~\ref{f:proof-transform},
+we can define an equational theory among arbitrary coersions
+(we also assume that $\trans{}{}$ is associative, that is,
+$\trans{\gamma_1}{(\trans{\gamma_2}{\gamma_3})}=\trans{(\trans{\gamma_1}{\gamma_2})}{\gamma_3}$).
+
+\bda{ccc}
+\ba{cc}
+ \tlabel{Ctxt} &
+ \myirule{\gamma' = \gamma''}
+         {\gamma[\gamma'] = \gamma[\gamma'']}
+\ea
+  &
+\ba{cc}
+ \tlabel{Refl} &
+  \gamma = \gamma
+\ea
+  &
+\ba{cc}
+ \tlabel{Trans} &
+  \myirule{\gamma = \gamma' \sgap \gamma'=\gamma''}
+          {\gamma = \gamma''}
+\ea
+\eda
+%
+We write $\gamma[\gamma']$ to refer to a coercion $\gamma$ with a ``hole'' which
+is filled by the (sub)coercion $\gamma'$. 
+
+
+\begin{claim}[Proof Transformation]
+Let $\tenv \turns \gamma : \eqtype{s}{t}$ such that $\gamma = \gamma'$.
+Then, $\tenv \turns \gamma' : \eqtype{s}{t}$.
+\end{claim}
+\begin{proof}
+Should be easy to prove by induction over the derivation.
+\end{proof}
+
+\subsection{Proof Normalizations}
+
+We use the proof transformation rules from the previous section to
+build canonical proofs.
+
+\begin{example}
+Motivate idea of canonical normal forms. Pull out trans and sym, ...
+\end{example}
+
+\begin{example}
+A crucial assumption seems that all constructors are either unary or constant.
+Eg consider
+$\tenv = \{ \gamma_1 : \eqtype{G~Int}{H~Int}, 
+            \gamma_2 : \eqtype{H~Int}{Int},
+            \gamma_3 : \eqtype{I~Int}{Bool},
+            \gamma_4 : \eqtype{F~(G~Int)~(I~Int)}{Int} \}$.
+We find that 
+ $\tenv \turns 
+    \trans{(\sym{\gamma_4})}{(F~(\trans{\gamma_1}{\gamma_2})~\gamma_3)} :
+    \eqtype{F~Int~Bool}{Int}$.
+There is no way that we can pull out the inner $\circ$.
+
+  
+\end{example}
+
+\begin{definition}
+We say a coercion $\gamma$ is in {\em canonical normal form}
+iff 
+\begin{enumerate}
+  \item $\gamma \equiv t$ and $\tv(t)=\emptyset$, or
+  \item $\gamma \equiv l_1 \circ ... \circ l_n$ where
+
+\bda{lcll}
+ \mbox{Literal} & l & ::= & \sym{t} \mid t
+\eda
+
+and the following two conditions apply
+ \begin{enumerate}
+   \item  there is no $l_i$ such that $\tv(l_i)=\emptyset$
+   \item  there  are no $l_i$ and $l_{i+1}$ such that
+either $l_i \equiv \sym{\gamma'}$ and $l_{i+1}\equiv \gamma'$,
+or $l_i \equiv \gamma'$ and $l_{i+1}\equiv \sym{\gamma'}$ 
+  \end{enumerate}
+\end{enumerate}
+\end{definition}
+
+The first case covers  reflexive proofs.
+We can surely represent all reflexive proofs in terms of types without using
+the coercion operators $\trans{}{}$ and $\sym{}$.
+Recall that (in contrast to FC) types do not contain coercions.
+The second case covers all non-reflexive proofs.
+We demand that in the canonical normal form of non-reflexive proofs
+operators $\trans{}{}$ and $\sym{}$ only appear
+at the ``outer'' level (a bit like disjunctive normal forms in propositional logic).
+The first subcase demands that reflexive (sub)proofs such as $Int$, $S~Int$, $\sym{Int}$ 
+etc are eliminated.
+The second subcase demands that no two ``neighbors'' are inverses of each other.
+
+\begin{claim}[Canonical Proofs]
+Let $\tenv \turns \gamma : \eqtype{s}{t}$.
+Then coercion $\gamma$ has a unique canonical normal form.
+\end{claim}
+\begin{proof}
+Here's an idea how to prove the statement.
+If $\tv(\gamma) = \emptyset$ (iff $s \equiv t$) we 
+can immediately conclude that $s$ is the canonical normal form of $\gamma$.
+
+Otherwise, we aggressively apply the ``push'' rules from left to right on $\gamma$.
+We reach a form where all $\trans{}{}$ operators appear on the outer level.
+
+On the ``literals'' (not quite in the literal form yet), we apply
+the ``swap'' rule to pull out $\sym{}$ (in the canonical normal form
+there shall be no $\sym{}$ and $\trans{}{}$ ``below'' $F$).
+
+Then, we apply rules \tlabel{CancelSym} and \tlabel{CancelRefl1}.
+
+Finally, we apply rules \tlabel{CancelRefl2-3} and the ``inverse'' rules
+to reach the desired canonical normal form.
+
+Consider the special case $\trans{(\sym{\gamma})}{\gamma}$.
+This is a reflexive proof and dealt with by the first case.
+
+COMMENT: In the GHC, coercions and types share the same language.
+Hence, we'd need to apply the normalization process on $t$ again.
+But notice that we make progress (ie the size of the coercion terms
+is getting smaller).
+\end{proof}
+
+
+\begin{example}
+The example from the wiki
+\begin{code}
+Assume
+d4 = (sym (F ((sym d3) trans d1))) trans d2 trans (sym g2') trans d1
+d5 = (sym d4) trans g1'
+
+and
+
+g1' = sym (F d1) trans g1
+g2' = g2 trans (F d3) trans d2
+
+We normalize (sym (F d5)) trans g1'.
+
+(sym (F d5)) trans g1'
+
+--> d5 = (sym d4) trans g1'
+
+(sym (F ((sym d4) trans g1'))) trans g1'
+
+--> push sym inside
+
+(F (sym g1')) trans (F d4) trans g1'
+
+--> g1' = sym (F d1) trans g1
+    and normalize
+
+(sym (F g1)) trans (F (F d1)) trans (F d4) trans g1'
+
+--> d4 = (sym (F ((sym d3) trans d1))) trans d2 trans 
+         (sym g2') trans d1
+       = (sym (F d1)) trans (F d3) trans d2 trans
+         (sym g2') trans d1
+    and normalize
+
+(sym (F g1)) trans (F (F d1)) trans 
+(sym (F (F d1)) trans (F (F d3)) trans (F d2) trans 
+(sym (F g2')) trans (F d1) trans g1'
+
+
+--> g1' = sym (F d1) trans g1
+    g2' = g2 trans (F d3) trans d2
+    and normalize
+
+(sym (F g1)) trans (F (F d1)) trans 
+(sym (F (F d1)) trans (F (F d3)) trans (F d2) trans 
+(sym (F d2)) trans (sym (F (F d3))) trans (sym (F g2)) trans
+(F d1) trans sym (F d1) trans g1
+
+--> "cancellation" law
+
+(sym (F g1)) trans (sym (F g2)) trans g1
+
+\end{code}
+
+
+\end{example}
+
+\subsection{Type Equation Normalization} \label{sec:type-eq-norm}
+
+We wish to represent each equation $\eqtype{s}{t}$ via a sequence of normalized
+equations. Normalized type equations have the property that no type function constructors
+appear on the right-hand side. 
+On the left-hand side at most one function constructor may appear which if present
+must be at the top level.
+
+\begin{example}
+The normalized form of $\eqtype{S_1~(S_2~Int)}{Int}$
+is $\eqtype{S_1~a}{Int}$,$\eqtype{S_2~Int}{a}$.
+Notice how we introduce ``local'' variables such as $a$ to lift out nested type function
+constructors.
+\end{example}
+
+
+The formal syntax of normalized types and equations is as follows.
+
+\bda{lcll}
+ \mbox{Normalized Types} & n & ::= & a \mid T~n \mid T
+\\ \mbox{Normalized Type Equations} & neq & ::= & 
+         \eqtype{S~n}{n} \mid \eqtype{n}{n} \mid neq \wedge neq
+\eda
+%
+Recall that $S$ refers to a type function constructor and $T$ refers to
+a ordinary constructor. 
+We refer $n$ as {\em pure} types.
+
+
+We can straightforwardly transform equations into normalized equations
+using ``flattening'' (see eg Hanus'94). For this purpose,
+we use judgments of the form $t \leadsto (\tenv \gd n \gd \gamma)$
+to flatten types. Given the input type $t$ we compute
+a normalized type equation set $\tenv$ , a normalized type $n$
+and a proof $\gamma$ for $\eqtype{t}{n}$. The flattening rules on types
+are as follows.
+
+\bda{cc}
+   \tlabel{Pure} &
+   \myirule{\mbox{$t$ is pure}}
+           {t \leadsto (\emptyset \gd t \gd t)}
+\\ \\
+ \tlabel{T} &
+ \myirule{t \leadsto (\tenv \gd n \gd \gamma)}
+         {T~t \leadsto (\tenv \gd T~n \gd T~\gamma)}
+\\ \\
+ \tlabel{S} &
+ \myirule{t \leadsto (\tenv \gd n \gd \gamma) \sgap \mbox{$a$,$\gamma'$ fresh}}
+         {S~t \leadsto 
+         ( \{\gamma' : \eqtype{S~n}{a}\} \cup \tenv \gd a \gd \trans{(S~\gamma)}{\gamma'})}
+
+\eda
+%
+
+For example, we find that
+$S_1~(S_2~Int) \leadsto 
+(\{ \gamma_2 : S_2~Int=a, \gamma_1 : S_1~a=b \} \gd b \gd \trans{\gamma_2}{\gamma_1})$.
+
+
+
+\begin{claim}[Normalization of Types]
+Let $t \leadsto (\tenv \gd t' \gd \gamma)$.
+Then, $\tenv$ is a set of normalized type equations, $t'$ is a normalized type 
+and $\gamma$ is a coercion
+such that $\tenv \turns \gamma : \eqtype{t}{t'}$.
+\end{claim}
+\begin{proof}
+By induction over the derivation.
+\end{proof}
+
+We normalize equations by normalizing their left-hand and right-hand sides.
+
+
+\begin{claim}[Normalization of Equations] \label{le:norm-eq}
+Let $t_1 \leadsto (\tenv_1 \gd n_1 \gd \gamma_1)$
+and $t_2 \leadsto (\tenv_2 \gd n_2 \gd \gamma_2)$.
+Then, $\tenv_1 \cup \tenv_2 \cup \{ \gamma' : \eqtype{n_1}{n_2} \}
+         \turns \trans{\gamma_1}{\trans{\gamma'}{(\sym{\gamma_2})}} : \eqtype{t_1}{t_2}$
+where $\gamma'$ is fresh.
+\end{claim}
+\begin{proof}
+From above we have that $\tenv_1 \turns \gamma_1 : \eqtype{t_1}{n_1}$
+and $\tenv_2 \turns \gamma_2 : \eqtype{t_2}{n_2}$.
+Immediately, we find that $\tenv_1 \cup \tenv_2 \cup \{ \gamma' : \eqtype{n_1}{n_2} \}
+         \turns \trans{\gamma_1}{\trans{\gamma'}{(\sym{\gamma_2})}} : \eqtype{t_1}{t_2}$.
+\end{proof}
+
+We can even express the proof for $\eqtype{n_1}{n_2}$
+in terms of $\tenv_1\cup\tenv_2$ and a proof for $\eqtype{t_1}{t_2}$.
+
+\begin{claim} \label{le:alternative-norm}
+Let $t_1 \leadsto (\tenv_1 \gd n_1 \gd \gamma_1)$
+and $t_2 \leadsto (\tenv_2 \gd n_2 \gd \gamma_2)$.
+Then, $\tenv_1 \cup \tenv_2 \cup \{ \gamma'' : \eqtype{t_1}{t_2} \}
+         \turns \trans{(\sym{\gamma_1})}{\trans{\gamma''}{\gamma_2}} : \eqtype{n_1}{n_2}$
+where $\gamma''$ is fresh.
+\end{claim}
+\begin{proof}
+Again this is a direct consequence of type normalization.
+\end{proof}
+
+\begin{example}
+Let's consider $\eqtype{S_1~(S_2~Int)}{Int}$ and
+it's (simplified) normal form $\eqtype{S_1~a}{Int}$,$\eqtype{S_2~Int}{a}$.
+We slightly deviate from the normalization algorithm above which yields
+the normal form $\eqtype{S_1~a}{c}$,$\eqtype{S_2~Int}{a}$,$\eqtype{c}{Int}$.
+The equation $\eqtype{c}{Int}$ corresponds to $\eqtype{n_1}{n_2}$ in the general case.
+\end{example}
+
+\section{Algorithm}
+
+We like to achieve the following. Given $\tenv$ and types $t_1$ and $t_2$,
+find a proof $\gamma$ such that $\tenv \turns \gamma : \eqtype{t_1}{t_2}$.
+
+Our approach:
+
+\begin{enumerate}
+ \item Normalize $\tenv$ to $\tenv_G$ and $\eqtype{t_1}{t_2}$ to $\tenv_W$.
+ \item Solve $\tenv_W$ with respect to $\tenv_G$. That is, we compute a proof
+     for $\tenv_W$ in terms of $\tenv_G$.
+ \item Transform the proof in terms of $\tenv_G$ to a proof in terms of $\tenv$.
+\end{enumerate}
+
+
+As our running example we consider the task of constructing
+a proof for $\eqtype{F~Int}{Int}$ out of 
+$\{\eqtype{F~(G~Int)}{Int},\eqtype{G~Int}{F~(G~Int)}\}$
+where we assume that $F$ and $G$ are type function constructors.
+
+\subsection{Normalization}
+
+We apply the result from Section~\ref{sec:type-eq-norm}.
+
+\begin{example} \label{ex:normalize-example}
+We can normalize 
+$\{\gamma:\eqtype{F~(G~Int)}{Int},\gamma':\eqtype{G~Int}{F~(G~Int)}\}$ as follows.
+
+Normalization of $\gamma:\eqtype{F~(G~Int)}{Int}$:
+We use type normalization and obtain
+$F~(G~Int) \leadsto (\{\gamma_1: \eqtype{G~Int}{a}, \gamma_2: \eqtype{F~a}{b}\} 
+   \gd b \gd \trans{F~\gamma_1}{\gamma_2})$.
+In some intermediate steps, we find that
+$$Int \leadsto (\emptyset \gd Int \gd Int)$$ and
+$$G~Int \leadsto (\{\gamma_1: \eqtype{G~Int}{a}\} \gd a \gd \trans{G~Int}{\gamma_2})$$
+%
+For simplicity, we will remove the reflexive proof $G~Int$ in $\trans{G~Int}{\gamma_2}$.
+Hence, the normal form of $\gamma:\eqtype{F~(G~Int)}{Int}$
+is $\{ \gamma_1: \eqtype{G~Int}{a}, \gamma_2: \eqtype{F~a}{b}, \gamma_3:\eqtype{b}{Int}\}$
+where $\gamma = \trans{F~\gamma_1}{\trans{\gamma_2}{\gamma_3}}$.
+Recall that $\gamma_3:\eqtype{b}{Int}\}$ connects the left-hand side with the right-hand side
+when normalizing an equation $\eqtype{t_1}{t_2}$.
+Notice that based on Claim~\ref{le:alternative-norm},
+we can also express $\gamma_3$ in terms of $\gamma_1$ and $\gamma$.
+\begin{equation} \label{eq:gamma-norm}
+\ba{c}
+ \gamma_3 = \trans{\sym{(\trans{F~\gamma_1}{\gamma_2})}}{\gamma}
+\ea
+\end{equation}
+
+Normalization of $\gamma':\eqtype{G~Int}{F~(G~Int)}$ yields
+$$\{\gamma_4 : \eqtype{G~Int}{c}, \gamma_5 : \eqtype{G~Int}{d},
+   \gamma_6 : \eqtype{F~d}{e}, \gamma_7 : \eqtype{c}{e} \}$$
+where
+$$
+\gamma' = \trans{\gamma_4}{\trans{\gamma_7}{\sym{(\trans{F~\gamma_5}{\gamma_6})}}}
+$$
+As before we can express $\gamma_7$ in terms of $\gamma'$, $\gamma_4$, $\gamma_5$
+and $\gamma_6$.
+\begin{equation} \label{eq:gamma'-norm}
+\ba{c}
+ \gamma_7 = \trans{(\sym{\gamma_4})}{\trans{\gamma'}{\trans{F~\gamma_5}{\gamma_6}}}
+\ea
+\end{equation}
+
+\end{example}
+
+\subsection{Solving}
+
+We define a rewrite relation among triples $(\tenv_G \gd  \tenv_W \gd E)$
+where $\tenv_G$ are the given equations, $\tenv_W$ are the wanted equations
+and $E$ some proof terms computed so far to derive wanted from given equations.
+The assumption is that $\tenv_G$ and $\tenv_W$ only contain normalized equations.
+
+\fig{f:solve}{Solving Steps}{
+
+\bda{cc}
+ \tlabel{Match} &
+ \myirule{\gamma_1 : neq \in \tenv_G \sgap \gamma_2 : neq \in \tenv_W}
+         {(\tenv_G \gd \tenv_W \gd E) \arrow 
+          (\tenv_G \gd \tenv_W -\{\gamma_2 : neq\} \gd E \cup \{\gamma_2 = \gamma_1\})}
+\\ \\
+ \tlabel{Given-Given} &
+ \myirule{\gamma_1 : \eqtype{S~n_1}{n_2}, \gamma_2 : \eqtype{S~n_1}{n_3} \in \tenv_G}
+         {(\tenv_G \gd \tenv_W \gd E) \arrow
+          (\tenv_G - \{\gamma_2 : \eqtype{S~n_1}{n_3}\} 
+           \cup \{ \trans{(\sym{\gamma_2})}{\gamma_1} : \eqtype{n_3}{n_2} \} 
+          \gd \tenv_W \gd E)}
+\\ \\
+ \tlabel{Given-Wanted} &
+  \myirule{\gamma_1 : \eqtype{S~n_1}{n_2} \in \tenv_G \sgap
+           \gamma_2 : \eqtype{S~n_1}{n_3} \in \tenv_W \sgap \mbox{$\gamma_3$ fresh}}
+          {(\tenv_G \gd \tenv_W \gd E) \arrow
+           (\tenv_G \gd \tenv_W - \{\gamma_2 : \eqtype{S~n_1}{n_3}\} \cup
+                        \{ \gamma_3 : \eqtype{n_2}{n_3} \} 
+                    \gd E \cup \{\gamma_2 = \trans{\gamma_1}{\gamma_3})}
+\\ \\
+ \tlabel{Replace-Given} &
+  \myirule{\gamma_1 : \eqtype{a}{n_1}, \gamma_2 : \eqtype{N[a]}{n_2} \in \tenv_G}
+          {(\tenv_G \gd \tenv_W \gd E) \arrow
+           (\tenv_G - \{\gamma_2 : \eqtype{N[a]}{n_2}\} 
+             \cup \{\trans{(\sym{N[\gamma_1]})}{\gamma_2} : \eqtype{N[n_1]}{n_2} \}
+            \gd \tenv_W \gd E)}
+\\ \\
+ \tlabel{Replace-Wanted} &
+  \myirule{\gamma_1 : \eqtype{a}{n_1} \in \tenv_G \sgap \gamma_2 : \eqtype{N[a]}{n_2} \in \tenv_W
+           \sgap \mbox{$\gamma_3$ fresh}}
+          {(\tenv_G \gd \tenv_W \gd E) \arrow
+           (\tenv_G \gd \tenv_W - \{\gamma_2 : \eqtype{N[a]}{n_2}\} 
+             \cup \{\gamma_3 : \eqtype{N[n_1]}{n_2} \}
+           \gd E \cup \{ \gamma_2 = \trans{N[\gamma_1]}{\gamma_3} \})}
+
+\eda
+
+}
+
+
+The rewrite (solving) rules are in Figure~\ref{f:solve}.
+In rule \tlabel{Match} we check whether the wanted equation is in the  set of given equations.
+Rule \tlabel{Given-Given} is the ``FD-rule'' among given equations.
+In rule \tlabel{Given-Wanted}, we apply the ``FD-rule'' across given and wanted equations.
+Notice that if we can prove $\eqtype{n_2}{n_3}$ we can prove $\eqtype{S~n_1}{n_3}$.
+This fact is recorded by $\gamma_2 = \trans{\gamma_1}{\gamma_3}$.
+The ``replace'' rules substitute variables by normalized types (important that types
+are normalized, enforced by the syntax). 
+We always assume that the ``substitution'' $\eqtype{a}{n_1}$ is in the given set.
+
+COMMENT: There's no ``FD rule'' \tlabel{Wanted-Wanted}. No harm adding such a rule
+but the rule seems redundant.
+
+COMMENT: We only ever produce normalized equations. In case we add type functions,
+we might have to perform another normalization step during solving.
+
+
+TODO: Add symmetric cases for \tlabel{Replace-Given} and \tlabel{Replace-Wanted}.
+
+We write $\arrow^*$ to denote the reflexive and transitive closure of the
+rewrite rules in Figure~\ref{f:solve}. It should be clear that 
+for any initial triple $(\tenv_G \gd \tenv_W \gd E)$, we
+will reach in a finite number of rewrite steps a result triple 
+$(\tenv_G' \gd \tenv_W' \gd E')$
+on which no further rewrite steps are applicable.
+
+Recall that we omit decomposition and universal type function equations for the moment.
+
+\begin{claim}[Correctness of Normalized Solving]
+Let $\tenv_G$ be a normalized set of given equations, $\gamma: neq$ be a normalized wanted
+equation such that
+$(\tenv_G \gd \gamma : neq \gd \emptyset) \arrow^* (\tenv_G' \gd \emptyset \gd E)$.
+Then, $\tenv_G \turns E(\gamma) : neq$.
+\end{claim}
+%
+Notation: We interpret $E$ as a substitution. $E(\gamma)$ means we apply the substitution
+$E$ on $\gamma$.
+
+\begin{example}
+We take $\tenv_G = \{ \gamma_1: \eqtype{G~Int}{a}, \gamma_2: \eqtype{F~a}{b}, 
+ \gamma_3:\eqtype{b}{Int}, \gamma_4 : \eqtype{G~Int}{c}, \gamma_5 : \eqtype{G~Int}{d},
+   \gamma_6 : \eqtype{F~d}{e}, \gamma_7 : \eqtype{c}{e}\}$
+and $\tenv_W = \{\gamma_8 : \eqtype{F~Int}{Int} \}$.
+We start solving with the initial triple $(\tenv_G \gd \tenv_W \gd \emptyset)$.
+Equations involved in solving steps will be (doubly) underlined.
+
+\bda{ll}
+ & ( \{ \gamma_1: \eqtype{G~Int}{a}, 
+\\ &        \underline{\gamma_2: \eqtype{F~a}{b}}, 
+\\ &        \underline{\gamma_3:\eqtype{b}{Int}}, 
+\\ &        \dunderline{\gamma_4 : \eqtype{G~Int}{c}}, 
+\\ &        \gamma_5 : \eqtype{G~Int}{d}, 
+\\ &        \gamma_6 : \eqtype{F~d}{e}, 
+\\ &        \dunderline{\gamma_7 : \eqtype{c}{e}} \}
+\\ & \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ \arrow & \mbox{Replace given step (twice)}
+\\ & (\{ \underline{\gamma_1: \eqtype{G~Int}{a}}, 
+\\ &         \trans{\gamma_2}{\gamma_3} : \eqtype{F~a}{b},
+\\ &         \gamma_3:\eqtype{b}{Int}, 
+\\ &         \trans{\gamma_4}{\gamma_7} : \eqtype{G~Int}{e},
+\\ &         \underline{\gamma_5 : \eqtype{G~Int}{d}}, 
+\\ &     \gamma_6 : \eqtype{F~d}{e}, 
+\\ &         \gamma_7 : \eqtype{c}{e} \}
+ \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ \arrow & \mbox{FD given}
+\\ & ( \{ \trans{\gamma_2}{\gamma_3} : \eqtype{F~a}{b},
+\\ &          \gamma_3:\eqtype{b}{Int}, 
+\\ &          \trans{\gamma_4}{\gamma_7} : \eqtype{G~Int}{e},
+\\ &          \gamma_5 : \eqtype{G~Int}{d}, 
+\\ &      \underline{\gamma_6 : \eqtype{F~d}{e}}, 
+\\ &          \gamma_7 : \eqtype{c}{e}, 
+\\ &          \underline{\trans{(\sym{\gamma_5})}{\gamma_1} : \eqtype{d}{a}} \}
+ \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ \arrow & \mbox{Replace given}
+ \\ & ( \{ \underline{\trans{\gamma_2}{\gamma_3} : \eqtype{F~a}{b}},
+\\ &           \gamma_3:\eqtype{b}{Int}, 
+\\ &           \trans{\gamma_4}{\gamma_7} : \eqtype{G~Int}{e},
+\\ &           \gamma_5 : \eqtype{G~Int}{d}, 
+\\ &       \underline{\trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6} :\eqtype{F~a}{e}}, 
+\\ &           \gamma_7 : \eqtype{c}{e}, 
+\\ &           \trans{(\sym{\gamma_5})}{\gamma_1} : \eqtype{d}{a} \}
+ \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ \arrow & \mbox{FD given}
+ \\ & ( \{ \gamma_3:\eqtype{b}{Int}, \underline{\trans{\gamma_4}{\gamma_7} : \eqtype{G~Int}{e}},
+\\ &           \underline{\gamma_5 : \eqtype{G~Int}{d}}, 
+\\ &       \trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6} :\eqtype{F~a}{e}, 
+\\ &           \gamma_7 : \eqtype{c}{e}, 
+\\ &           \trans{(\sym{\gamma_5})}{\gamma_1} : \eqtype{d}{a},
+\\ &       \trans{(\sym{(\trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6})})}{\trans{\gamma_2}{\gamma_3}} : \eqtype{e}{Int} \}
+ \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ \arrow & \mbox{FD given}
+\\        & \mbox{we introduce the short-hand
+          $ \gamma_9 = \trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6}$}
+ \\ & ( \{  \gamma_3:\eqtype{b}{Int}, 
+\\ &            \gamma_5 : \eqtype{G~Int}{d}, 
+\\ &        \gamma_9 :\eqtype{F~a}{e}, 
+\\ &            \gamma_7 : \eqtype{c}{e}, \trans{(\sym{\gamma_5})}{\gamma_1} : \eqtype{d}{a},
+\\ &        \underline{\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}} : \eqtype{e}{Int}},
+\\ &            \underline{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}} : \eqtype{d}{e}} \}
+ \gd \tenv_W \gd \emptyset)
+\\ \arrow & \mbox{Replace given}
+ \\ & ( \{  \gamma_3:\eqtype{b}{Int}, 
+\\ &            \gamma_5 : \eqtype{G~Int}{d}, 
+\\ &        \gamma_9 :\eqtype{F~a}{e}, 
+\\ &            \gamma_7 : \eqtype{c}{e}, \trans{(\sym{\gamma_5})}{\gamma_1} : \eqtype{d}{a},
+\\ &        \trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}} : \eqtype{e}{Int},
+\\ &            \trans{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}}}
+                  {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}} : \eqtype{d}{Int} \}
+ \gd \tenv_W \gd \emptyset)
+\eda
+\bda{ll}
+ & \mbox{I'll take short-cuts from now on}
+\\ \arrow & \mbox{Replace given on $\eqtype{d}{a}$ and $\eqtype{d}{Int}$}
+\\  & \trans{\sym{(\trans{(\sym{\gamma_5})}{\gamma_1})}}
+          {\trans{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}}}
+                  {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}} : \eqtype{a}{Int}
+\\ \arrow & \mbox{Replace given on $\eqtype{F~a}{e}$ and $\eqtype{e}{Int}$}
+\\ &  \trans{\gamma_9}
+           {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}
+        : \eqtype{F~a}{Int}
+\eda
+\bda{ll}
+ \arrow & \mbox{Replace given on $\eqtype{F~a}{Int}$ and $\eqtype{a}{Int}$}
+\\ & \gamma_{10} = \trans{\sym{(\trans{(\sym{\gamma_5})}{\gamma_1})}}
+          {\trans{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}}}
+                  {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+\\ &  \trans{\sym{(F~(\gamma_{10}))}}
+            {\trans{\gamma_9}
+           {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+       : \eqtype{F~Int}{Int}
+\eda
+%
+We stop here, cause the wanted equation is found in the given set.
+
+In summary, we find that
+
+$$\{ \gamma_1: \eqtype{G~Int}{a}, \gamma_2: \eqtype{F~a}{b}, 
+ \gamma_3:\eqtype{b}{Int}, \gamma_4 : \eqtype{G~Int}{c}, \gamma_5 : \eqtype{G~Int}{d},
+   \gamma_6 : \eqtype{F~d}{e}, \gamma_7 : \eqtype{c}{e}\} \turns \gamma_8 : \eqtype{F~Int}{Int}$$
+where
+\bda{l}
+\gamma_8 = \trans{\sym{(F~(\gamma_{10}))}}
+            {\trans{\gamma_9}
+           {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+\\ 
+\gamma_9 = \trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6}
+\\ 
+\gamma_{10} = \trans{\sym{(\trans{(\sym{\gamma_5})}{\gamma_1})}}
+          {\trans{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}}}
+                  {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+
+\eda
+
+\end{example}
+
+The proof $E(\gamma)$ for the wanted equation  $neq$ is expressed in terms of
+the normalized given equations $\tenv_G$. But we wish to have a proof in terms of the
+original given equations $\tenv$. We will take a look at how to achieve this next.
+
+
+\subsection{Proof Transformations}
+
+The hard part is to transform the proof for $\tenv_W$ in terms of $\tenv_G$
+to a proof for $\tenv_W$ in terms of $\tenv$.
+Once we have achieved this part, we can easily build a proof for $\eqtype{t_1}{t_2}$
+using the normalization of equation result (Claim~\ref{le:norm-eq}).
+Hence, without loss of generality we can assume that wanted equations are always
+normalized.
+
+But how to transform the proof expressed in terms of $\tenv_G$ into a proof
+expressed in terms of $\tenv$? 
+
+\begin{example}
+For our running example where
+$\tenv_G = \{ \gamma_1: \eqtype{G~Int}{a}, \gamma_2: \eqtype{F~a}{b}, 
+ \gamma_3:\eqtype{b}{Int}, \gamma_4 : \eqtype{G~Int}{c}, \gamma_5 : \eqtype{G~Int}{d},
+   \gamma_6 : \eqtype{F~d}{e}, \gamma_7 : \eqtype{c}{e}\}$
+and
+$\tenv=\{\gamma:\eqtype{F~(G~Int)}{Int},\gamma':\eqtype{G~Int}{F~(G~Int)}\}$
+we will do the following.
+
+We take the equations from above
+\bda{l}
+\gamma_8 = \trans{\sym{(F~(\gamma_{10}))}}
+            {\trans{\gamma_9}
+           {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+\\ 
+\gamma_9 = \trans{(\sym{F~(\trans{(\sym{\gamma_5})}{\gamma_1})})}{\gamma_6}
+\\ 
+\gamma_{10} = \trans{\sym{(\trans{(\sym{\gamma_5})}{\gamma_1})}}
+          {\trans{\trans{(\sym{\gamma_5})}{\trans{\gamma_4}{\gamma_7}}}
+                  {\trans{(\sym{\gamma_9})}{\trans{\gamma_2}{\gamma_3}}}}
+
+\eda
+plus the equations \ref{eq:gamma-norm} and \ref{eq:gamma'-norm}
+\bda{l}
+ \gamma_3 = \trans{\sym{(\trans{F~\gamma_1}{\gamma_2})}}{\gamma}
+\\  \gamma_7 = \trans{(\sym{\gamma_4})}{\trans{\gamma'}{\trans{F~\gamma_5}{\gamma_6}}}
+\eda
+from Example~\ref{ex:normalize-example}.
+We apply these equations on $\gamma_8$ and we then build the canoncial normal form.
+(calculations performed on paper) We then find that
+the canonical normal form proof of $\eqtype{F~Int}{Int}$ is
+$$
+\trans{(\sym{(F~\gamma)})}
+      {\trans{\sym{(F~\gamma')}}
+             {\gamma}}
+$$
+That is, we have transformed the proof
+$\tenv_G \turns : \gamma_8 : \eqtype{F~Int}{Int}$
+into a proof $\tenv \turns \trans{(\sym{(F~\gamma)})}
+      {\trans{\sym{(F~\gamma')}}
+             {\gamma}} : \eqtype{F~Int}{Int}$.
+\end{example}
+
+
+\subsection{Correctness}
+
+
+It should be clear that if the transformed proof only mentions coercions
+from the (original) set $\tenv$, we can immediately conclude that we have found
+a proof which is also valid in $\tenv$.
+
+\subsection{Completeness}
+
+How can we be sure that if $\tenv \turns \gamma: \eqtype{s}{t}$,
+then (a) we find a proof using $\tenv_G$ and (b) the proof transformation 
+will be successful?
+
+From Claim~\ref{le:norm-eq}, we can conclude
+that if $\tenv \turns \gamma: \eqtype{s}{t}$, then
+$\tenv_G \turns \gamma' : \eqtype{s}{t}$ for some $\gamma'$.
+The claim effectively states that $\tenv_G$ ``implies'' $\tenv$.
+For convenience, we assume here that $\eqtype{s}{t}$ is a normalized equation.
+Thus, we have verified part (a).
+
+We yet need to verify part (b). That is, application of some proof transformations
+turns the proof $\gamma'$ phrased in terms of $\tenv_G$ into a proof which
+is expressible in terms of $\tenv$.
+
+We know that  each proof  $\gamma_i : eq_i \in \tenv$
+is represented by the normalized equations $\tenv_{G_i}$. According to
+Claim~\ref{le:alternative-norm}, we can express the ``top-level'' proof 
+$\gamma_i' : neq_i' \in \tenv_{G_i}$ in terms of 
+$(\tenv_{G_i} - \{\gamma_i' : neq_i'\}) \cup \{\gamma_i : eq_i\}$.
+There are may be some connections to linear algebra where we have
+different vector bases describing the same vector space.
+
+Hence, from $\tenv_G \turns \gamma' : \eqtype{s}{t}$
+we can conclude that
+$\tenv \cup \tenv_{G_1}' \cup ... \tenv_{G_n}' \turns : \gamma'' : \eqtype{s}{t}$
+where $\tenv_{G_i}'$ equals $\tenv_{G_i} - \{\gamma_i' : neq_i'\}$ 
+($\gamma_i : eq_i$ is already in $\tenv$).
+We obtain $\gamma''$ from $\gamma'$ by replacing each proof $\gamma_i'$
+by a proof defined in terms of 
+$(\tenv_{G_i} - \{\gamma_i' : neq_i'\}) \cup \{\gamma_i : eq_i\}$
+(see Claim~\ref{le:alternative-norm}).
+
+The argument is now that the statement $\eqtype{s}{t}$
+is ``independent'' of $\tenv_{G_i}'$. By assumption $\eqtype{s}{t}$ follows from
+$\tenv$ and therefore there must be a proof which does not use the
+``intermediate-level'' proofs $\tenv_{G_i}'$.
+All proofs have a canonical normal form. Hence, building the canonical normal form
+of $\gamma''$ yields a proof term which only refers to coercions in $\tenv$.
+
+We yet need to verify some of the above hand-wavy arguments.  But that the 
+idea behind the completeness proof is plausible.
+
+
+HERE ARE FURTHER DETAILS OF THE PROOF (SKETCH):
+
+We need the following central result:
+
+Assumptions:
+Let $\tenv = \{ \gamma_1,\gamma_2 \}$ such that $\tenv \turns \gamma: \eqtype{s}{t}$.
+Let $\tenv' = \{\gamma'_1,\gamma_2', \gamma_2 \}$ a system equivalent to $\tenv$
+in the following sense. We can express $\gamma_1'$ in terms of $\{\gamma_1,\gamma_2'\}$
+but for any proof context with hole $E[\cdot]$ we cannot express
+$E[\gamma_2']$ in terms of $\{\gamma_1,\gamma_1'\}$ (***).
+Let $\tenv' \turns \gamma' : \eqtype{s}{t}$  (must exist see above reasoning)
+and let $\gamma''$ be derived from $\gamma'$ 
+by replacing $\gamma_1'$ via the representation in terms of 
+$\{\gamma_1,\gamma_2'\}$
+
+Result: The canonical normal form of $\gamma''$ has no references to $\gamma_2'$.
+Implies that proof in the normal form proof system can be transformed into proofs
+in the original proof system.
+
+Sketch of proof: Assume the contrary. That is, the cnf of $\gamma''$ has references
+to $\gamma_2'$. Assume $\gamma'' = l_1 \circ ... \circ l_n$.
+We know that each reference to $\gamma_2'$ ocurrs in some $l_i$.
+CRUCIAL. Based on our assumptions (constructors are either unary or constant),
+we do know that each literal contains at most one coercion variable.
+
+We continue by case analysis, considering the number of occurrences of $\gamma_2'$
+in some literal $l_i$.
+
+Assume that $\gamma_2'$ occurs in at most one literal, say $l_1$.
+But then we know that $l_2 \circ ... \circ l_n$ is proof which is derivable 
+in the $\tenv$ system, assume $l_2 \circ ... \circ l_n$ is a proof for $\eqtype{s'}{t}$,
+then $l_1$ is a proof for $\eqtype{s}{s'}$.
+Clearly, we can then build a proof for $l_1$ in terms of the $\tenv$ system
+(by using symmetry on $\eqtype{s}{t}$ for which a proof in the $\tenv$ system exists,
+and transitivity with the proof for $\eqtype{s'}{t}$).
+However, this contradicts the above assumption (***).
+
+Assume $\gamma_2'$ occurs in two literals, say $l_1$ and $l_i$. We know that 
+$l_1$ and $l_i$ cannot be neighbors. The cnf conditions prohibit reflexive proofs
+(we silently assume that we never find $\gamma : \eqtype{t}{t}$ in $\tenv$)
+and $\trans{(\sym{l})}{l}$ is ruled out as well. These are the only situations
+where two neighboring literals refer to the some proof (variable).
+(Note true anymore in case of n-ary constructors, what about type functions, decomposition?)
+Hence, we can assume that the cnf is of the form
+$l_1 \circ ... l_{i-1} \circ l_i \circ ... l_n$ where $l_{i-1}$ is a proof in terms 
+of $\tenv$. But then $l_{i-1} \circ l_i \circ ... l_n$ is a proof in $\tenv$.
+Hence, $l_i$ can be represented as a proof in $\tenv$. Again we have reached
+a contradiction.
+
+We can generalize the above argument to an arbitrary number of occurrences of
+$\gamma_2'$ in literals in the cnf (eg we always pick the ``last'' occurrence
+to construct a contradiction).
+
+This concludes the proof.
+
+COMMENT: We seem to crucially rely on the assumption that constructors are either
+unary or constant (otherwise the cnf changes, the critical property we require
+is that WHAT? maybe generalize the assumption, there is no proof
+of $\gamma_1,\gamma_2,\gamma_2'$ which can also be expressed in terms of $\gamma_1,\gamma_2$.
+
+
+
+\section{Decomposition} \label{sec:decomp}
+
+\bda{lcll}
+\mbox{Coercions} & \gamma & ::= & ... \mid \decomp{T}{\gamma}
+\eda
+
+
+To Figure~\ref{f:proof-transform}, we add
+\bda{cc}
+ \tlabel{DecompT} &
+ \myirule{\tenv \turns \gamma : \eqtype{T~s}{T~t}}
+         {\tenv \turns \decomp{T}{\gamma} : \eqtype{s}{t}}
+\eda
+
+
+Decomposition requires to adapt the proof transformation rules.
+
+\begin{example}
+Consider $\tenv = \{ \gamma_1 : \eqtype{S_1~Int}{T~(S_2~Int)},
+                     \gamma_2 : \eqtype{S_1~Int}{T~Int} \}$.
+We want to verify that $\tenv \turns \gamma \eqtype{S_2~Int}{Int}$ for some $\gamma$.
+
+We normalize $\tenv$ (we take some short-cuts) which yields
+$\tenv_G = \{ \gamma_3 : \eqtype{S_1~Int}{T~a},
+              \gamma_4 : \eqtype{S_2~Int}{a},
+              \gamma_2 : \eqtype{S_1~Int}{T~Int} \}$
+where $\gamma_3 = \trans{\gamma_1}{(T~\gamma_4)}$.
+
+We solve $\tenv_G$
+\bda{ll}
+ & \{ \gamma_3 : \underline{\eqtype{S_1~Int}{T~a}},
+              \gamma_4 : \eqtype{S_2~Int}{a},
+              \gamma_2 : \underline{\eqtype{S_1~Int}{T~Int}} \}
+\\ \arrow & \mbox{FD step}
+\\ & \{   \gamma_4 : \eqtype{S_2~Int}{a},
+              \gamma_2 : \eqtype{S_1~Int}{T~Int},
+           \trans{(\sym{\gamma_3})}{\gamma_2} : \underline{\eqtype{T~a}{T~Int}} \}
+\\ \arrow & \mbox{decomp}
+\\ & \{   \gamma_4 : \underline{\eqtype{S_2~Int}{a}},
+              \gamma_2 : \eqtype{S_1~Int}{T~Int},
+           \decomp{T}{(\trans{(\sym{\gamma_3})}{\gamma_2})} : \underline{\eqtype{a}{Int}} \}
+\\  \arrow & \mbox{replace}
+\\ & \{   \trans{\gamma_4}{(\decomp{T}{(\trans{(\sym{\gamma_3})}{\gamma_2})})} 
+              : \eqtype{S_2~Int}{Int},
+              \gamma_2 : \eqtype{S_1~Int}{T~Int},
+           \decomp{T}{(\trans{(\sym{\gamma_3})}{\gamma_2})} : \eqtype{a}{Int} \}
+\eda
+
+We make use of the following additional proof transformation rules.
+\bda{rcl}
+ \decomp{T}{\trans{(T~\gamma_1)}{\gamma_2}} & = & \trans{\gamma_1}{\decomp{T}{\gamma_2}}
+\\ \\
+\decomp{T}{\trans{\gamma_2}{(T~\gamma_1)}} & = & \trans{\decomp{T}{\gamma_2}}{\gamma_1}
+\eda
+
+Then, we find for our example
+\bda{ll}
+ & \trans{\gamma_4}{(\decomp{T}{(\trans{(\sym{\gamma_3})}{\gamma_2})})}
+\\ ... & \mbox{calculations done on paper, will add later}
+\\ = & \decomp{T}{(\trans{(\sym{\gamma_1})}{\gamma_2})}
+\eda
+\end{example}
+
+
+COMMENT: $\decomp{T}{}$ represents a barrier. Normalize inside first,
+but we need then a slightly different normal form.
+We want to have $\trans{T~(\sym{\gamma})}{\gamma'}$
+instead of $\trans{\sym{(T~\gamma)}}{\gamma'}$.
+
+COMMENT:
+\begin{verbatim}
+What if   g1 : T a = b and g2 : b = T c
+which implies g1 `trans` g2 : T a = T c and
+decomp_T (g1 `trans` g2) : a = c.
+
+Normalization stops here! We could argue that T a = b is only satisfiable if
+b = T b' for some b'.
+\end{verbatim}
+
+\section{Universal Type Function Equations} \label{sec:type-functions}
+
+
+\section{Others}
+
+Consider $\eqtype{G~Int}{[G~Int]}$ the CHR method will say that this
+equation is unsatifiable. 
+Equation $\eqtype{G~Int}{[G~Int]}$ translates to
+$G~Int~a, a=[b], G~Int~b$ which yields $a=[a]$ after application of the FD rule.
+So, the CHR method is more aggressive in detecting unsatisfiability.
+Eventually, $G~Int$ will be reduced to a ``value type'' and then the unsatisfiability
+of the constraint will show up.
+
+
+\end{document}

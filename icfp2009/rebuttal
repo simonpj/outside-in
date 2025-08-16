@@ -1,0 +1,412 @@
+| ----------------------------------------------------------------------------
+|
+| Review #1
+|
+|      Comments
+|
+|      I asked an expert to check the details and enclose the corresponding
+| report.
+|
+|      Although a rank amateur, I spotted a few things myself.
+|
+|      On p4, the Pair type is sometimes just called P.
+
+FIXED
+
+|      On p4, at least we get \x. for abstraction, but in other places (p11)
+| we get \z-> as in Haskell. I'm not sure why you're using teletype ASCII
+| anyway.
+
+FIXED: Haskell syntax \x -> ... everywhere
+
+|      On p3, I'm worried by the first premise of the LetA rule.
+| Specifically, I don't see what stops C constraining the free occurrences
+| of the a's in e_1 : tau_1. Is there a variable convention I ought to have
+| noticed?
+
+IGNORE assumption of distinct type variables is standard.
+
+|      On p3, you mention that a data constructor's type contains a set of
+| constraints which you call C in the prose and D in all the formulae:
+| confusing, perhaps.
+
+FIXED
+
+|      On p5, in the Let rule, I worry that some betas not solved in phi_S
+| but constrained by pimpls in F_1 might get generalized. Can this happen?
+| Is it a problem? 
+
+IGNORE It can happen, but is not an issue. We've already explained that implication
+constraints (pimpls) cannot instantiate untouchables.
+
+| Also, you use simple(_) as a filtering function without
+| warning: you could easily tweak the chat in column 1 to introduce this
+| notation.
+
+IGNORE The simple(_) function is defined on p61c where its use is explained.
+
+|      p6 typos: in the "Solve F_s" step, you need |-_s; 
+
+FIXED
+
+| meanwhile, "it include" should be "it includes"
+
+FIXED
+
+|      I worry that in the full-on GHC mayhem, the simplicity of this
+| approach may prove unstable. For example, is my colleague's observation
+| about non-interference of constraints likely to remain the case? I also
+| note that in this paper, the use of forall is subtly restricted, limiting
+| the extent to which quantification alternates. What's likely to survive
+| the transition to rank-n? Will we see programs like this
+|
+|      subst f (Var x)     = f x
+|      subst f (Int i)     = Int i
+|      subst f (Bool b)    = Bool b
+|      subst f (If b t e)  = If (subst f b) (subst f t) (subst f e)
+|
+|      gaining the type
+|
+|      subst :: (forall s. Var s -> Exp s) -> forall t. Exp t -> Exp t
+|
+|      without annotation?
+
+IGNORE
+
+|      I'm impressed by what is achieved in this paper, but I wonder if it's
+| brittle. The art of the possible will always involve writing type
+| annotations for some functions -- it's not clear that the system here
+| allows an appropriate system of annotations, given that the only way to
+| bind type variables explicitly is the forall on type schemes in let -- how
+| are we to refer to type variables already in scope? Correspondingly, it's
+| not clear that Fig. 2 really does present the "natural" type system for
+| GADT programs. This paper certainly makes an interesting and useful
+| contribution, but there is clearly more to be said.
+
+Added a paragraph at end of Properties section discussing the issue with mentioning
+existential type variables.
+
+|      SECONDARY REVIEWER'S REPORT
+|
+|      Overview
+|
+|      The paper presents a type inference algorithm for programs involving
+| GADTs. The algorithm is decidable and proven sound and complete with
+| respect to a reasonably simple declarative specification. An
+| implementation of the algorithm is also outlined.
+|
+|      It's a well-written paper which does a good job of explaining some
+| quite technical ideas. The results are clear improvements over previous
+| results and the topic is interesting. I strongly recommend the paper be
+| accepted.
+|
+|      Detailed Comments
+|
+|      p1c1: a.o. ?
+
+FIXED
+
+|      p2c1: n should be n > 0 in definitions of f1 and f2
+
+FIXED
+
+|      p3 Fig3: (IMPL) \mathit{fv}
+
+FIXED
+
+|      p4c1 The data type declaration specifies [the] type of
+
+FIXED
+
+|      p5c1 In the description of the constraint solving procedure mention
+| that proper implication constraints will never become simple and cannot
+| affect each other (justifying solving them separately). This is rather
+| subtle and relies on the way the constraints are generated. For instance,
+| constraints like
+|
+|          {a ~ Bool} /\ [a] ({a ~ Bool} => ...)
+|
+|      will never be generated.
+
+IGNORE?
+
+|      p5 Fig4 The type inference algorithm is incorrect. Consider the
+| following expression:
+|
+|          \x -> case x of { K y -> y }
+|
+|        where K :: forall a. a ~ Bool => Bool -> T a.
+|
+|      The branch inference will infer
+|
+|
+|          x : ax |- K y -> y : T a -> Bool, [ax, a] (a ~ Bool => eps)
+|
+|      since x : ax, y : Bool |- y : Bool, eps. This results in the
+| expression being accepted as well-typed (with the type forall a. T a ->
+| Bool) instead of being rejected.
+|
+|      This problem can be fixed by creating a fresh unification variable
+| \beta for the right hand side of the branch and replacing F_e by F_e /\
+| \tau_e ~ \beta in the constraint returned by the (PAT) rule. Another
+| solution is to pass the type of a branch as inputs to the (PAT) rule
+| (which is what the prototype implementation is doing). The latter solution
+| avoids creating an extra unification variable which is immediately
+| constrained to be equal to the variable created in the (CASE) rule. This
+| is also the solution that seems to have been used to generate the
+| constraint for the example in 5.3.
+
+DONE (Some extra informal discussion necessary!)
+
+|      p6c2: This judgement should be though[t] of
+
+FIXED
+
+|      p7c1: instantiate any of the variables capture[d] in
+
+FIXED
+
+|      p7c2: \alpha_x should be \alpha in the substituted constraint in the
+| example.
+
+FIXED
+
+|      p8c2: t should be \tau in Theorem 7.3
+
+FIXED
+
+|      p10c1 You say that solveConstraints is the final step of type
+| inference and thus doesn't need to return a value. Why don't you need the
+| solution to the simple constraints? Have these already been solved and
+| solveConstraints just solves them again in order to solve the proper
+| constraints? Please explain.
+|
+|      p12c1: Notably, [s --> a] data constructor can bring
+
+FIXED
+
+| Review #2
+|
+|      Comments
+|
+|      SUMMARY:
+|
+|      The canonical type system for GADT does not enjoy the principal types
+| property. Adding GADTs to languages with type inference such as Haskell or
+| ML is therefore a difficult problem. There are two ways to recover
+| principal types:
+|
+|      - Extend the type algebra to offer more general types, in the form of
+| type schemes that are constrained by implications between type equalities.
+| However, an average programmer cannot cope with these kind of
+| specifications because they are too complicated. Besides, in that setting,
+| type inference is not tractable.
+|
+|      - Restrict the source language either by removing the problematic
+| implicit part of GADTs, guiding the type inference process in the space of
+| typing derivations by the means of type annotations ; or, by refusing to
+| look for typing derivations that rely on too complicated interaction
+| between typing contexts with different equational theories.
+|
+|      This paper follows the latter design choice. The proposed type system
+| forbids the communication between the typing of every pattern matching
+| that uses GADTs and the typing of its host expression. The communication
+| layer is realized by the shared unification variables present in two
+| typing environments. These variables are marked as untouchable: they
+| cannot be unified with a type refined by a pattern matching.
+|
+|      Following this idea, the typing inference problem is reduced to
+| solving typing constraints built upon type equalities, implications,
+| conjunctions and the introduction of universally bound variables,
+| existentially bound variables and the so-called untouchable variables. The
+| constraint solving process is layered to avoid left hand side of
+| implication constraints to contribute to the type of expressions outside
+| pattern matchings. The final inference engine specification is efficient
+| and so simple to implement that the authors are able to describe some
+| subtle optimisations in addition to the basic implementation description
+| (Section 8).
+|
+|      No serious language implementor can insist that the programmer
+| understands the internal details of a type inference algorithm, that is
+| why a declarative version of a type system is mandatory. This is the
+| purpose of Section 6. A restricted type system (RTS) is formalized. It can
+| be explained very easily to an Haskell or ML programmer if she wants to
+| know if its source code is well-typed: "First, imagine that your pattern
+| matching is replaced by a black-box (a call to an unknown function for
+| instance), has your expression (and its variables) the type you want?
+| Second, open the black-box, are you able to type-check the pattern
+| matching without backtrack on your initial assumptions? If the answer is
+| yes, your expression indeed has the type you need."
+|
+|      The authors offer a fair comparison with existing approaches: even if
+| their system does not clearly accept more well-typed programs than the
+| stratified approach or the wobbly types one, they point out that no adhoc
+| algorithmic mechanism has to be learnt by the programmer.
+|
+|      In the last section, the interaction between type classes and GADTs is
+| discussed. From the point of view of type inference, a straightforward
+| adaptation of the mechanism should be enough. Yet, formalizing the related
+| declarative type system is an open problem for the moment.
+|
+|      GENERAL ASSESSMENT:
+|
+|      As for me, the system of this paper is the simplest proposal ever made
+| to solve type inference for GADTs: the set of well-typed programs is
+| neatly defined to the programmer, the technical details are not too hard
+| to follow and the overall system, with all its good properties, seems
+| straightforward to implement. Although no idea is really new, the chosen
+| restriction seems to be good enough to preserve good properties without
+| unbearable constraints on the programmer's side. Hence, I recommend this
+| work to be presented at ICFP.
+|
+|      MORE SPECIFIC COMMENTS:
+|
+|      First, I would like to compare RTS and MLGX (Pottier and
+| Regis-Gianas).
+|
+|      In MLGX, benefits of GADTs are paid using explicit annotations: if the
+| programmer wants to use a type equality, she has to explicitly mention it
+| in the source code using a coercion. In other words, contrary to RTS, MLGX
+| accepts to look into pattern matchings (that use GADTs) to typecheck the
+| host expression. It will only interpret the lack of coercion as a will not
+| to use type equalities. This entails that the program of page 9 is
+| accepted in MLGX because 'h' is given type 'int' using standard
+| unification. (So, there are programs typeable by Ibis but not in their
+| system, is there a "carefully-chosen" example of program typeable in their
+| system but not in Ibis?)
+
+FIXED. Already addressed in the paper. Defaults to some type, which means
+that ambiguous programs may get a type, and more non-ambiguous ones too.
+
+|      Yet, if the programmer annotate 'h' with type 'int', then the term is
+| accepted by RTS. More generally, providing that the frontier (i.e. the
+| typing environment and the pattern matching) is given enough type
+| annotations, my intuition is that every typing derivations of the
+| unrestricted type system can be recovered. They should have a theorem like
+| that in the paper.
+
+Added a paragraph at end of Properties section discussing the issue with mentioning
+existential type variables.
+
+|      RTS is also far less verbose than MLGX and does not require a local
+| inference step in addition to the usual Hindley Milner algorithm, which
+| makes it better at least from a practical point of view.
+|
+|      Second, I did not understand some technicalities about the type
+| inference algorithm.
+|
+|      One of them is the reason that motivates the interleaving between
+| constraint generation and constraint solving. It does not make deep sense
+| to me because the size of constraint should be linear in the size of the
+| source program (from that point of view, the interleaving can be seen as
+| an optimisation but not as a necessity). Maybe the entire constraint could
+| be generated and solved carefully to force inferred type schemes to be ML
+| type schemes, not constrained ones, am I right?
+
+FIXED (added reference to Pottier&Remy, ATTAPL)
+
+|      I am also not able to figure out if it is straightforward to check for
+| the exhaustiveness of cases during type inference or to warn the user for
+| a dead code branch. Is that related to the fact that the left hand side of
+| implication is threaten in a very syntactic way, which seems to make it
+| impossible to distinguish between "int = int => C" and "epsilon => C"?
+
+FIXED Pointed out how dead code branches are detected in rule S-PImpl.
+
+|      Some more remarks.
+|
+|      There is nothing about the translation of the source language into the
+| internal language of GHC, i.e. system F with type equalities. Is that the
+| role of the constraint solver or is it planned to be done by another
+| compiler phase?
+
+FIXED Added a paragraph at the very end of the paper.
+
+|      The assertion that GADT type inference is undecidable should be make
+| more precise: this is true only in the original formalization where ML
+| type schemes are inferred, not when constrained type schemes are allowed.
+
+FIXED Qualified the sentence with ``in the unrestricted type system''
+(the unrestricted type system does not allow (equality-constrained type schemes)
+
+|      On page 6, first column, an 's' is missing in the sentence "it
+| includes F_2 of course [...]". 
+
+FIXED
+
+| On page 7, second column, 'R' is missing in
+| the judgment of the sentence "The toplevel typing judgment is C, \Gamma
+| \vdash e : \tau". 
+
+FIXED
+
+| On page 10, first column, "its" should be "it" in the
+| sentence "[...] that starts-off with the empty substitution and updates it
+| [...]". 
+
+FIXED
+
+| On page 10, second column, the word "we" is written twice.
+
+FIXED
+
+| Review #3
+|
+|      Comments
+|
+|      Abstract: a.o.? Among Others? Please spell it out.
+
+FIXED
+
+|      It's probably worth pointing out that once you have re-expressed the
+| type T it is no longer a GADT. And that you can always re-express GADTs
+| this way (assuming existentials).
+
+IGNORE
+
+|      p4: The bottom constraint should have Pair, not P.
+
+FIXED
+
+|      In section 4.3 you note that GADT type inference is undecidable. That
+| kinda contradicts the title of your paper. :)
+
+IGNORE
+
+|      I know that the "simple idea" that you start out with in section 4.4
+| is just a sketch. It's still not very clear what the simple idea means.
+| What does it mean to "unify under a constraint"? When are you under a
+| constraint? No doubt you have a precise meaning in mind, but I'm not sure
+| this conveys that meaning clearly.
+
+FIXED (added clarifying sentence about unifying under local constraint)
+
+|      In the constraint generation for 'let' you solve some constraint
+| locally, and wait with the other. Wouldn't it be possible to wait with all
+| of them, and then (once they are all solved) go back and simplify the
+| types for the 'let' expression? This seems like a less ad hoc way of
+| solving.
+
+IGNORE
+
+|      p6: s/though/thought/
+
+FIXED
+
+|      sec5.3: After applying the subst [\alpha_x := ...] wouldn't it yield
+| [\alpha, \beta] ... ?
+
+FIXED
+
+|      sec5.3: last sentence starts with a ,
+
+IGNORE (the comma comes after the formula)
+
+|      What are open type annotations?
+
+Added footnote with explanation.
+
+|      Why is the type checker using IORefs? That's very ugly, IMO. You
+| should use STRefs.
+
+IGNORE

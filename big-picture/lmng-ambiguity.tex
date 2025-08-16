@@ -1,0 +1,1973 @@
+%% \documentclass[nocopyrightspace,preprint,onecolumn,10pt]{sigplanconf}  % Horrible one-column style
+
+\documentclass[preprint,blockstyle]{sigplanconf}                          % Two-column style
+
+%% \usepackage{hyperref} 
+\usepackage{enumerate}
+\usepackage{abbrev}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{pstricks}
+\usepackage{latexsym} 
+%% less space consuming enumerates and itemizes
+\usepackage{mdwlist} 
+%% \usepackage{stmaryrd} 
+\usepackage{amsfonts} 
+\usepackage{amssymb} 
+\usepackage{bcptheorem}
+%% \usepackage{amsthm} 
+% Local packages
+\usepackage{code}
+
+\usepackage{url} 
+\usepackage{pgf}
+
+\newcommand{\text}[1]{\mbox{#1}}
+\usepackage{color} 
+
+\renewcommand{\phi}{\varphi} 
+
+%% \theoremstyle{definition}
+%% \newtheorem{example}{Example}[section]
+%% \theoremstyle{definition} 
+%% \newtheorem{definition}{Definition}[section]
+%% \theoremstyle{plain} 
+%% \newtheorem{theorem}{Theorem}[section]
+%% \newtheorem{lemma}[theorem]{Lemma}
+%% \newtheorem{proposition}[theorem]{Proposition}
+%% \newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\fuv}[1]{\textit{fuv}(#1)}
+\newcommand{\tv}[1]{\textit{tv}(#1)}
+\newcommand{\sconst}[1]{\widehat{#1}} 
+
+\newcommand{\MetaTv}{\text{MetaTv}}
+\newcommand{\TyVar}{\text{TyVar}}
+\newcommand{\Type}{\text{Type}}
+
+%% \setlength{\parskip}{0.35\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+\newcommand{\highlight}[1]{\colorbox{yellow}{\ensuremath{#1}}}
+
+\newcommand{\at}{@}
+
+\newcommand{\GenAll}{{\bf GenAll}}
+\newcommand{\NoQual}{{\bf NoQual}}
+\newcommand{\PartQual}{{\bf PartQual}}
+\newcommand{\NoGen}{{\bf NoGen}}
+
+\newcommand{\dleft}[1]{{\mathtt{left}}\;{#1}} 
+\newcommand{\dright}[1]{{\mathtt{right}}\;{#1}}
+\newcommand{\sym}[1]{{\mathtt{sym}}\;{#1}}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+
+\newcommand{\liftable}[1]{\Gamma \vdash #1\;{\tt liftable}}
+
+
+\newcommand{\checked}{{\color{red}\begin{center} \hrule $\uparrow$ {\bf checked -- checked -- checked} $\uparrow$ \vspace{3pt} \end{center} \hrule }} 
+
+\newcommand{\theThing}[1]{\textsc{lhm}(#1)}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Floats
+
+% \renewcommand{\textfraction}{0.1}
+% \renewcommand{\topfraction}{0.95}
+% \renewcommand{\dbltopfraction}{0.95}
+% \renewcommand{\floatpagefraction}{0.8}
+% \renewcommand{\dblfloatpagefraction}{0.8}
+
+%% \setlength{\floatsep}{16pt plus 4pt minus 4pt}
+%% \setlength{\textfloatsep}{16pt plus 4pt minus 4pt}
+
+% Figures should be boxed
+%    *** Uncomment the next two lines to box the floats *** 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+% Keep footnotes on one page
+\interfootnotelinepenalty=10000 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Indentation -- attention: works ok for ACM formatting
+%% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{defs}
+\input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.7ex}\raisebox{0.1ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\vdash^{\fiddle{\mathrm{poly}}}}
+\def\wtt{}  % Empty for now.  
+\def\wtp{\fiddle{pat}}
+\def\subs{\fiddle{sub\sigma}}
+\def\subr{\fiddle{sub\rho}}
+
+%% dimitris: unboxing relation
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\algs}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright^{\mathrm{poly}}$}}}\;}
+
+
+%% dimitris: stuff used in the proofs.tex
+\newcommand{\trans}[3]{[\![#1]\!]_{#2}^{#3}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+
+%% super-unification symbol, fills the whole
+\newcommand{\fills}{\ensuremath{<-}}
+
+
+% ``\returns{x}'' generate ``=> x;''
+% It's used in an algorithmic judgement like
+%    (S1,A1) |- t \returns{result} (S2,A2)
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+%%% different classes of meta-variables
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+
+\newcommand{\vbar}{\; | \;}
+
+\def\Laufer{L{\"a}ufer\xspace}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\xspace\triangleright\xspace} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\xs}{\ol{x}}
+\newcommand{\ys}{\ol{y}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\kappas}{\ol{\kappa}} 
+\newcommand{\iotas}{\ol{\iota}} 
+
+\newcommand{\xis}{\ol{\xi}}
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\rhos}{\ol{\rho}}
+\newcommand{\sigmas}{\ol{\sigma}}
+\newcommand{\bindany}[2]{#1{:}#2}
+\newcommand{\sid}{\forall a. a \to a} 
+\newcommand{\sall}{\forall a b. a \to b} 
+\newcommand{\hlist}[1]{[#1]} 
+\newcommand{\cbox}{\triangleleft}     %% controlled boxing 
+\newcommand{\ubox}{\blacktriangleright} %% uncontrolled uboxing 
+\newcommand{\nbox}{\succ}        %% box perhaps negative parts and skolemise perhaps positie parts  
+\newcommand{\disjoint}{ \# } 
+\newcommand{\tdtrans}[1]{ \leadsto #1} 
+\newcommand{\tctrans}{ \rightsquigarrow } 
+
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+\newcommand{\OutsideIn}{{\bf OutsideIn}\xspace}
+
+
+\newcommand{\unif}{\doteq} 
+\newcommand{\ienv}{\mathrm{I}}
+
+
+\newcommand{\soplus}{{\tiny \circ}}
+
+
+\newcommand{\anysubs}{|-^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{|-^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{|-^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{|-^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{|-^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{|-^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\dsksubsnew}{|-^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{|-^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+%% Weak Prenex conversion 
+%% (for strong prenex conversion I have just inlined pr(...) 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\prnew}[1]{pr(#1)}
+
+%% old \pr to mean full prenex conversion, only still 
+%% used by some lemmas in the appendix.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\pr}{\mathfrak{pr}}
+
+%% Typing relations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\wts{\fiddle{\mathsf{poly}}}
+\def\wtt{}
+\def\wtp{\fiddle{\mathsf{pat}}}
+\def\inst{\fiddle{\mathsf{inst}}}
+\def\instrho{\fiddle{\mathsf{inst\rho}}}
+\def\dsk{\fiddle{\mathsf{dsk}}}
+
+\newcommand{\wttnsd}{|-^{\wtt}_{\fiddle{\mathsf{nsd}}}}      % OL non syntax-dir
+\newcommand{\wttsd}{|-^{\wtt}_{\fiddle{\mathsf{sd}}}}        % OL syntax-dir
+\newcommand{\wtssd}{|-^{\wts}_{\fiddle{\mathsf{sd}}}}        % OL poly, syntax-dir 
+\newcommand{\wtthm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttdm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttsddm}{|-^{\fiddle{\mathsf{HM}}}_{\fiddle{\mathsf{sd}}}}       % DM syntax-dir 
+\newcommand{\wtssddm}{|-^{\fiddle{\mathsf{DM}}_{\fiddle{\mathsf{poly}}}}_{\fiddle{\mathsf{sd}}}} % DM poly syntax-dir 
+%% bidir system 
+\newcommand{\wttbdup}{|-^{\wtt}_{|^|}}
+\newcommand{\wttbddown}{|-^{\wtt}_{|v|}}
+\newcommand{\wttbddelta}{|-^{\wtt}_{\delta}}
+\newcommand{\wtsbdup}{|-^{\wts}_{|^|}}
+\newcommand{\wtsbddown}{|-^{\wts}_{|v|}}
+\newcommand{\wtsbddelta}{|-^{\wts}_{\delta}}
+
+\newcommand{\lti}{\textsc{lti}\xspace}
+
+\newcommand{\oln}[2]{\ol{#1}^{#2}}
+
+\newcommand{\FG}{F^{\mathsf{G}}}              % flat givens
+\newcommand{\FGs}{\ol{F}^{\mathsf{G}}} 
+\newcommand{\CG}{C^{\mathsf{G}}}              % canonical givens 
+\newcommand{\CGs}{\ol{C}^{\mathsf{G}}}
+\newcommand{\SW}{S^{\mathsf{W}}}              % source wanteds
+\newcommand{\SWs}{\ol{S}^{\mathsf{W}}} 
+\newcommand{\FW}{F^{\mathsf{W}}}              % flat wanteds
+\newcommand{\FWs}{\ol{F}^{\mathsf{W}}} 
+\newcommand{\CW}{C^{\mathsf{W}}}              % canonical wanteds
+\newcommand{\CWs}{\ol{C}^{\mathsf{W}}} 
+\newcommand{\PW}{P^{\mathsf{W}}}              % proper implication wanteds
+\newcommand{\PWs}{\ol{P}^{\mathsf{W}}} 
+\newcommand{\C}{C}              % canonical constraints
+\newcommand{\Cs}{\ol{C}} 
+
+\newcommand{\cgen}{\vdash_{\hspace{-3pt}g}}    % constraint generation
+\newcommand{\msolv}{\vdash_{\hspace{-3pt}m}}   % main solver
+\newcommand{\lsolv}{\vdash_{\hspace{-3pt}\tt simpl}}   % single level solver
+\newcommand{\precan}{\vdash_{\hspace{-3pt}\tt pre}}  % pre-canonicalizer
+\newcommand{\splitproper}{\vdash_{\hspace{-3pt}\tt split}}  % pre-canonicalizer
+\newcommand{\canon}{\vdash_{\hspace{-3pt}\tt can}}  % canonicalizer
+\newcommand{\isolv}{\vdash_{\hspace{-3pt}i}}   % interaction solver
+
+\newcommand{\precanarrow}{\rightsquigarrow}
+\newcommand{\canonarrow}{\rightsquigarrow}
+
+
+%% \subtitle{Doctoral Dissertation Proposal} 
+%% \department{Microsoft Research}
+%% \reportmonth{March}
+%% \reportyear{2009}
+
+% Just in case you have more then 3 committee members
+% \committeememberfour{Member4 Name}
+% \committeememberfive{Member5 Name}
+% \committeemembersix{Member6 Name}
+
+
+%
+% PDF Setup -- You should not need to change this
+%
+%% \hypersetup{
+%%     colorlinks,
+%%     linkcolor={blue},
+%%     citecolor={blue},
+%%     filecolor={black},
+%%     urlcolor={black},
+%%     pdftitle={\thetitle},
+%%     pdfauthor={\theauthor},
+%%     pdfsubject={Dissertation Proposal},
+%%     pdfkeywords={\theauthor},
+%%     pdfstartpage={1}
+%% }
+
+\usepackage{xspace} 
+\usepackage{natbib}
+\bibpunct();A{},
+\let\cite=\citep
+
+%% \renewcommand{\topfraction}{0.95}
+%% \renewcommand{\textfraction}{0.02}
+%% \renewcommand{\floatpagefraction}{0.8}
+
+
+\newcommand{\authornote}[3]{{\sc\color{#2} #1} {\color{#2}{#3}}}
+%% \renewcommand{\authornote}[3]{}
+\newcommand\tom[1]{\authornote{tom}{red}{#1}}
+\newcommand\ms[1]{\authornote{martin}{blue}{#1}}
+\newcommand\simon[1]{\authornote{simon}{red}{#1}}
+\newcommand\dv[1]{\authornote{dv}{blue}{#1}}
+
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}\xspace}
+
+
+\newcommand{\cast}[2]{{#1}\blacktriangleright{#2}}    % Term casting
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+\newcommand{\eqtype}[2]{{#1}\mathbin{\!\sim\!}{#2}}
+
+\newcommand{\len}[1]{\mid\!{#1}\!\mid}
+
+\newcommand{\turnst}{\mathrel{\vdash_{\hspace{-2pt}\tiny \tykind}}}
+\newcommand{\turnsc}[1]{\mathrel{\vdash_{\hspace{-2pt}\tiny \cokind}^{\hspace{-2pt}\tiny #1}}}
+
+\newcommand{\phis}{\ol{\phi}}
+\newcommand{\SND}{\textsc{snd}\xspace}
+\newcommand{\ANY}{\textsc{any}\xspace}
+
+\newcommand{\de}{d}
+
+\authorinfo{Dimitrios Vytiniotis}{Microsoft Research Cambridge, UK}{{\tt dimitris@microsoft.com}}
+\authorinfo{Simon Peyton Jones}{Microsoft Research Cambridge, UK}{{\tt simonpj@microsoft.com}}
+\authorinfo{Tom Schrijvers\thanks{Post-doctoral researcher of the Fund for Scientific Research - Flanders.}}{Katholieke Universiteit Leuven, Belgium}{{\tt tom.schrijvers@cs.kuleuven.be}}
+
+\newcommand{\simple}[1]{{\bf simp}[#1]} 
+\newcommand{\proper}[1]{{\bf prop}[#1]}
+\newcommand{\deferred}[2]{{\bf def}{[#1]}}
+
+
+\begin{document} 
+\makeatactive 
+%% \conferenceinfo{ICFP'09,} {August 31 -- September 2, 2009, Edinburg, Scotland.}
+%% \CopyrightYear{2009}
+
+\title{{\tt let} should not be generalized}
+
+\maketitle
+
+
+\begin{abstract}
+From the dawn of time, all derivatives of the classic Hindley-Milner type system
+have supported implicit generalisation of local @let@-bindings.
+Yet, as we will show, for more sophisticated type systems 
+implicit @let@-generalisation imposes a disproportionate complexity 
+burden.
+Moreover, it turns out that the feature is very seldom 
+used, so we propose to eliminate it.
+The payoff is a substantial simplification, both of the specification
+of the type system, and of its implementation.
+
+% Generalized algebraic datatypes (GADTs) and type functions are extremely useful for 
+% providing compile-time guarrantees about program correctness. However, coming up with 
+% a predictable and well-specified type inference algorithm in the presence of those features
+% is difficult. In previous work we showed how to perform type inference for GADTs alone,
+% where @let@-bound expressions may be generalized to get only constraint-free polymorphic types. 
+% 
+% In this paper we examine the feasibility of practical, sound and complete type inference for GADTs
+% and type functions depending on the type system's generalization choice for @let@-bound expressions.
+% Surprisingly, and contrary to Hindley-Milner and to our previous work, we discover that a practical, 
+% sound and complete implementation of type inference for GADTs and type functions is 
+% incompatible with local @let@-bound generalization.
+\end{abstract}
+
+\category{D.3.2}{Programming Languages}   
+                {Language Classifications}
+                [Functional Languages]
+\category{F.3.3}{Logics and Meanings of Programs}   
+                {Studies of Program Constructs}
+                [Type Structure]
+\terms
+Algorithms, Languages
+
+\keywords
+Haskell, type inference, type families, GADTs
+
+%===============================================================================
+\section{\theThing{X}}  \label{s:formal}
+\newcommand{\rwf}{\vdash^{\fiddle{\mathsf{\tiny R}}}}
+\newcommand{\fresh}[1]{#1\;\text{fresh}} 
+\newcommand{\upss}{\ol{\upsilon}}
+
+
+\begin{figure}
+\[\begin{array}{l}
+\begin{array}{llrl} 
+  \text{Constructors} & K & ::= & \ldots  \\ 
+                      & \nu & ::= & K \mid x \\ 
+  \text{Expressions} & e & ::= & \nu \mid \lambda x @.@ e \mid e_1\;e_2 \\
+   &  &   \mid  & @let@\;x = e_1\;@in@\;e_2  \\ 
+   &  &  \mid   & @let@\;x@::@\sigma = e_1\;@in@\;e_2 \\ 
+   &  &  \mid   & @case@\;e\;@of@ \{ \ol{K \xs \to e}\} \\
+  \text{Programs}    & M & ::= & \epsilon \mid @let@\;x = e,M \\ 
+                     &   &   \mid  & @let@\;x@::@\sigma = e,M \\
+  \text{Polytypes}   & \sigma & ::= & \forall\as @.@ Q \Rightarrow \tau \\
+  \text{Contexts}    & Q & ::= & \epsilon \mid Q_1,Q_2 \mid \eqtype{\tau_1}{\tau_2} \mid \ldots \\
+  \text{Monotypes}   & \tau,\upsilon & ::= & \alpha \mid a \mid @Int@ \mid @Bool@ \mid [\tau] \mid @T@\;\taus  \mid \ldots \\
+                     & \Gamma & ::= & \epsilon \mid (x{:}\sigma),\Gamma \\ 
+  \multicolumn{2}{l}{\text{Free type vars.}} & \multicolumn{2}{l}{ftv(\cdot)} \\ \\ 
+  \end{array}\\
+  \begin{array}{llrl}
+  \multicolumn{4}{l}{\Gamma_0: \text{Types of data constructors}} \\ 
+                     & K & @:@ & \forall \as @.@ Q_1 \Rightarrow \upss_1 \to @T@\;\as \\ 
+  \multicolumn{4}{l}{Q_0: \text{Top-level axiom scheme set}}  \\ 
+                     & \ldots  \\ \\ 
+  \text{Simple constraints} & Q & ::= & \epsilon \mid Q_1,Q_2 \mid \eqtype{\tau_1}{\tau_2} \mid \ldots \\
+  \text{Implication constr.} & C,D & ::= & \epsilon \mid C_1,C_2 \\ 
+                             &     & \mid   & [\taus](Q \supset C) \\
+  \text{Proper implications} & I & ::= & \epsilon \mid [\taus](Q \supset C) \mid I,I 
+  \end{array}
+\end{array}\]
+\caption{Syntax of \theThing{X}}\label{fig:syntax}
+\end{figure}
+
+
+\clearpage
+\section{Typing rules and constraint generation}
+
+The only difference between this and the original outside in type
+system specification is that here constraints are gathered instead of
+being inputs of the judgement. The reason is that for ambiguity tracking, 
+we need to make sure that the generated constraint is ``essential'' in the 
+derivation. We could enforce that in rule \rulename{rmain} with our old formulation
+(see Appendix of @let-must-not-generalize.tex@) but its' simpler if we gather up the
+constraints instead. This way, every bit of information is essential in the derivation.
+\dv{I hope!!!!!} 
+
+\begin{figure*}\small 
+\[\begin{array}{c} 
+%% \ruleform{\mu \in \{ \tau \mid inj(\tau) \}} \\ \\ 
+%% \begin{array}{lcl}
+%%    inj(\tau) & \Leftrightarrow & \forall\psi, dom(\psi) \subseteq ftv(\tau), \psi\tau \sim \tau \Vdash \psi
+%% \end{array}  \\ \\ 
+\ruleform{\Gamma \vdash e : \tau \mid Q \btr P} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma\Gamma_0
+  \end{array}
+  ------------------------------{nu}
+  \Gamma \vdash \nu : [\ol{a\mapsto\mu}]\tau_1 \mid [\ol{a\mapsto\mu}]Q_1 \btr \emptyset
+  ~~~~
+  \begin{array}{c} 
+    \Gamma \vdash e_1 : \tau \to \mu \mid Q_1 \quad
+    \Gamma \vdash e_2 : \tau \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{app} 
+    \Gamma \vdash e_1\;e_2 : \mu \mid Q_1Q_2 \btr P_1P_2
+  ~~~~
+  \begin{array}{c}
+    \Gamma,(x{:}\mu) \vdash e : \tau \mid Q \btr P 
+  \end{array} 
+  ---------------------------------------{abs} 
+    \Gamma \vdash \lambda x @.@ e : \mu \to \tau \mid Q \btr P 
+  ~~~~~
+  \begin{array}{c} 
+    \Gamma \vdash e : \tau \mid Q \btr P
+  \end{array} 
+  -------------------------------------{eq}
+    \Gamma \vdash e : \mu \mid (Q \land \tau \sim \mu) \btr P
+  ~~~~
+  \begin{array}{c} 
+   \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad
+   \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{let} 
+   \Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%    \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad ftv(\tau_1) = \emptyset
+%%    \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{leta} 
+%%   \Gamma \vdash @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+  ~~~~~
+  \begin{array}{c}     
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1 \quad Q_1 \neq \epsilon \lor \as \neq \epsilon  \\ 
+    P_1 = \{ <Q_1;\epsilon;e_1;\tau_1> \} \quad 
+    \Gamma,(x{:}\sigma_1) \vdash e_2 : \tau_2 \mid Q \btr P_2 
+  \end{array} 
+  ---------------------------------------{gleta} 
+  \Gamma \vdash @let@\;x\;@::@\;\sigma_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q \btr P_1P_2
+  ~~~~ 
+  \begin{array}{c} 
+    \Gamma \vdash e : @T@\;\ol{\mu} \mid Q \btr P \quad K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0 \\ 
+    P_i = \{<[\ol{a \mapsto \mu}]Q_i;(\ol{x{:}[\ol{a \mapsto \mu}]\upsilon}); e_i; \mu_r>\} \vspace{1pt}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+   \Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \mu_r \mid Q \btr P\ol{P_i}
+  \end{array} 
+\endprooftree \\ \\ 
+
+\begin{array}{cc} 
+\ruleform{\Gamma \vdash^{\fiddle{max}} e : \tau \mid Q \btr P}        & 
+\ruleform{Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta}       \\ \\  
+\prooftree
+  \begin{array}{l} 
+     \Gamma \vdash e : \tau \mid Q \btr P  \\  
+     \forall Q_1,P_1,\tau_1,  \Gamma \vdash e : \tau_1 \mid Q_1 \btr P_1 \Longrightarrow \\ 
+     \qquad \exists\phi \# Q_1,\Gamma,\tau_1, Q_1 \Vdash \phi Q \land \phi\tau \sim \tau_1 \text{ and } P_1 = \phi P
+   \end{array}  
+ ------------------------------------------------{max} 
+   \Gamma \vdash^{\fiddle{max}} e : \tau \mid Q \btr P 
+\endprooftree & 
+\prooftree
+  \begin{array}{l} \ \\ 
+  dom(\theta) \# <Q_0;Q;\taus> \\ Q_0Q \Vdash \theta Q_1 \quad Q_0QQ_1 \Vdash \theta
+  \end{array}
+ ---------------------------------------------------------------------{sat-unamb}
+   Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta
+\endprooftree 
+\end{array} \\ \\ 
+\ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+\prooftree
+   \begin{array}{c} \ \\ \ \\ \phantom{Q} 
+   \end{array} 
+   ----------------{nil}
+   Q_0;\Gamma \vdash \epsilon 
+   ~~~~                     
+   \begin{array}{l} 
+     \Gamma \vdash^{\fiddle{max}} e : \tau \mid Q \btr P \quad Q_0Q_r;[\epsilon] \Vdash Q \leftrightarrow \theta \quad Q_0Q \Vdash Q_r \\
+     \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i  \\ 
+     Q_0;\Gamma,(x{:}\forall\as @.@ Q_r \Rightarrow \theta\tau) \vdash M \vspace{1pt}
+   \end{array} 
+   -----------------------------{bnd} 
+   Q_0;\Gamma \vdash @let@\;x = e,M 
+   ~~~~ 
+   \begin{array}{c} \ \\ 
+   Q_0;Q;\Gamma \rwf e : \tau \\
+   Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \vdash M \vspace{1pt}
+   \end{array} 
+   ------------------------------{abnd} 
+   Q_0;\Gamma \vdash @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+\endprooftree \\ \\ 
+\ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ \
+\prooftree
+      \begin{array}{l}
+   \Gamma \vdash^{\fiddle{max}} e : \tau_1 \mid Q_1 \btr P \\ 
+   Q_0;Q;[\Gamma,\tau] \Vdash Q_1 \land \tau_1 \sim \tau \leftrightarrow \theta \\ 
+   \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i 
+      \end{array}  
+   ----------------------------------------------------------------{rmain} 
+         Q_0;Q;\Gamma \rwf e : \tau 
+\endprooftree \\ \\ 
+ \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+  \text{\ldots parameter X proof theory \ldots} \\
+\end{array}\] 
+\caption{Main typing rules of \theThing{X}}\label{fig:type-system}
+\end{figure*} 
+
+
+
+
+%% \begin{figure*}\small 
+%% \[\begin{array}{c} 
+%% \ruleform{Q;\Gamma \vdash e : \tau \btr P} \\ \\ 
+%% \prooftree
+%%   \begin{array}{c} 
+%%    (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0 \\
+%%    Q \models [\ol{a \mapsto \upsilon}]Q_1 \quad @inj@(\ol{\upsilon}) 
+%%   \end{array}
+%%   ------------------------------{nu}
+%%   Q;\Gamma \vdash \nu : [\ol{a\mapsto\upsilon}]\tau_1 \btr \emptyset
+%%   ~~~~
+%%   \begin{array}{c} 
+%%     Q;\Gamma \vdash e_1 : \tau \btr P_1 \quad @inj@(\tau_2) \\   
+%%     Q;\Gamma \vdash e_2 : \tau_1 \btr P_2 \quad Q \models \tau \sim \tau_1 \to \tau_2  
+%%   \end{array} 
+%%   ---------------------------------------{app} 
+%%     Q;\Gamma \vdash e_1\;e_2 : \tau_2 \btr P_1\cup P_2 
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%     Q;\Gamma,(x{:}\tau_1) \vdash e : \tau_2 \btr P \quad @inj@(\tau_1)
+%%   \end{array} 
+%%   ---------------------------------------{abs} 
+%%   Q;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P 
+%%   ~~~~
+%%   \begin{array}{c} 
+%%     Q;\Gamma \vdash e : \tau_1 \btr P \quad @inj@(\tau_2) 
+%%   \end{array} 
+%%   -------------------------------------{eq}
+%%   Q;\Gamma \vdash e : \tau_2 \btr P 
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%   Q;\Gamma \vdash e_1 : \tau_1 \btr P_1 \\
+%%   Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{let} 
+%%   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+%%   ~~~~
+%%   \begin{array}{c} 
+%%    Q;\Gamma \vdash e_1 : \tau \btr P_1 \quad Q \models \tau \sim \tau_1 \\ 
+%%    Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{leta} 
+%%   Q_1Q_2;\Gamma \vdash @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+%%   ~~~~~
+%%   \begin{array}{c}     
+%%     \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1 \quad Q_1 \neq \epsilon \lor \as \neq \epsilon  \quad \as \cap ftv(Q,\Gamma) = \emptyset \\ 
+%%     P_1 = \{ <Q_1;\epsilon;e_1;\tau_1> \} \quad 
+%%     Q;\Gamma,(x{:}\sigma_1) \vdash e_2 : \tau_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{gleta} 
+%%   Q;\Gamma \vdash @let@\;x\;@::@\;\sigma_1 = e_1\;@in@\;e_2 : \tau_2 \btr P_1\cup P_2
+%%   ~~~~ 
+%%   \begin{array}{c} 
+%%     Q;\Gamma \vdash e : @T@\;\taus \btr P \quad K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0 \\ 
+%%     @inj@(\taus,\tau_r) \quad P_i = \{<[\ol{a \mapsto \tau}]Q_i;(\ol{x{:}[\ol{a \mapsto \tau}]\upsilon}); e_i; \tau_r>\} \vspace{1pt}
+%%   \end{array} 
+%%   --------------------------------------------------------------------------{gcase} 
+%%   \begin{array}{l} 
+%%    Q;\Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \tau_r \btr P \cup (\bigcup P_i)
+%%   \end{array} 
+%% \endprooftree
+%% \end{array}\] 
+%% \caption{Main typing rules of \theThing{X}}\label{fig:type-system}
+%% \end{figure*} 
+
+
+
+
+\begin{figure}\small
+\[\begin{array}{c}
+%   \begin{array}{llrl} 
+%   \text{Unification variables} & \alpha,\beta & \\ 
+%   \text{Monotypes}
+%                      & \tau,\upsilon & ::= & \ldots \mid \alpha  \\ 
+%   \text{Free unification variables}  & fuv(\cdot) \\
+%   \text{Algorithm constraints} & C   & ::= & Q \mid [\alphas](Q \supset C) \mid C_1,C_2 
+% \end{array} \\ \\ 
+\ruleform{\Gamma \alg e : \tau ~~> C} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   \alphas \# fuv(\Gamma) \quad 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0 
+  \end{array}
+  ------------------------------{nu}
+  \Gamma \alg \nu : [\ol{a\mapsto\alpha}]\tau_1 ~~> [\ol{a\mapsto\alpha}]Q_1 \mid \alphas
+  ~~~~~
+  \begin{array}{c}
+    \Gamma \alg e_1 : \tau_1 ~~> C_1 \mid \alphas_1 \quad \Gamma \alg e_2 : \tau_2 ~~> C_2 \mid \alphas_2 \vspace{1pt}
+  \end{array} 
+  ---------------------------------------{app} 
+   \Gamma \alg e_1\;e_2 : \alpha ~~> C_1,C_2, \tau_1 \sim \tau_2 \to \alpha \mid \alphas_1\uplus\alphas_2\uplus\alpha
+  ~~~~~
+  \begin{array}{c} \alpha \notin fuv(\Gamma) \quad 
+    \Gamma,(x{:}\alpha) \alg e : \tau ~~> C \mid \alphas 
+  \end{array} 
+  ---------------------------------------{abs} 
+    \Gamma \alg \lambda x @.@ e : \alpha \to \tau ~~> C \mid \alphas\uplus\alpha 
+  ~~~~~ 
+  \begin{array}{c} 
+  \Gamma \alg e_1 : \tau_1 ~~> C_1 \mid \alphas_1 \\
+  \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2 \mid \alphas_2
+  \end{array} 
+  ---------------------------------------{let} 
+  \Gamma \alg @let@\;x = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2 \mid \alphas_1\uplus\alphas_2
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%    \Gamma \alg e_1 : \tau ~~> C_1 \mid \alphas_1 \\
+%%    \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2 \mid \alphas_2
+%%   \end{array} 
+%%   ---------------------------------------{leta} 
+%%   \Gamma \alg @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2 , \tau \sim \tau_1 \mid \alphas_1\uplus\alphas_2
+  ~~~~~
+  \begin{array}{c} 
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \quad Q_1 \neq \epsilon \lor \as \neq \epsilon \\ 
+    \Gamma \alg e_1 : \tau ~~> C \mid \alphas_1 \\ C_1 = [\Gamma](Q_1 \supset C \land \tau \sim \tau_1) \\ 
+    \Gamma,(x{:}\sigma_1) \alg e_2 : \tau_2 ~~> C_2 \mid \alphas_2
+  \end{array} 
+  ---------------------------------------{gleta} 
+    \Gamma \alg @let@\;x\;@::@ \sigma_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1,C_2 \mid \alphas_1\uplus\alphas_2
+  ~~~~~
+  \begin{array}{c} 
+    \Gamma \alg e : \tau ~~> C \mid \alphas \quad 
+    \beta,\gammas \# \Gamma \quad D = (@T@\;\gammas \sim \tau),C   \\ 
+    \begin{array}{l} 
+      K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as  \in \Gamma_0 \\
+      \Gamma,(\ol{x{:}[\ol{a \mapsto \gamma}]\upsilon}) \alg e_i : \tau_i ~~> C_i \mid \alphas_i \\ 
+      D_i  = [\Gamma,\beta,@T@\;\gammas]([\ol{a \mapsto \gamma}]Q_i \supset C_i \land \tau_i \sim \beta)  \\ 
+      \alphas_r = \alphas \uplus (\biguplus\alphas_i) \uplus \beta,\gammas 
+    \end{array}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+    \Gamma \alg @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \beta ~~> D,\ol{D_i} \mid \alphas_r
+  \end{array} 
+\endprooftree\end{array}\] 
+\caption{Constraint generation}\label{fig:constraint-generation} 
+\end{figure} 
+
+%% \clearpage 
+%% \section{Top-level typing and algorithmic rules}  \label{s:solver-props}
+
+\begin{figure} 
+\[\begin{array}{c} 
+\ruleform{Q_0;\Gamma \alg M } \\ \\ 
+\prooftree
+   \begin{array}{c} 
+   \end{array} 
+  ---------------------------------{empty} 
+   Q_0;\Gamma \alg \epsilon 
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \tau ~~> C \mid \gammas \\ 
+   Q_0;\epsilon;\epsilon \vdash solve(C) ~~> Q;\theta \\ 
+   \fresh{\as} \quad \alphas = fuv(\theta\tau,Q) \\
+   Q_0;\Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg M
+   \end{array} 
+  ---------------------------------{bind} 
+   Q_0; \Gamma \alg @let@\;x = e,M
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \upsilon ~~> C \mid \gammas \\ 
+   Q_0;Q;\epsilon \vdash solve(C \land \upsilon \sim \tau) ~~> \epsilon;\theta \\ 
+   Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \alg M
+   \end{array} 
+   ---------------------------------------------{abind}
+   Q_0;\Gamma \alg @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+\endprooftree \\ \\ 
+   \ruleform{Q_0;Q_{given};\taus_{untch} \vdash solve(C_{wanted}) ~~> Q_{residual};\theta} \\ \\ 
+   \prooftree
+        \begin{array}{l} 
+            Q_0;Q_g;\taus \vdash flatS(\simple{C}){~~>}Q_r;\theta \\ 
+%%              \highlight{\hspace{-4pt}
+%%                \begin{array}{l} 
+%%             \betas = fuv(\simple{Q_r},\theta\tau_{in}) - \alphas \\ 
+%%             \psi = [\ol{\beta \mapsto a_1}] \quad \psi^\star = [\ol{\beta \mapsto a_2}] \\ 
+%%             Q_0; Q_g \land \psi Q_r \land \psi^\star Q_r  \land (\psi\theta\tau_{in} {\sim} \psi^\star\theta\tau_{in});\alphas \\ 
+%%             \qquad\qquad\qquad \vdash flatS(\ol{a_1 \sim a_2}) {~~>} \epsilon;\epsilon 
+%%                \end{array}} \\ 
+%% Ambiguity check 
+%%             \highlight{
+%%               \begin{array}{l} 
+%%                 \betas = fuv(\simple{C},\tau) - \alphas \quad \fresh{\as_1,\as_2} \\
+%%                  \psi = [\ol{\beta \mapsto a_1}] \quad \psi^\star = [\ol{\beta \mapsto a_2}] \\ 
+%%                  Q_0;Q_g,\simple{\psi C},\simple{\psi^\star C},\psi\tau \sim \psi^\star\tau;\alphas \\ 
+%%                  \quad\quad\quad\quad \vdash flatS(\ol{a_1 \sim a_2}) ~~> \epsilon;\epsilon 
+%%               \end{array}} \\ 
+            \forall ([\taus_i](Q_i \supset C_i) \in \proper{\theta C}), \\ 
+            \quad Q_0;Q_gQ_rQ_i;\taus\taus_i \vdash solve(C_i) ~~> \epsilon;\theta_i
+        \end{array} 
+        ----------------------------------------------------{solve} 
+            Q_0;Q_g;\taus \vdash solve(C) ~~> Q_r;\theta
+   \endprooftree  \\ \\ 
+   \ruleform{Q_0;Q_{given};\taus_{untch} \vdash flatS(Q_{wanted}) ~~> Q_{residual};\theta} \\ \\ 
+         \text{\ldots parameter X solver \ldots } 
+\end{array}\] 
+\caption{Top-level algorithmic rules}\label{fig:alg-toplevel}
+\end{figure}
+
+%% \newcommand{\maxwf}{\vdash^\fiddle{\mathrm{max}}} 
+
+%% \begin{figure*}\small 
+%% \[\begin{array}{c}
+%% \begin{array}{cc} 
+%% \ruleform{Q_0;Q;[\taus] \Vdash \exists(Q_1)}        & 
+%% \ruleform{Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta}       \\ \\  
+%% \prooftree
+%%   dom(\theta) \# <Q_0;Q;\taus> \quad Q_0Q \Vdash \theta Q_1
+%%  ------------------------------------------------{sat} 
+%%    Q_0;Q;[\taus] \Vdash \exists(Q_1)
+%% \endprooftree & 
+%% \prooftree
+%%   dom(\theta) \# <Q_0;Q;\taus> \quad Q_0Q \Vdash \theta Q_1 \quad Q_0QQ_1 \Vdash \theta
+%%  ---------------------------------------------------------------------{sat-unamb}
+%%    Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta
+%% \endprooftree 
+%% \end{array} \\ \\ 
+%% \ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+%% \prooftree
+%%    \begin{array}{c} \ \\ \ \\ \ \\ \phantom{Q} 
+%%    \end{array} 
+%%    ----------------{empty}
+%%    Q_0;\Gamma \vdash \epsilon 
+%%    ~~~~                     
+%%    \begin{array}{l} 
+%%      \Gamma \vdash e : \tau \mid Q \btr P \quad Q_0Q_r;[\epsilon] \Vdash Q \leftrightarrow \theta \\ 
+%%      \forall Q_2,\tau_2,P_2, \Gamma \vdash  e : \tau_2 \mid Q_2 \btr P_2 \Longrightarrow \\
+%%      \qquad\qquad \exists\phi, Q_0Q_2  \models \phi(Q) \land (\phi\tau  \sim \tau_2) \\ 
+%%      Q_0;Q_r;\Gamma \rwf e : \theta\tau \quad 
+%%      Q_0;\Gamma,(x{:}\forall\as @.@ Q_r \Rightarrow \theta\tau) \vdash M \vspace{1pt}
+%%    \end{array} 
+%%    -----------------------------{bind} 
+%%    Q_0;\Gamma \vdash @let@\;x = e,M 
+%%    ~~~~ 
+%%    \begin{array}{c} \ \\ \ \\ 
+%%    Q_0;Q,\Gamma \rwf e : \tau \\
+%%    Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \vdash M \vspace{1pt}
+%%    \end{array} 
+%%    ------------------------------{abind} 
+%%    Q_0;\Gamma \vdash @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+%% \endprooftree \\ \\ 
+%% \ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ \
+%% \prooftree
+%%       \begin{array}{l}
+%%        \Gamma \vdash e : \tau_1 \mid Q_1 \btr P \quad Q_0Q;[\Gamma,\tau] \Vdash \exists(Q_1 \land \tau \sim \tau_1) \\ 
+%%        \forall Q_2,P_2 \\ 
+%%        \quad \Gamma \vdash e : \tau_2 \mid Q_2 \btr P_2 \text{ and } Q_0Q_g;[\Gamma,\tau] \Vdash \exists(Q_2 \land \tau \sim \tau_2) \Rightarrow \\ 
+%%        \quad\quad \exists\phi, Q_0Q;[\Gamma,\tau] \models Q_2 \land \tau_2 \sim \tau \leftrightarrow \phi \text{ and \ldots } 
+%%       \end{array}  
+%%    ----------------------------------------------------------------{rmain} 
+%%          Q_0;Q;\Gamma \rwf e : \tau 
+%% %%     Q_1;\Gamma \vdash^{\fiddle{max}} e : \tau_1 \btr P_1 \quad Q_0 \Vdash dom(\theta) \# <Q;\Gamma,\tau> \\ 
+%% %%     Q_0Q \Vdash \theta Q_1 \land \tau \sim \theta\tau_1 \\ 
+%% %%     \forall\phi \# <Q;\Gamma;\tau>, Q_0Q \Vdash dom(\phi) \subseteq Q_1 \land \tau{\sim}\tau_1 \land \\ 
+%% %%     \quad Q_0Q \models \phi Q_1{\land}\tau{\sim}\phi\tau_1 \Longrightarrow Q_0Q{\land}Q_1{\land}\tau{\sim}\tau_1 \Vdash \phi \\ 
+%% %%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}Q\theta Q_i{;}\Gamma\theta\Gamma_i \rwf e_i{:}\theta\tau_i \\
+%% %% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%% %% %%    \forall Q_2,\tau_2,P_2, Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \\
+%% %% %%      \quad \exists \phi, dom(\phi){\#}<Q_2,\Gamma,\tau_2> \land Q_2 \Vdash \phi Q_1 \land \phi\tau_1 {\sim} \tau_2
+%% %% %%      \qquad Q_1 \Vdash \psi Q_2 \land \psi\tau_2 \sim \tau_1 \Longrightarrow{\cal U}(Q_2 {\Rightarrow} \tau_2) \\ 
+%% %% %%    \text{where } dom(\psi) \# ftv(Q,\Gamma,\tau) 
+%% %% %%     \highlight{
+%% %% %%        \begin{array}{l}
+%% %% %%            Q_0Q \vdash \forall\bs @.@ Q_2 {\Rightarrow} \tau_2 \preceq \forall\as @.@ Q_1 {\Rightarrow} \tau_1  \Longrightarrow \\ 
+%% %% %%           \quad\quad\quad\quad\quad unamb(Q_0;Q;\Gamma;Q_2 \Rightarrow \tau_2)  
+%% %% %%        \end{array}} \\ 
+%% %% %%    \text{where } \bs = ftv(Q_2,\tau_2) - ftv(Q,\Gamma)
+%% %%   \end{array} 
+%% %%   ----------------------------------------{rmain}
+%% %%   Q_0;Q;\Gamma \rwf e : \tau 
+%% %% \endprooftree  
+%% %% \\ \\ 
+%% %%  \ruleform{ P_1 \sim P_2 } \\ \\ 
+%% %%  \prooftree
+%% %%   \phantom{e} 
+%% %%   -----------------{empty}
+%% %%     \epsilon \sim \epsilon 
+%% %%   ~~~~~ 
+%% %%   \begin{array}{c} 
+%% %%    P_1 \sim P_2  \quad Q_1 \Vdash Q_2 \quad Q_2 \Vdash Q_1 \\ 
+%% %%    \Gamma_1 \sim \Gamma_2  \quad \tau_1 \sim \tau_2 
+%% %%   \end{array} 
+%% %%   -----------------------------------------------------------------------{one} 
+%% %%    <Q_1;\Gamma_1;e;\tau_1>\cup P_1 \sim <Q_2;\Gamma_2;e;\tau_2> \cup P_2
+%%  \endprooftree \\ \\ 
+%%  \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+%%   \text{\ldots parameter X proof theory \ldots} \\
+%% \end{array}\] 
+%% \caption{Top-level typing rules}\label{fig:typing-top} 
+%% \end{figure*} 
+
+
+
+%% \begin{figure*}
+%% \[\begin{array}{c}
+%% \ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+%% \prooftree
+%%    \begin{array}{c} 
+%%    \end{array} 
+%%    ----------------{empty}
+%%    Q_0;\Gamma \vdash \epsilon 
+%%    ~~~~~ 
+%%    \begin{array}{l} 
+%%      Q_0;Q_1;\Gamma \rwf e : \tau_1 \mid <Q_1 \Rightarrow \tau_1> \quad \as = ftv(\tau_1,Q_1) \\     
+%% %%      \forall Q,\tau,P, Q;\Gamma \vdash e : \tau \btr P \Longrightarrow \\ 
+%% %%      \quad Q_0Q  \Vdash [\ol{a \mapsto \upsilon}]Q_1 \land [\ol{a\mapsto\upsilon}]\tau_1 \sim \tau \\ 
+%% %%     \forall Q',\tau', Q';\Gamma \rwf e : \tau' \Longrightarrow 
+%%      Q_0;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash M \vspace{1pt}
+%%    \end{array} 
+%%    -----------------------------{bind} 
+%%    Q_0;\Gamma \vdash @let@\;x = e,M 
+%%    ~~~~~ 
+%%    \begin{array}{c}
+%%    Q_0;Q,\Gamma \rwf e : \tau \mid <Q_1 \Rightarrow \tau_1> \\ 
+%%    Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \vdash M \vspace{1pt}
+%%    \end{array} 
+%%    ------------------------------{abind} 
+%%    Q_0;\Gamma \vdash @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+%% \endprooftree \\ \\ 
+%% \ruleform{Q_0;Q;\Gamma \rwf e : \tau \mid <Q_1 \Rightarrow \tau_1>} \\ \\ 
+%% \prooftree
+%%   \begin{array}{l} 
+%%        Q_1;\Gamma \vdash e : \tau_1 \btr P_1 \quad Q_0Q \Vdash Q_1 \land \tau \sim \tau_1 \\ 
+%%        \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}QQ_i{;}\Gamma\Gamma_i \rwf e_i{:}\tau_i \mid <\_ \Rightarrow \_> \\
+%% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%%       \highlight{\hspace{-7pt}\begin{array}{l} 
+%%       \forall Q_2,P_2, Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \land \\ 
+%%       \quad (\exists\theta\#<Q,\Gamma,\tau>, Q_0Q \Vdash \theta Q_2 \land \theta\tau_2 \sim \tau) \Rightarrow \\ 
+%%       \quad\quad \exists\phi{\#}<Q_2,P_2,\tau_2,\Gamma,\tau> \land Q_2 \land \tau_2 \sim \tau {\Vdash}\phi Q_1 \land \phi\tau_1 \sim \tau_2 \land Q_2 \land \tau_2 \sim \tau \Vdash P_2{\sim}\phi P_1
+%%       \end{array}} 
+%%       \end{array} 
+%%       ----------------------------------------------------------------{rmain} 
+%%          Q_0;Q;\Gamma \rwf e : \tau \mid <Q_1 \Rightarrow \tau_1> 
+%% %%     Q_1;\Gamma \vdash^{\fiddle{max}} e : \tau_1 \btr P_1 \quad Q_0 \Vdash dom(\theta) \# <Q;\Gamma,\tau> \\ 
+%% %%     Q_0Q \Vdash \theta Q_1 \land \tau \sim \theta\tau_1 \\ 
+%% %%     \forall\phi \# <Q;\Gamma;\tau>, Q_0Q \Vdash dom(\phi) \subseteq Q_1 \land \tau{\sim}\tau_1 \land \\ 
+%% %%     \quad Q_0Q \models \phi Q_1{\land}\tau{\sim}\phi\tau_1 \Longrightarrow Q_0Q{\land}Q_1{\land}\tau{\sim}\tau_1 \Vdash \phi \\ 
+%% %%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}Q\theta Q_i{;}\Gamma\theta\Gamma_i \rwf e_i{:}\theta\tau_i \\
+%% %% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%% %% %%    \forall Q_2,\tau_2,P_2, Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \\
+%% %% %%      \quad \exists \phi, dom(\phi){\#}<Q_2,\Gamma,\tau_2> \land Q_2 \Vdash \phi Q_1 \land \phi\tau_1 {\sim} \tau_2
+%% %% %%      \qquad Q_1 \Vdash \psi Q_2 \land \psi\tau_2 \sim \tau_1 \Longrightarrow{\cal U}(Q_2 {\Rightarrow} \tau_2) \\ 
+%% %% %%    \text{where } dom(\psi) \# ftv(Q,\Gamma,\tau) 
+%% %% %%     \highlight{
+%% %% %%        \begin{array}{l}
+%% %% %%            Q_0Q \vdash \forall\bs @.@ Q_2 {\Rightarrow} \tau_2 \preceq \forall\as @.@ Q_1 {\Rightarrow} \tau_1  \Longrightarrow \\ 
+%% %% %%           \quad\quad\quad\quad\quad unamb(Q_0;Q;\Gamma;Q_2 \Rightarrow \tau_2)  
+%% %% %%        \end{array}} \\ 
+%% %% %%    \text{where } \bs = ftv(Q_2,\tau_2) - ftv(Q,\Gamma)
+%% %%   \end{array} 
+%% %%   ----------------------------------------{rmain}
+%% %%   Q_0;Q;\Gamma \rwf e : \tau 
+%% %% \endprooftree  
+%% %% \\ \\ 
+%% %%  \ruleform{ P_1 \sim P_2 } \\ \\ 
+%% %%  \prooftree
+%% %%   \phantom{e} 
+%% %%   -----------------{empty}
+%% %%     \epsilon \sim \epsilon 
+%% %%   ~~~~~ 
+%% %%   \begin{array}{c} 
+%% %%    P_1 \sim P_2  \quad Q_1 \Vdash Q_2 \quad Q_2 \Vdash Q_1 \\ 
+%% %%    \Gamma_1 \sim \Gamma_2  \quad \tau_1 \sim \tau_2 
+%% %%   \end{array} 
+%% %%   -----------------------------------------------------------------------{one} 
+%% %%    <Q_1;\Gamma_1;e;\tau_1>\cup P_1 \sim <Q_2;\Gamma_2;e;\tau_2> \cup P_2
+%%  \endprooftree \\ \\ 
+%%  \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+%%   \text{\ldots parameter X proof theory \ldots} \\
+%% \end{array}\] 
+%% \caption{Top-level typing rules with output type}\label{fig:typing-top} 
+%% \end{figure*} 
+
+
+
+
+%% \begin{figure}
+%% \[\begin{array}{c}\prooftree
+%%     \begin{array}{l}  
+%%     Q_1;\Gamma \vdash e : \tau \btr P_1 \quad Q_0Q \Vdash Q_1 \\ 
+%%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}QQ_i{;}\Gamma\Gamma_i \rwf e_i{:}\tau_i \\
+%% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%%     \highlight{\hspace{-8pt}
+%%     \begin{array}{l}
+%%        Q_2;\Gamma \vdash^{\fiddle{max}} e : \tau_2 \btr P_2 \quad
+%%        Q_0 \Vdash dom(\theta) \# <Q,\Gamma,\tau> \\  Q_0Q \Vdash Q_2{\land}(\tau{\sim}\tau_2) \leftrightarrow \hat{\theta} 
+%%           \quad Q_0Q \Vdash \theta P_2 \sim P_1
+%%     \end{array}}
+%%     \end{array} 
+%%     ----------------------------------------------------------------{rmain} 
+%%        Q_0;Q;\Gamma \rwf e : \tau 
+%% \endprooftree\end{array}\]
+%% \caption{Simpler recursive typing rule} 
+%% \end{figure} 
+
+
+%% \begin{figure*}
+%% \[\begin{array}{c}\prooftree
+%%     \begin{array}{l} 
+%%        \text{\bf Working currently!!!}  \\ 
+%%        Q_1;\Gamma \vdash e : \tau \btr P_1 \quad Q_0Q \Vdash Q_1 \\ 
+%%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}QQ_i{;}\Gamma\Gamma_i \rwf e_i{:}\tau_i \\
+%% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%%     \highlight{\begin{array}{l} 
+%%     \forall Q_2,P_2, Q_2;\Gamma \vdash e : \tau \btr P_2 \land \\ 
+%%     \quad (\exists\theta \# <Q,\Gamma,\tau>, Q_0Q \Vdash \theta Q_2) \Rightarrow \exists\phi{\#}<Q,\Gamma,\tau> \land Q_2{\Vdash}\phi Q_1 \land P_2 \sim \phi P_1
+%%     \end{array}} 
+%%     \end{array} 
+%%     ----------------------------------------------------------------{rmain} 
+%%        Q_0;Q;\Gamma \rwf e : \tau 
+%% %%     ~~~~~ 
+%% %%     \begin{array}{l} 
+%% %%        \text{\bf this one?}  \\ 
+%% %%        Q_1;\Gamma \vdash e : \tau \btr P_1 \quad Q_0Q \Vdash Q_1 \\ 
+%% %%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}QQ_i{;}\Gamma\Gamma_i \rwf e_i{:}\tau_i \\
+%% %% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%% %%      \highlight{\hspace{-7pt}\begin{array}{l}
+%% %%       \forall Q_2,P_2, \phi, Q_2;\Gamma \vdash e : \tau \btr P_2 \land Q_0Q \Vdash \phi Q_2 \\  
+%% %%           dom(\phi){\#}<Q;\Gamma,\tau> \land QQ_0 \Vdash dom(\phi) \subseteq Q_2 \Longrightarrow QQ_0 \land Q_2 \land \phi Q_2 \Vdash \hat{\phi}     
+%% %%      \end{array}}
+%% %%     \end{array} 
+%% %%     ----------------------------------------------------------------{rmain} 
+%% %%        Q_0;Q;\Gamma \rwf e : \tau 
+%% %%     ~~~~~ 
+%% %%     \begin{array}{l} 
+%% %%       \text{\bf and this one?} \\ 
+%% %%     Q_1;\Gamma \vdash e : \tau \btr P_1 \quad Q_0Q \Vdash Q_1 \\ 
+%% %%     \forall{<Q_i;\Gamma_i;e_i;\tau_i>}\in P_1, Q_0{;}QQ_i{;}\Gamma\Gamma_i \rwf e_i{:}\tau_i \\
+%% %% %%   \highlight{\hspace{-4pt}{\cal U}(Q,\Gamma,\tau;Q_1 \land \tau \sim \tau_1 {\Rightarrow}\tau_1)} \\
+%% %%     \highlight{\begin{array}{l} 
+%% %%     \forall Q_2,P_2, Q_2;\Gamma \vdash e : \tau \btr P_2 \Longrightarrow  \\ 
+%% %%     \qquad \forall\as \# <Q;\Gamma,\tau> \text{ and } Q_0Q \Vdash \as \subseteq Q_2 \\ 
+%% %%     \qquad\qquad Q_0Q \Vdash Q_1 \land Q_2 \models \ol{a \sim b} \\ 
+%% %%     \qquad \text{ where } \bs \# <Q;\Gamma;\tau> \text{and} Q_0Q \Vdash \bs \subseteq Q_1
+%% %%     \end{array}} 
+%% %%     \end{array} 
+%% %%     ----------------------------------------------------------------{rmain} 
+%% %%        Q_0;Q;\Gamma \rwf e : \tau 
+%% \endprooftree\end{array}\] 
+%% \caption{Rmain attempts}\label{fig:simpler-rmain-failed} 
+%% \end{figure} 
+
+
+
+
+
+%% \begin{definition}[Unambiguous types]\label{def:unambiguous-ms} 
+%% We write $unamb(Q,\tau,\Gamma,Q_1 \Rightarrow \tau_1)$, iff for some fresh $\bs_1$ and $\bs_2$, and letting
+%% $\psi = [\ol{a \mapsto b_1}]$ $\psi^\star = [\ol{a \mapsto b_2}]$, with $\as \# ftv(Q,\tau,\Gamma)$ 
+%% we have that: \[ Q_0 \land \psi Q \land \psi^\star Q \land \psi\tau \sim \psi^\star\tau \Vdash \ol{b_1 \sim b_2} \] 
+%% In other words, the equality between two instantiated types implies 
+%% equality of instantiations. 
+%% \end{definition} 
+
+%% \begin{definition}[Generalized unambiguity]
+%% We write ${\cal U}(Q,\taus;Q_1 \Rightarrow \tau_1)$ iff for all 
+%% $Q^\star$, $\taus^\star$ with $Q_0 \vdash Q \leftrightarrow Q^\star$ and $Q_0Q \vdash \taus \leftrightarrow \taus^\star$, and 
+%% $Q_0Q \vdash Q_1 \leftrightarrow Q_1^\star$ and $Q_0Q \vdash \tau_1 \sim \tau_1^\star$, it is the case that $unamb(Q^\star,\taus^\star;Q_1^\star \Rightarrow \tau_1^\star)$.
+%% \end{definition}
+
+%% \begin{definition}[Unambiguous solver] 
+%% If $Q_0;Q_g;\gammas \vdash solve(Q,\upsilon \sim \tau) ~~> Q_r;\theta$ then 
+%% $unamb(Q_g,\gammas; Q_r \Rightarrow \theta\tau)$ iff ${\cal U}(Q_g,\gammas,Q_r \Rightarrow \theta\tau)$. 
+%% \end{definition} 
+
+\begin{definition}[Top-level sound solver]
+If 
+ \[ Q_0;Q_g;\taus \vdash flatSolve(Q) ~~> Q_r;\theta \] 
+then 
+\begin{enumerate*} 
+  \item $\theta \# <Q_g;\taus>$
+  \item $Q_0 \Vdash Q \leftrightarrow Q_r \land \hat{\theta}$ 
+\end{enumerate*} 
+\end{definition} 
+
+\begin{definition}[Recursively sound solver] 
+If  
+\begin{enumerate*}
+   \item $Q_0;Q_g;\taus \vdash flatSolve(Q) ~~> \epsilon;\theta$
+   \item $Q_0Q_g \Vdash \theta_1Q$ for some $\theta_1 \# <Q_g,\taus>$
+\end{enumerate*} 
+then there exists $\phi{\#}<\theta_1Q,\taus>$ such that for any $R$ (incl. $Q$), it is 
+\[   \theta_1Q \Vdash \theta_1R \leftrightarrow \phi\theta R \] 
+\dv{I think this can be generalized to take into account the $Q_r$ but we will see when 
+we have to prove the property.} 
+\end{definition} 
+
+\begin{definition}[Complete solver]
+If 
+\begin{enumerate*} 
+   \item $Q_0Q_g \Vdash \theta_1Q$ for $\theta_1 \# <Q_g;\taus>$ 
+   \item For all $\theta_2$ with $\theta_2 \# <Q_g;\taus>$ and $Q_0Q_g \Vdash \theta_2Q$ there exists $\phi$ such 
+         that $\phi \# <\theta_2Q,\taus>$ and $\theta_2Q \Vdash \phi\theta_1Q$. 
+\end{enumerate*} 
+Then $Q_0;Q_g;\taus \vdash flatSolve(Q) ~~> \epsilon;\theta$. 
+\end{definition} 
+
+\clearpage
+\appendix
+\dv{WARNING: The following is subject to updates.} 
+
+We now show soundness and completeness results. As a simplification we consider closed 
+type annotations, though open type annotations (via scoped type variables introduced at 
+annotated @let@-nodes) are also easy to add. Notice that in our formulation, annotated @let@s 
+always give rise to proper implications, if the annotation brings any quantified variables 
+or context in scope at all.
+
+We will work with a version of the algorithmic judgement that also records 
+deferred typing problems along with implication constraints. 
+It does not do anything with those recorded problems, but keeps them around only 
+to maintain the correspondence with the specification. In particular the syntax 
+of implication constraints is extended to: 
+\[  C ::= [\alpha](Q \supset C)_{<Q;\Gamma;e;\tau>}  \] 
+Strictly speaking we need not repeat the given constraint $Q$ in the deferred problem, but 
+doing this would introduce yet another domain for triples $\Gamma;e;\tau$, so we chose to use 
+the same $P$ domain for this and repeat the given constraint in the deferred problem 
+annotation. 
+
+Additionally, if we are given a constraint $C$, we have a function to extract 
+the set $P$ of all deferred problems recorded in $C$, gathering the nested given contexts:
+\begin{eqnarray*}
+  \deferred{Q_1}{} & = & \emptyset  \\ 
+  \deferred{C_1 \land C_2}{} & = & \deferred{C_1}{} \land\deferred{C_2}{} \\ 
+  \deferred{[\alphas](Q \supset C)_{<Q;\Gamma;e;\tau>}}{} & = & \{<Q;\Gamma;e;\tau>\} \cup \deferred{C}{}
+\end{eqnarray*} 
+We write $\deferred{C}{Q}^\top$ for the deferred problems corresponding 
+to the top-level implications of $C$ in a given context $Q$. The modified
+constraint generation rules are straightforward and we omit them here. 
+
+Finally, notice the the condition on the top-level rule \rulename{bind} (and rule \rulename{rmain}) 
+is just a ``most general type'' condition, where we could have made use instead of 
+a subsumption relation: 
+\[\begin{array}{c} 
+   \ruleform{Q_0 \vdash \sigma_1 \preceq \sigma_2} \\ \\ 
+\prooftree 
+   \begin{array}{c} 
+    \as_2 \# ftv(\forall\as_1 @.@ Q_1 \Rightarrow \tau_1) \\
+    Q_0Q_2 \vdash ([\ol{a_1 \mapsto \upsilon}]Q_1) \land ([\ol{a_1 \mapsto \upsilon}]\tau_1) \sim \tau_2 \vspace{1pt}
+   \end{array}  
+   ----------------------------------------------------------{subs}
+    Q_0 \vdash \forall\as_1 @.@ Q_1 \Rightarrow \tau_1 \preceq \forall \as_2 @.@ Q_2 \Rightarrow \tau_2
+\endprooftree 
+\end{array}\] 
+We will use this relation in our formal development below. 
+
+We will also have some assumptions from our proof theory
+\begin{definition}[Proof theory assumptions]\label{def:assumptions} 
+We assume the following properties of the proof theory $\Vdash$: 
+\begin{itemize*} 
+   \item If $Q_1 \Vdash Q_2$ then $Q_1,Q \Vdash Q_2$. 
+   \item If $Q_1 \Vdash Q_2$ and $Q_2 \Vdash Q_3$ then $Q_1 \Vdash Q_3$. 
+\end{itemize*} 
+\end{definition} 
+
+We start with some easy structural lemmas. 
+
+\begin{lemma}[Unification variables]\label{lem:uvars} 
+If $\Gamma \alg e : \tau ~~> C \mid \alphas$ then $\alphas \# fuv(\Gamma)$ and $fuv(\tau,C) \subseteq \alphas \cup fuv(\Gamma)$. 
+\end{lemma} 
+\begin{proof} Easy induction. \end{proof} 
+
+
+\begin{lemma}[Unification variable generativity]\label{lem:uvar-gen} 
+For any finite unification variable set $X$ there always exist $\alphas$ such 
+that $\alphas \# X$ and $\Gamma \alg e : \tau ~~> C \mid \alphas$.
+\end{lemma} 
+\begin{proof} Easy induction. \end{proof} 
+
+
+\begin{lemma}[Basic Soundness]\label{lem:basic-soundness} 
+If $\Gamma \alg e : \tau ~~> C \mid \alphas$ then 
+   \[ \simple{C};\Gamma \vdash e : \tau \btr \deferred{C}{}^\top \] 
+\end{lemma} 
+\begin{proof} Easy induction. \end{proof} 
+
+
+\begin{lemma}[Basic Completeness]\label{lem:basic-completeness}
+   If $Q;\theta\Gamma \vdash e : \tau \btr P$ and $dom(\theta) \subseteq fuv(\Gamma)$
+   then, for every finite unification variable set $X$ there 
+   exist $\alphas$ and $\theta_0$ with 
+   \begin{enumerate*} 
+      \item $\alphas \# fuv(\Gamma),range(\theta),X$ 
+      \item $dom(\theta_0) \subseteq \alphas - fuv(\Gamma)$
+      \item $\Gamma \alg e : \tau^\star ~~> C^\star \mid \alphas$ 
+      \item $Q \Vdash \theta_0\theta\tau^\star \sim \tau$ 
+      \item $Q \Vdash \simple{\theta_0\theta C^\star}$ 
+      \item If $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$ then 
+               $\langle Q_i^\star;\Gamma_i^\star;e_i;\tau_i^\star\rangle \in \deferred{C^\star}{}$ 
+            with $\theta_0Q_i^\star = Q_i$, $\theta_0\Gamma_i^\star = \Gamma_i$ and $\theta_0\tau_i^\star = \tau_i$. 
+   \end{enumerate*}
+\end{lemma}
+\begin{proof}
+By induction on the derivation $Q_0;Q;\theta\Gamma \vdash e : \tau \btr P$. 
+\begin{itemize} 
+  \item Case \rulename{nu}. 
+        Since in this case $\nu \in dom(\theta\Gamma \cup \Gamma_0)$, it must be the case that 
+        $\nu \in dom(\Gamma \cup \Gamma_0)$. Hence let us assume that 
+        $(\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma \cup \Gamma_0$ and without loss of generality $\as \# \theta$. 
+        Hence, we have 
+        $Q_0;[\ol{a \mapsto \upsilon}](\theta Q_1);\theta\Gamma \vdash \nu : [\ol{a \mapsto \upsilon}](\theta\tau_1)$. 
+        Algorithmically, pick $\alphas \# fuv(\Gamma),range(\theta),X$ (hence we show (1)), and 
+        it is the case that $\Gamma \alg \nu : [\ol{a \mapsto \alpha}]\tau_1 ~~> [\ol{a \mapsto \alpha}]Q_1 \mid \alphas$ (hence we show (2))
+        by rule \rulename{nu}. Take $\theta_0 = [\ol{\alpha \mapsto \upsilon}]$ (hence we show (2)). For (4) and (5)
+        we need to show that
+        \begin{eqnarray} 
+          ([\ol{a \mapsto \upsilon}]\theta Q_1) \Vdash \theta_0\theta([\ol{a \mapsto \alpha}]Q_1)      \label{eq:bc1} \\ 
+          ([\ol{a \mapsto \upsilon}]\theta Q_1) \Vdash \theta_0\theta([\ol{a \mapsto \alpha}]\tau_1) \sim [\ol{a \mapsto \upsilon}]\theta\tau_1 \label{eq:bc2} 
+        \end{eqnarray} 
+        But we know that $\alphas \# fuv(\Gamma) \supseteq dom(\theta)$ and hence 
+         \[ \theta_0\theta([\ol{a \mapsto \alpha}]Q_1) = \theta_0([\ol{a\mapsto\alpha}]\theta Q_1) = [\ol{a\mapsto\upsilon}]\theta Q_1 \] 
+        where we made use of 
+        the fact that $dom(\theta_0) \subseteq \alphas - fuv(\Gamma)$ and $\alphas \# dom(Q_1),range(\theta)$. 
+        Hence (\ref{eq:bc1}) follows and by similar reasoning (\ref{eq:bc2}) follows. 
+        Finally, (6) is trivial as there are no deferred problems. 
+
+  \item Case \rulename{abs}. 
+        We have that $Q;\theta\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P$, 
+        given that   $Q;\theta\Gamma,(x{:}\tau_1) \vdash e : \tau_2 \btr P$. 
+        Let us consider $\beta$ such that $\beta \# fuv(\Gamma),dom(\theta),range(\theta),fuv(Q,\tau_1,\tau_2,P),X$. 
+        We consider the extension $\theta_x = [\beta \mapsto \tau_1]\cdot\theta$. Then we can apply the induction 
+        hypothesis to get that there exist $\alphas$, $\theta_0$ such that: 
+        \begin{eqnarray*} 
+          \alphas \# fuv(\Gamma,\beta),range(\theta),fuv(\tau_1),X \\ 
+          dom(\theta_0) \subseteq \alphas - fuv(\Gamma,\beta) \\ 
+          \Gamma,(x{:}\beta) \alg e : \tau^\star ~~> C^\star \\ 
+          Q \Vdash \theta_0\theta_x\tau^\star \sim \tau_2 \\ 
+          Q \Vdash \simple{\theta_0\theta_xC^\star} \\ 
+          \text{plus condition (6) on deferred programs} 
+        \end{eqnarray*} 
+        Then, let us take $\theta_0^\star = \theta_0\cdot[\beta \mapsto x]$. It is the case that 
+        $\alphas \uplus \beta \# fuv(\Gamma),range(\theta),X$ (hence we show (1)). Moreover 
+        $dom(\theta_0^\star) \subseteq \alphas - fuv(\Gamma)$ (hence we show (2)). The rest of the conditions
+        follow from the induction hypothesis, observing that $\theta_0\cdot\theta_x = \theta_0^\star\cdot\theta$. 
+        
+  \item Case \rulename{eq}. We have that $Q,(\tau_1\sim\tau_2);\theta\Gamma \vdash e : \tau_2$ given that 
+        $Q;\theta\Gamma \vdash e : \tau_1$. Moreover $dom(\theta) \subseteq fuv(\Gamma)$.
+        By induction, we get the existence of $\alphas$ and $\theta_0$ such that: 
+        \begin{eqnarray*} 
+          \alphas \# fuv(\Gamma),range(\theta),X        \\ 
+          dom(\theta_0) \subseteq \alphas - fuv(\Gamma)        \\
+          \Gamma \alg e : \tau^\star ~~> C^\star \mid \alphas    \\ 
+          Q \Vdash \theta_0\theta\tau^\star \sim \tau_1             \label{eq:bc3} 
+          Q \Vdash \simple{\theta_0\theta C^\star}        \label{eq:bc4} 
+        \end{eqnarray*} 
+        and, if $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$ then 
+                   $\langle Q_i^\star;\Gamma_i^\star;e_i;\tau_i^\star\rangle \in \deferred{C^\star}{}$ 
+                with $\theta_0Q_i^\star = Q_i$, $\theta_0\Gamma_i^\star = \Gamma_i$ and $\theta_0\tau_i^\star = \tau_i$.
+        Taking the same $\alphas$ and $\theta_0$, to finish the case we need to show that: 
+        \begin{eqnarray*} 
+          Q,(\tau_1\sim\tau_2) \Vdash \theta_0\theta\tau^\star \sim \tau_2     \\
+          Q,(\tau_1\sim\tau_2) \Vdash \simple{\theta_0\theta C^\star}
+        \end{eqnarray*} 
+        The first one follows by (\ref{eq:bc3}) and the proof theory assumptions
+        (Definition~\ref{def:assumptions}). The second one follows by (\ref{eq:bc4}) and
+        the proof theory assumptions. 
+
+  \item Case \rulename{app}. We have that $Q_0;Q_1Q_2;\theta\Gamma \vdash e_1\;e_2 : \tau_2 \btr P_1\cup P_2$, 
+        given that 
+        \begin{eqnarray} 
+            Q_0;Q_1;\theta\Gamma \vdash e_1 : \tau_1 \to \tau_2 \btr P_1   \label{eq:bc9} \\ 
+            Q_0;Q_2;\theta\Gamma \vdash e_2 : \tau_1       \btr P_2   \label{eq:bc10} 
+        \end{eqnarray}
+        We also know that $dom(\theta) \subseteq fuv(\Gamma)$. Hence, 
+        by induction hypothesis for (\ref{eq:bc9}) we get that there exist $\theta_1$ and 
+        $\alphas_1$ such that: 
+        \begin{eqnarray} 
+          \alphas_1 \# fuv(\Gamma),range(\theta),X              \label{eq:bc11} \\ 
+          dom(\theta_1) \subseteq \alphas_1 - fuv(\Gamma)              \label{eq:bc12} \\ 
+          \Gamma \alg e_1 : \tau_1^\star ~~> C_1^\star \mid \alphas_1     \label{eq:bc13} \\
+          Q_1 \Vdash \theta_1\theta\tau_1^\star \sim \tau_1 \to \tau_2            \label{eq:bc14} \\ 
+          Q_1 \Vdash \simple{\theta_1\theta C_2^\star}             \label{eq:bc15} 
+        \end{eqnarray}
+        and the deferred problems conclusion (6). 
+        From induction hypothesis for (\ref{eq:bc10}) and instantiating $X$ with 
+        the original $X \uplus \alphas_1$ we get the existence of $\alphas_2$, $\theta_2$ such that: 
+        \begin{eqnarray} 
+          \alphas_2 \# fuv(\Gamma),range(\theta),X,\alphas_1       \label{eq:bc16} \\ 
+          dom(\theta_2) \subseteq \alphas_2 - fuv(\Gamma)                 \label{eq:bc17} \\ 
+          \Gamma \alg e_2 : \tau_2^\star ~~> C_2^\star \mid \alphas_2       \label{eq:bc18}  \\
+          Q_2 \Vdash \theta_2\theta\tau_2^\star \sim \tau_1                     \label{eq:bc19} \\
+          Q_2 \Vdash \simple{\theta_1\theta C_2^\star}                \label{eq:bc20} 
+        \end{eqnarray}
+        Let us consider an $\alpha \# fuv(\Gamma),fuv(\theta),X,\alphas_1,\alphas_2$. Consider the 
+        substitution $\theta_0 = \theta_1\uplus\theta_2\uplus[\alpha \mapsto \tau_2]$ (because of (\ref{eq:bc11}), (\ref{eq:bc12}), 
+        (\ref{eq:bc16}), and (\ref{eq:bc17}) the domains of $\theta_1$ and $\theta_2$ are disjoint). 
+        Then, using (\ref{eq:bc13}) and (\ref{eq:bc14}), algorithmic rule \rulename{app}
+        gives us (3), letting $\alphas = \alphas_1\uplus\alphas_2\uplus\alpha$. (1) and (2) follow easily. 
+        For (4) and (5) we need to show that: 
+        \begin{eqnarray*} 
+          Q_1Q_2 \Vdash \theta_0\theta(\alpha) \sim \alpha  \\ 
+          Q_1Q_2 \Vdash \simple{\theta_0\theta(C_1^\star,C_2^\star,\tau_1^\star \sim \tau_2^\star \to \alpha)} 
+        \end{eqnarray*} 
+        The first one is trivial. The second one, because of the choice of fresh variables
+        we have made follows by the proof theory assumptions (Definition~\ref{def:assumptions})
+        and (\ref{eq:bc20}) and (\ref{eq:bc15}) amount to simply showing that: 
+        \begin{equation}
+          Q_1Q_2 \Vdash \theta_0\theta\tau_1^\star \sim \theta_0\theta\tau_2^\star \to \theta_0\theta^\star\alpha 
+        \end{equation} 
+        Which follows from the proof theory assumptions, 
+        the various freshness conditions, and (\ref{eq:bc14}) and (\ref{eq:bc19}). 
+        For (6) the result follows from the individual induction hypotheses and the various
+        freshness requirements. 
+  \item Case \rulename{let} is straightforward as it can be encoded using 
+        an instance of rule \rulename{abs} and rule \rulename{app}. 
+  \item Case \rulename{leta}. Straightforward. 
+  \item Case \rulename{gcase}. In this case we have that: 
+         \[ Q;\theta\Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \tau_r \btr P \cup (\bigcup P_i) \] 
+        and $dom(\theta) \subseteq \Gamma$ and: 
+        \begin{eqnarray} 
+             Q;\theta\Gamma \vdash e : @T@\;\taus \btr P                                   \label{eq:bcc1} \\ 
+             K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0                 \label{eq:bcc2} \\ 
+             P_i = \{<[\ol{a \mapsto \tau}]Q_i;(\ol{x{:}[\ol{a \mapsto \tau}]\upsilon}); e_i; \tau_r>\}   \label{eq:bcc3}
+       \end{eqnarray} 
+       It follows by induction hypothesis that there exist $\alphas$ and $\theta_0$ such 
+       that:
+       \begin{eqnarray*} 
+          \alphas \# fuv(\Gamma),range(\theta),X  \\
+          dom(\theta_0) \subseteq \alphas - fuv(\Gamma) \\ 
+          \Gamma \alg e : \tau^\star ~~> C^\star \mid \alphas  \\
+          Q \Vdash \theta_0\theta\tau^\star \sim @T@\;\taus  \\
+          Q \Vdash \simple{\theta_0\theta C^\star} 
+       \end{eqnarray*}
+               Let us pick $\beta,\gammas$ such that $\beta,\gammas \# \alphas,fuv(\Gamma),range(\theta),X$. Then 
+       let us consider $\theta_1 = \theta_0 \uplus [\beta \mapsto \tau_r] \uplus [\ol{\gamma \mapsto \tau}]$. We can apply 
+       Lemma~\ref{lem:uvar-gen} requiring that $\alphas_i$ are fresh from the variables 
+       created so far and $fuv(\Gamma)$, $range(\theta),X$ for each constructor to get that for 
+       each $K_i$: 
+       \begin{equation} 
+         \Gamma (\ol{x{:}[\ol{a \mapsto \gamma}]\upsilon}) \alg e_i : \tau_i ~~> C_i^\star \mid \alphas_i
+       \end{equation} 
+       Taking $\alphas_r = \alphas \uplus (\biguplus\alphas_i) \uplus \beta,\gammas$ and applying rule \rulename{gcase} 
+       shows that the algorithm succeeds. Hence (1),(2),(3) are shown. We need to show 
+       (4), that $Q \Vdash \theta_1\theta\beta \sim \tau_r$, which is trivial. We need to show (5), that 
+       $Q \Vdash \theta_1\theta(@T@\;\gammas \sim \tau^\star),\simple{\theta_1\theta C}$ which is also easy using the induction
+       hypotheses and the freshness conditions on the domain of $\theta_1$. 
+
+       For the deferred problems condition, we have two possibilities. Either the deferred
+       problem occurs in $P$ and $C^\star$, in which case the goal follows using the induction
+       hypothesis, or the deferred problem appears in some 
+       $P_i$, with $\langle[\ol{a \mapsto \tau}]Q_i;(\ol{x{:}[\ol{a \mapsto \tau}]\upsilon}); e_i; \tau_r\rangle$ whereas 
+       algorithmically we have the problem $\langle[\ol{a \mapsto \gamma}]Q_i;(\ol{x{:}[\ol{a \mapsto \gamma}]\upsilon}); e_i; \beta\rangle$. 
+       In this latter case we need to show that $\theta_1([\ol{a \mapsto \gamma}]Q_i) = [\ol{a \mapsto \tau}]Q_i$, 
+       (which follows trivially), $\theta_1(\ol{x{:}[\ol{a \mapsto \gamma}]\upsilon})) = (\ol{x{:}[\ol{a \mapsto \tau}]\upsilon})$
+       and $\theta_1\beta = \tau_r$ which also are easy to show. 
+  \item Case \rulename{gleta}. This case is similar to \rulename{gcase}. 
+\end{itemize}
+\end{proof}
+
+\begin{lemma}[Principality of deferring]\label{lem:princ-def}
+If $Q;\Gamma \vdash e : \tau \btr P$ then there exist a $Q_1,\tau_1;P_1$ with
+$Q_1;\Gamma \vdash e : \tau_1 \btr P_1$ and for all $Q,\tau,P$ with $Q;\Gamma \vdash e : \tau \btr P$, 
+it is the case that $Q \Vdash \theta Q_1$, $Q \Vdash \theta\tau_1 \sim \tau$ for some $\theta$ with $dom(\theta) \# fuv(\Gamma)$ 
+and for each problem $p \in P$, there exists $p_1 \in P_1$ with $\theta p_1 = p$. 
+\end{lemma}
+\begin{proof} 
+Assume that $Q_0;Q;\Gamma \vdash e : \tau \btr P$. Hence, it must be that 
+$\Gamma \alg e : \tau^\star ~~> C^\star \mid \alphas$ and there exists a suitably fresh $\theta$ (the $\theta_0$ of Basic Completeness) 
+such that $Q \Vdash \simple{\theta C^\star}$ and $Q \Vdash  \theta\tau^\star \sim \tau$. 
+Moreover, if $<Q_i;\Gamma_i;\tau_i;e_i> \in P$ then it is the case that 
+$<Q_i^\star;\Gamma_i;e_i;\tau_i^\star> \in \deferred{C}{}$ and $\theta Q_i^\star = Q_i$ and $\theta\Gamma_i^\star = \Gamma_i$, and $\theta\tau_i^\star = \tau_i$.
+
+By Basic Soundness it must be the case that $\simple{C};\Gamma \vdash e : \tau^\star \btr \deferred{C}{}^\top$.  
+Pick then $Q_1 = \simple{C}, \tau_1 = \tau^\star, P_1 = \deferred{C}{}^\top$. This finishes the case 
+since the algorithm is deterministic modulo the choice of fresh variables. 
+\end{proof} 
+
+The conclusion is that principal deferred types exist (since the substitution $\theta$ of 
+the previous theorem applies to the quantified ($dom(\theta) \# \Gamma$) variables of the types).
+
+\dv{Stopped here} 
+
+%% \begin{definition} 
+%% We write $Q_0 \vdash P_1 \to P_2$ iff for every $\langle Q_i^1;\Gamma_i;e_i;\tau_i\rangle \in P_1$ it is the case 
+%% that $\langle Q_2^1;\Gamma_i;e_i;\tau_i\rangle \in P_2$ with $Q_0 \vdash Q_i^1 \to Q_i^2$. 
+%% \end{definition}
+
+%% \begin{lemma}[Weakening]\label{lem:weakening} 
+%% If $Q_0;Q_2;\Gamma \vdash e : \tau \btr P_2$ and $Q_0 \vdash Q_1 \to Q_2$ then $Q_0;Q_1;\Gamma \vdash e : \tau \btr P_1$, with $Q_0 \vdash P_1 \to P_2$. 
+%% \end{lemma} 
+%% \begin{proof} Easy induction on the derivation $Q_0;Q_2;\Gamma \vdash e : \tau \btr P_2$. \end{proof} 
+
+%% \begin{theorem}[Recursive weakening]\label{lem:rec-weakening} 
+%% If $Q_0;Q_2;\Gamma \rwf e : \tau$ and $Q_0 \vdash Q_1 \to Q_2$ then $Q_0;Q_1;\Gamma \rwf e : \tau$. 
+%% \end{theorem} 
+%% \begin{proof}
+%% Let us assume that $Q_0;Q_2;\Gamma \rwf e : \tau$, hence we have that:
+%% \begin{eqnarray} 
+%%   & &  Q_0Q_2 \vdash Q \quad Q_0;Q;\Gamma \vdash e : \tau \btr P  \\  
+%%   & &  \forall Q',\tau',P', Q_0;Q';\Gamma \vdash e : \tau' \btr P' \Longrightarrow \nonumber \\ 
+%%   & &  \qquad\quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P', Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i 
+%% \end{eqnarray} 
+%% Since $Q_0 \vdash Q_1 \to Q_2$ it is also the case that $Q_0Q_1 \vdash Q$. The rest of the 
+%% requirements to apply the \rulename{rmain} rule follow from the assumptions.
+%% \end{proof} 
+
+%% \begin{lemma}[Substitution]\label{lem:subst} 
+%% If $Q_0;Q;\Gamma \vdash e : \tau \btr P$ then $Q_0;\theta Q;\theta\Gamma \vdash e : e : \theta\tau \btr \theta P$. 
+%% \end{lemma} 
+%% \begin{proof} Easy induction, using the fact that 
+%% that the equational theory is preserved under substitution. \end{proof} 
+
+%% \begin{lemma}\label{lem:rev-subst}
+%% If $Q_0;Q;\theta\Gamma,\Delta \vdash e : \tau \btr P$ then $Q_0;Q \land \theta;\Gamma,\Delta \vdash e : \tau \btr P'$ 
+%% where for each $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$, it is $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P'$, with 
+%% $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$. 
+%% \end{lemma} 
+%% \begin{proof} The case for \rulename{nu} is interesting but straightfoward. The case for 
+%% \rulename{abs} is the one that forces us to use $\Delta$. We have that 
+%% $Q_0;Q;\theta\Gamma,\Delta \vdash \lambda x @.@ e : \tau_1 \to \tau_2 \btr P$ given that $Q_0;Q;\theta\Gamma,\Delta,(x{:}\tau_1) \vdash e : \tau_2 \btr P$. 
+%% By induction we get that $Q_0;Q \land \theta,\Gamma,\Delta,(x{:}\tau_1) \vdash e : \tau_2 \btr P'$ with the corresponding 
+%% property, and applying rule \rulename{abs} finishes the case. The rest of the cases are 
+%% straightforward. 
+%% \end{proof} 
+
+%% \begin{corollary}[Reverse substitution]\label{cor:rev-subst} 
+%% If $Q_0;Q;\theta\Gamma \vdash e : \tau \btr P$ with $dom(\theta) \# Q;\tau;P$ then $Q_0;Q \land \theta;\Gamma \vdash e : \tau \btr P'$ and 
+%% where for each $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P$, it is $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P'$, with 
+%% $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$.
+%% \end{corollary}
+
+%% We are now ready to show a substitution lemma for $\rwf$. 
+
+%% \begin{lemma}[Recursive substitution]\label{lem:rec-subst}
+%% If $Q_0;Q;\Gamma \rwf e : \tau$ then $Q_0;\theta Q;\theta\Gamma \rwf e: \theta\tau$. 
+%% \end{lemma} 
+%% \begin{proof} We know that $Q_0;Q\land\theta;\Gamma \rwf e : \tau$, which means that: 
+%%   \begin{eqnarray} 
+%%   & &  Q_0Q \vdash Q_1                                                  \label{eq:recs1} \\ 
+%%   & &   Q_0;Q_1;\Gamma \vdash e : \tau_1 \btr P_1                                   \label{eq:recs2} \\ 
+%%   & &  \forall Q_2,\tau_2,P_2, Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2 \Longrightarrow \nonumber \\ 
+%%   & &  \qquad\quad \forall<Q_i;\Gamma_i;e_i;\tau_i> \in P_2, Q_0;Q_i;\Gamma_i \rwf e_i : \tau_i  \label{eq:recs3} 
+%%   \end{eqnarray} 
+%% By induction on the size of the term $e$. 
+%% Now from (\ref{eq:recs1}) we get that $Q_0\theta Q \vdash \theta Q_1$ by an easy substitution property of the 
+%% equational theory. Moreover, by Lemma~\ref{lem:subst} we get that $Q_0;\theta Q_1;\theta\Gamma \vdash e : \theta\tau_1 \btr \theta P_1$. 
+%% Then, let us fix a $Q_2',\tau_2',P_2'$ such that $Q_0;Q_2';\theta\Gamma \vdash e : \tau_2' \btr P_2'$. 
+%% Assume a suitable renaming $Q_2'^\star$,$\tau_2'^\star$ and $P_2'^\star$ so that they are disjoint from $dom(\theta)$. 
+%% Then also clearly $Q_0;Q_2'^\star;\theta\Gamma \vdash e : \tau_2'^\star \btr P_2'^\star$. 
+%% By Corollary~\ref{cor:rev-subst} we get that $Q_0;Q_2'^\star \land \theta;\Gamma \vdash e : \tau_2^\star \btr P_2''$. 
+%% Let us consider a single $\langle Q_i;\Gamma_i;e_i;\tau_i\rangle \in P_2'^\star$. Because of Corollary~\ref{cor:rev-subst}, it 
+%% must be the case that there exists a $\langle Q_i \land \theta;\Gamma_i';e_i;\tau_i\rangle \in P_2''$ so that $\Gamma_i = \theta\Gamma,\Delta_i$ and $\Gamma_i' = \Gamma,\Delta_i$.
+%% Because of (\ref{eq:recs3}) we know that $Q_0;Q_i \land \theta;\Gamma,\Delta_i \rwf e_i : \tau_i$. Hence, we have 
+%% that by induction hypothesis $Q_0;\theta Q_i;\theta\Gamma,\theta\Delta_i \rwf e_i : \theta\tau_i$. However, because of the freshness
+%% that we performed on $P_2'$ to get $P_2'^\star$, it must be that $Q_0;\theta Q_i;\theta\Gamma,\Delta_i \rwf e_i : \tau_i$, and hence by the reverse renaming 
+%% we get the required $\rwf$ result for the corresponding deferred typing problem that 
+%% originally appeared in $P_2'$ instead of $P_2'^\star$. 
+%% \end{proof} 
+
+%% \begin{corollary}\label{cor:rec-subst} If $Q_0;Q \land \theta;\Gamma \rwf e : \tau$ then $Q_0;\theta Q;\theta\Gamma \rwf e : \theta\tau$. \end{corollary} 
+
+%% \begin{lemma}[Basic soundness] 
+%% If $\Gamma \alg e : \tau ~~> C$ then 
+%%    \[ Q_0;\simple{C};\Gamma \vdash e : \tau \btr \deferred{C}{\simple{C}}^\top \] 
+%% \end{lemma} 
+%% \begin{proof} Easy induction, appealing to Lemma~\ref{lem:weakening}. \end{proof} 
+%% %% \begin{definition}[Linear environment] 
+%% %% We call the environment $\Gamma$ {\em linear} iff for all monomorphic 
+%% %% bindings $x{:}\tau$, it is the case that $\tau = \beta$ such that $\beta \notin fuv(\Gamma - (x{:}\beta))$.
+%% %% \end{definition}
+
+
+%% \subsection{Implication constraints} 
+
+%% So far we have shown a non-recursive principality result. However in order to tie the recursive 
+%% knot for showing soundness and completenes, we have to introduce properties of implication constraints 
+%% and give the extension of our equational theory for those. 
+
+%% \begin{lemma}[Implication constraint variables]\label{lem:imp-vars}
+%% If $\Gamma \alg e : \tau ~~> C$, then for 
+%% every $[\alphas](Q_i \supset C_i)_{\langle Q_i;\Gamma_i;e_i;\tau_i\rangle} \in C$ 
+%% it is the case that $\alphas \supseteq fuv(\Gamma_i,\tau_i,Q_i)$. 
+%% \end{lemma} 
+%% \begin{proof} Easy induction.\end{proof} 
+
+%% \begin{definition}[Proof theory extension for implications] 
+%% We extend the equational theory $Q_1 \vdash Q_2$ (which is standard) 
+%% to show implications, ($Q \vdash C$) with the following rule: 
+%% \[\begin{array}{c}\prooftree
+%%      \begin{array}{c} 
+%%        \betas = fuv(Q_1,\simple{C_1}) - \alphas \\ 
+%%        \theta = [\ol{\beta \mapsto \tau}] \quad Q \land \theta Q_1 \vdash \theta C_1
+%%      \end{array} 
+%%      -------------------------------------{imp}
+%%       Q \vdash [\alphas]Q_1 \supset C_1
+%% \endprooftree\end{array}\]
+%% \end{definition}
+
+%% \subsection{Soundness}
+
+%% We now are in a position to prove the soundness of the algorithm. 
+
+%% \begin{theorem}[Recursive soundness]\label{lem:rec-sound}
+%% Assume that: 
+%% \begin{itemize*} 
+%%   \item $\Gamma \alg e : \tau ~~> C$ 
+%%   \item $Q_0Q \vdash \simple{C}$ and $Q_0Q \vdash \proper{C}$ 
+%% \end{itemize*} 
+%% Then $Q_0;Q;\Gamma \rwf e : \tau$.
+%% \end{theorem}
+%% \begin{proof}
+%% First, of all, because of soundness, we can show that 
+%% \begin{equation} 
+%%     Q_0;\simple{C};\Gamma \vdash e : \tau^\star \btr P^\star   \label{eq:rs1} 
+%% \end{equation}
+%% such that $P^\star = \deferred{C}{\simple{C}}^\top$. Moreover, we have that $Q_0Q \vdash \simple{C}$. 
+%% To apply the rule \rulename{rmain} let us fix $Q_2,\tau_2,P_2$ and let
+%% $Q_2,\tau_2,P_2$ be such that 
+%% \begin{equation}
+%%     Q_0;Q_2;\Gamma \vdash e : \tau_2 \btr P_2
+%% \end{equation} 
+%% It must then be the case that there exists some $\theta$ for internal 
+%% variables of $C$ such that $Q_0Q_2 \vdash \simple{\theta C}$ and $Q_0Q_2 \vdash \theta\tau^\star \sim \tau_1$ and 
+%% $P^\star$ and $P_2$ are similarly related. 
+
+%% Suppose that we know that for every deferred typing $\langle Q_i^\star;\Gamma_i;e_i;\tau_i^\star\rangle$ in $P^\star$, 
+%% it were the case that $Q_0;Q_i^\star;\Gamma_i \rwf e_i : \tau_i^\star$. This would mean also that 
+%% $Q_0;\theta Q_i^\star;\Gamma_i \rwf e_i : \theta\tau_i^\star$ (by Lemma~\ref{lem:rec-subst}), 
+%% and by weakining (Lemma~\ref{lem:rec-weakening}) 
+%% $Q_0;Q_i^2;\Gamma_i \rwf e_i : \tau_i^2$, where $Q_i^2$ and $\tau_i^2$ are the corresponding types for the 
+%% deferred problem in $P_2$. Hence we would be done. 
+
+%% It, thus, suffices to show that for every deferred typing $\langle Q_i^\star;\Gamma_i;e_i;\tau_i^\star\rangle$ 
+%% in $P^\star$, it is the case that $Q_0;Q_i^\star;\Gamma_i \rwf e_i : \tau_i^\star$. To show this, let the top-level
+%% implication constraint associated with this deferred problem be: 
+%% \[  [\alphas](Q_i \supset C_i)_{\langle Q_i;\Gamma_i;e_i;C_i\rangle} \] 
+%% where algorithmically $\Gamma_i \alg e_i : \upsilon_i ~~> C_i'$ so that $C_i = C_i' \land \upsilon_i \sim \tau_i$.
+%% We know that $Q_0Q \vdash [\alphas](Q_i \supset C_i)$ and hence consider the appropriate 
+%% $\theta$ mapping the free unification variables of $C_i$ that are dijoint from $\alphas$, for
+%% which $Q_0QQ_i \vdash \theta C_i$. Without loss of generality we may also assume those to be free from 
+%% $Q$ as well. Hence $Q_0QQ_i \vdash \simple{\theta C_i}$ and $Q_0QQ_i \vdash \proper{\theta C_i}$. Hence, 
+%% $Q_0QQ_i\land\theta \vdash \simple{C_i'}$ and $Q_0QQ_i\land\theta \vdash \proper{C_i'}$. By induction we get that
+%% $Q_0;QQ_i\land\theta;\Gamma_i \rwf e_i : \upsilon_i$, which implies that 
+%% $QQ_0;QQ_i\land\theta;\Gamma_i \rwf e_i : \tau_i$. But we know that $\theta$ has a domain disjoint from $\alphas$, 
+%% and $\alphas$ include $Q_i,\Gamma_i,\tau_i$. This means that 
+%% $Q_0;(\theta Q)Q_i;\Gamma_i \rwf e_i : \tau_i$ (by Lemma~\ref{lem:rec-subst}), but we assumed that the internal
+%% unification variables of $C_i$ are disjoint from $Q$ and hence $\theta Q = Q$, which finishes 
+%% the proof.
+%% \end{proof} 
+
+%% \begin{corollary}\label{cor:rsound}
+%% If $\Gamma \vdash e : \tau ~~> C$ and $Q_0 \land \simple{C} \vdash \proper{C}$ then $Q_0;\simple{C};\Gamma \rwf e : \tau$. 
+%% \end{corollary}
+
+%% \subsection{Completeness}
+
+
+%% \begin{lemma}[Recursive completeness]\label{lem:rec-complete} 
+%%    If $dom(\theta)$ is the set of the unification variables of $\Gamma$, 
+%%    and $Q_0;Q;\theta\Gamma \rwf e : \tau \btr P$ then $\Gamma \alg e : \tau_0 ~~> C_0$ such that there exists 
+%%    a $\theta_0$ with $dom(\theta_0)$ disjoint at least from $\theta,\Gamma,Q,\tau$ with
+%%    \begin{eqnarray*} 
+%%          Q_0Q \vdash \theta_0\theta C_0 \\ 
+%% %%         Q_0 \vdash \theta_0 \land \simple{C_0} \to Q \land \theta \\ 
+%%          Q_0Q \vdash (\theta_0\theta\tau_0) \sim \tau \\          
+%%    \end{eqnarray*}
+%% \end{lemma}
+%% \begin{proof} Induction on the $\rwf$ judgement, extending the proof of basic completeness 
+%% (Lemma~\ref{lem:basic-completeness}), and building derivations for showing implication 
+%% constraints for the first assumption. 
+%% \end{proof} 
+
+
+%% \section{Top-level lemmas} 
+
+%% We continue with top-level soundness and completeness. These depend on 
+%% conditions about the simplifier and the solver. 
+
+%% \begin{definition}[Simplifier conditions]\label{def:simplifier-spec}
+%% We assume that $simplify(Q_0;C)$ always succeeds and gives back a $Q;\theta;C_p$ so that: 
+%% \begin{itemize*} 
+%%   \item $Q$, $C_p$ are fixpoints of $\theta$.
+%%   \item We have $Q_0 \vdash \simple{C} \leftrightarrow Q \land \theta$. 
+%%   \item For all $Q_1$, we have 
+%%          \[ Q_0Q_1Q \land \theta \vdash C_p \leftrightarrow Q_0Q_1Q \land \theta \vdash \proper{C} \] 
+%% \end{itemize*}
+%% \end{definition} 
+
+%% Essentially, the only requirement from our simplifier is that it returns a constraint
+%% equivalent to the initial constraint, and where $Q \land \theta$ are equivalent to $\simple{C}$.
+%% Notice that a perfectly acceptable simplifier is also one that does no solving at all in
+%% terms of computing a $\theta$, but simply returns $\simple{C};\epsilon;\proper{C}$. This gives a 
+%% precise mathematical meaning to our informal discussion about our approach posing no 
+%% restrictions on the simplifier.
+
+%% On the other hand, our top-level solver must satisfy certain soundness and completeness 
+%% conditions. These necessarily have to be stated with respect to possible extensions of 
+%% the top-level axioms. 
+
+%% \begin{definition}[Solver conditions]\label{def:solver-spec} 
+%% We give below the soundness and completeness requirements from a solver. 
+%% \begin{description} 
+%%   \item[Soundness] If $solve(Q_0;C)$ then there exist $Q_\epsilon$ and $\theta$ such that $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \vdash C$. 
+%%   \item[Completeness] If there exist $Q_\varepsilon$ and $\theta$ such that 
+%%                       $consistent(Q_\varepsilon Q_0)$ and $Q_\varepsilon Q_0 \land \theta \vdash C$ then $solve(Q_0;C)$ succeeds.
+%% \end{description}
+%% \end{definition} 
+
+%% For example, if the solver is given a constraint $F\;\beta \sim @Int@$ in a top-level world 
+%% that says $F\;@Int@ \sim @Int@$, it can accept it, since we know that 
+%% there exists a $\theta_\varepsilon = [\beta \mapsto @Int@]$ that satisfies the constraint. 
+%% If the top-level world contains no axioms, it may again accept it, since we know that 
+%% we can create an extension of the world, namely the one with the axioms $F\;\tau \sim @Int@$ for 
+%% every $\tau$, in which the constraint is satisfiable. In some cases we will need both 
+%% $Q_\varepsilon$ and $\theta_\varepsilon$ and this is the reason why the solver conditions have provision for both. 
+
+%% We start with soundness and completeness lemmas for top-level bindings. 
+
+%% \begin{lemma}[Binding completeness]\label{lem:binding-completeness} 
+%% If $\Gamma$ is closed and $Q_\varepsilon Q_0;\Gamma \vdash M$ for some consistent extension of the world $Q_\varepsilon$ and 
+%% $Q_\varepsilon Q_0 \vdash \Gamma \succeq\preceq \Gamma'$ (i.e. all bindings in the contexts are equivalent)
+%% then $\Gamma' \alg M ~~> C$ and there exists a $\theta_\varepsilon$ such that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$.
+%% \end{lemma}
+%% \begin{proof} By induction on the derivation $Q_\varepsilon Q_0;\Gamma \vdash M$. We have the following cases: 
+%% \begin{itemize*} 
+%%   \item Case \rulename{empty}. Trivial. 
+%%   \item Case \rulename{abind}. We have in this case that 
+%%         \begin{equation} 
+%%           Q_\varepsilon Q_0;\Gamma \vdash @let@\;x\;@::@\;\sigma = e,M  \nonumber
+%%         \end{equation} 
+%%         given that
+%%         \begin{eqnarray} 
+%%               Q_\varepsilon Q_0;\epsilon;\Gamma \rwf @let@\;x@::@\sigma = e\;@in@\;@0@ : @Int@ \label{bic1} \\ 
+%%               Q_\varepsilon Q_0;\Gamma,(x{:}\sigma) \vdash M                                 \label{bic2} 
+%%         \end{eqnarray} 
+%%         By recursive completeness we have that 
+%%         \[ \Gamma \alg @let@\;x\;@::@\sigma = e\;@in@\;@0@ : @Int@ ~~> C \] 
+%%         and there exists a $\theta_\varepsilon^1$ such that: 
+%%         \begin{eqnarray} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon^1 \vdash C            \label{bic4} 
+%%         \end{eqnarray} 
+%%         Moreover, by induction hypothesis for (\ref{bic2}) 
+%%         we get the existence of a $\theta_\varepsilon^2$ and without loss of generality its domain is 
+%%         disjoint from the domain of $\theta_\varepsilon^1$ as they map different unification variables of each binding) so that:
+%%         \begin{eqnarray} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon^2 \vdash C_M          \label{bic5} \\ 
+%%             \Gamma',(x{:}\sigma) \alg M ~~> C_M    \label{bic6} 
+%%         \end{eqnarray} 
+%%         By (\ref{bic2}) and (\ref{bic6}) and application of rule \rulename{abind} we get 
+%%         the desired algorithmic derivation. By (\ref{bic4}) and (\ref{bic5}) we get that 
+%%         \begin{equation}
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C,C_M 
+%%         \end{equation} 
+%%         having picked $\theta_\varepsilon$ the union of $\theta_\varepsilon^1$ and $\theta_\varepsilon^2$. This finishes the case. 
+%%   \item Case \rulename{bind}. We have that $Q_\varepsilon Q_0;\Gamma \vdash @let@\;x = e,M$ given that: 
+%%         \begin{eqnarray} 
+%%            & & Q_\varepsilon Q_0;Q_1;\Gamma \rwf e : \tau_1 \quad \bs = ftv(\tau_1,Q_1)            \label{eq:bic7} \\ 
+%%            & & \forall Q,\tau, Q_\varepsilon Q_0;Q;\Gamma \vdash e : \tau \btr P \Longrightarrow \nonumber \\ 
+%%            & &   \quad Q_\varepsilon Q_0 \vdash \forall\bs @.@ Q_1 \Rightarrow \tau_1 \preceq \forall(ftv(\tau,Q)) @.@ Q \Rightarrow \tau \label{eq:bic8} \\ 
+%%            & & Q_\varepsilon Q_0;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash M                       \label{eq:bic9} 
+%%         \end{eqnarray}
+%%         By recursive completeness, Lemma~\ref{lem:rec-complete} for (\ref{eq:bic7}) we get that 
+%%         there exists a $\theta_0$ such that: 
+%%         \begin{eqnarray} 
+%%            & & \Gamma \alg e : \tau_1^\star ~~> C_1        \label{eq:bic10} \\ 
+%%            & & Q_\varepsilon Q_0;Q_1 \land \theta_0 \vdash C_1            \label{eq:bic11}  \\ 
+%%            & & Q_\varepsilon Q_0;Q_1 \vdash \theta_0\tau_1^\star \sim \tau_1        \label{eq:bic12} 
+%%         \end{eqnarray} 
+%%         Subsequently, we may call $simplify(Q_0;C_1) = Q;\theta;C_p$ for which 
+%%         we know that $Q_0 \vdash \simple{C_1} \leftrightarrow Q \land \theta$ and $C_p$ is equivalent to $\proper{C_1}$ under $Q \land \theta$
+%%         (by the simplifier conditions of Definition~\ref{def:simplifier-spec}). 
+%%         We gather the $\alphas = fuv(Q,\theta\tau)$ and let us assume that $\as$ are fresh type variables. 
+%%         The type $\forall\as @.@ [\ol{\alpha \mapsto a}]Q \Rightarrow \theta\tau$ must be equivalent to $\forall\bs @.@ Q_1 \Rightarrow \tau_1$ under $Q_\varepsilon Q_0$, 
+%%         since the latter is the most general, and the reverse subsumption follows from (\ref{eq:bic11}) 
+%%         and (\ref{eq:bic12}). By induction hypothesis for (\ref{eq:bic9}) we get that 
+%%         \begin{equation} 
+%%             \Gamma',(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}]Q \Rightarrow \theta\tau) \alg M ~~> C_M
+%%         \end{equation} 
+%%         and the existence of a $\theta_M$ such that $Q_\varepsilon Q_0 \land \theta_M \vdash C_M$.
+%%         We finally need to show the existence of a $\theta_\varepsilon$ such that: 
+%%         \begin{equation} 
+%%             Q_\varepsilon Q_0 \land \theta_\varepsilon  \vdash ([\ol{\alpha \mapsto a}](Q \supset C_p)) \land C_M  \label{eq:bic14} 
+%%         \end{equation} 
+%%         But we know from (\ref{eq:bic8}) that for some $\theta^\star$ it is the case that $Q_\varepsilon Q_0Q \vdash \theta^\star Q_1$. I.e.
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash Q_1 \land \theta_0$. By (\ref{eq:bic11}) it must be that 
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash \proper{C_1}$ and by the simplifier conditions this means that
+%%         $Q_\varepsilon Q_0 \land Q \land (\theta^\star \cup\theta_0) \vdash C_p$. Hence also 
+%%             \[ Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]Q \land [\ol{\alpha \mapsto a}](\theta^\star \cup\theta_0) \vdash [\ol{\alpha \mapsto a}]C_p \] 
+%%         Pick $\theta_\varepsilon = \theta_M,[\ol{\alpha \mapsto a}](\theta^\star \cup\theta_0)$ (recall that without loss of generality the domain
+%%         of $\theta_M$ can be disjoint from the rest of the substitution, as the algorithm may choose fresh enough 
+%%         unification variables). This choice satisfies (\ref{eq:bic14}) and the case is finished.
+%% \end{itemize*} 
+%% \end{proof} 
+
+%% \begin{lemma}[Binding soundness]\label{lem:binding-soundness} 
+%% If $\Gamma$ is closed and $\Gamma \alg M ~~> C$ and there exists a consistent extension $Q_\varepsilon$ and 
+%% a substitution $\theta_\varepsilon$ such that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$ then $Q_\varepsilon Q_0;\Gamma \vdash M$. 
+%% \end{lemma} 
+%% \begin{proof} By induction on the derivation of $\Gamma \alg M ~~> C$ 
+%% \begin{itemize*} 
+%%   \item Case \rulename{empty}. Trivial. 
+%%   \item Case \rulename{abind}. We have that $\Gamma \alg @let@\;x@::@\sigma = e,M ~~> C,C_M$ given 
+%%         that 
+%%         \begin{eqnarray}
+%%           \Gamma \alg @let@\;x\;@::@\;\sigma = e\;@in@\;@0@ : @Int@ ~~> C  \label{bis1}  \\ 
+%%           \Gamma,(x{:}\sigma) \alg M ~~> C_M                              \label{bis2} 
+%%         \end{eqnarray} 
+%%        Moreover, by assumptions we know that $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C,C_M$ and hence 
+%%        $Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash C$. It follows from (\ref{bis1}) and recursive soundness, Lemma~\ref{lem:rec-sound}, 
+%%        that $Q_\varepsilon Q_0; \Gamma \rwf @let@\;x\;@::@\;\sigma = e\;@in@\;@0@ : @Int@$. By induction hypothesis
+%%        for (\ref{bis2}) it follows that $\Gamma,(x{:}\sigma) \vdash M$. Applying rule \rulename{abind} finishes
+%%        the case. 
+%%   \item Case \rulename{bind}. We have that 
+%%         \begin{equation} 
+%%             \Gamma \alg @let@\;x = e,M ~~> ([\ol{\alpha \mapsto a}](Q \supset C_p)),C_M \nonumber
+%%         \end{equation}
+%%         given that 
+%%         \begin{eqnarray} 
+%%              \Gamma \alg e : \tau ~~> C                                    \label{bis3} \\ 
+%%              simplify(Q_0;C) = Q;\theta;C_p                             \label{bis4} \\ 
+%%              \fresh{\as} \quad \alphas = fuv(\theta\tau,Q)                 \label{bis5} \\ 
+%%              \Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg M ~~> C_M \label{bis6}  \\ 
+%%              Q_\varepsilon Q_0 \land \theta_\varepsilon \vdash ([\ol{\alpha \mapsto a}](Q \supset C_p)),C_M            \label{bis77}
+%%         \end{eqnarray}
+%%         It follows from \label{bis7} that $Q_\varepsilon Q_0 \land Q \land [\ol{\alpha \mapsto a}]\cdot\theta_\varepsilon \vdash C_p$. 
+%%         But we have (\ref{bis4}) and hence $C_p$ and $Q$ are fixpoints of $\theta$. It follows 
+%%         that $Q_0(Q_\varepsilon \land [\ol{\alpha \mapsto a}]\cdot\theta_\varepsilon) \land Q \land \theta \vdash C_p$, which means by the simplifiers conditions
+%%         (Definition~\ref{def:simplifier-spec}) that $Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta \vdash \proper{C}$. 
+%%         Hence, it must be that $Q_\varepsilon Q_0 \land [\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta \vdash C$. 
+%%         By recursive soundness, Lemma~\ref{lem:rec-sound}, it follows that: 
+%%         \[                Q_\varepsilon Q_0;[\ol{\alpha \mapsto a}]\theta_\epsilon \land Q \land \theta;\Gamma \rwf e : \tau \] 
+%%         However, $Q_\varepsilon$ and $Q_0$ are fixpoints of any substitution (since they are theories), 
+%%         and we can assume without loss of generality that $\theta_\varepsilon$ only maps internal variables
+%%         of $C_p$ and does not affect $Q$, and $\tau$ otherwise -- and $\Gamma$ is closed. 
+%%         Hence: 
+%%         \[   Q_\varepsilon Q_0; [\ol{\alpha \mapsto a}]Q;\Gamma \rwf e : [\ol{\alpha \mapsto a}]\theta\tau \]
+%%         Moreover, we know that this constraint and type express the most general type and 
+%%         constraint for $e$ (consequence of Lemma~\ref{lem:princ-def} and the fact that 
+%%         $Q_0 \vdash Q \land \theta \leftrightarrow \simple{C}$). Finally we get that 
+%%         \[   Q_\varepsilon Q_0;\Gamma,(x{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \vdash M \] 
+%%         by induction hypothesis for (\ref{bis6}) using (\ref{bis77}).
+%% \end{itemize*}
+%% \end{proof} 
+
+\clearpage 
+
+\begin{figure*}\small 
+\[\begin{array}{c} 
+\ruleform{\mu \in \{ \tau \mid inj(\tau) \}} \\ \\ 
+\begin{array}{lcl}
+   inj(\tau) & \Leftrightarrow & \forall\psi, dom(\psi) \subseteq ftv(\tau), \psi\tau \sim \tau \Vdash \psi
+\end{array}  \\ \\ 
+\ruleform{\Gamma \vdash e : \tau \mid Q \btr P} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma\Gamma_0
+  \end{array}
+  ------------------------------{nu}
+  \Gamma \vdash \nu : [\ol{a\mapsto\mu}]\tau_1 \mid [\ol{a\mapsto\mu}]Q_1 \btr \emptyset
+  ~~~~
+  \begin{array}{c} 
+    \Gamma \vdash e_1 : \tau_1 \mid Q_1 \quad
+    \Gamma \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{app} 
+    \Gamma \vdash e_1\;e_2 : \mu \mid Q_1Q_2,(\tau_1 \sim \tau_2 \to \mu) \btr P_1P_2
+  ~~~~
+  \begin{array}{c}
+    \Gamma,(x{:}\mu) \vdash e : \tau \mid Q \btr P 
+  \end{array} 
+  ---------------------------------------{abs} 
+    \Gamma \vdash \lambda x @.@ e : \mu \to \tau \mid Q \btr P 
+  ~~~~~
+  \begin{array}{c} 
+   \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad
+   \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{let} 
+   \Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%    \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad ftv(\tau_1) = \emptyset
+%%    \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{leta} 
+%%   \Gamma \vdash @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+  ~~~~~
+  \begin{array}{c}     
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \\ 
+    P_1 = \{ <Q_1;\epsilon;e_1;\tau_1> \} \quad 
+    \Gamma,(x{:}\sigma_1) \vdash e_2 : \tau_2 \mid Q \btr P_2 
+  \end{array} 
+  ---------------------------------------{gleta} 
+  \Gamma \vdash @let@\;x\;@::@\;\sigma_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q \btr P_1P_2
+  ~~~~ 
+  \begin{array}{c} 
+    \Gamma \vdash e : @T@\;\ol{\mu} \mid Q \btr P \quad K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0 \\ 
+    P_i = \{<[\ol{a \mapsto \mu}]Q_i;(\ol{x{:}[\ol{a \mapsto \mu}]\upsilon}); e_i; \mu_r>\} \vspace{1pt}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+   \Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \mu_r \mid Q \btr P\ol{P_i}
+  \end{array} 
+\endprooftree \\ \\ 
+\begin{array}{cc} 
+\ruleform{Q_0;Q;[\taus] \Vdash Q_1}           & 
+\ruleform{Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta}       \\ \\  
+\prooftree
+  \begin{array}{l}
+     dom(\theta) \# <Q_0;Q;\taus> \quad Q_0Q \Vdash \theta Q_1
+   \end{array}  
+ ------------------------------------------------{sat} 
+   Q_0;Q;[\taus] \Vdash Q_1 
+\endprooftree & 
+\prooftree
+  \begin{array}{l} 
+  dom(\theta) \# <Q_0;Q;\taus> \quad  Q_0Q \Vdash \theta Q_1 \quad Q_0QQ_1 \Vdash \theta
+  \end{array}
+ ---------------------------------------------------------------------{sat-unamb}
+   Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta
+\endprooftree 
+\end{array} \\ \\ 
+\ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+\prooftree
+   \begin{array}{c} \ \\ \ \\ \phantom{Q} 
+   \end{array} 
+   ----------------{nil}
+   Q_0;\Gamma \vdash \epsilon 
+   ~~~~                     
+   \begin{array}{l} 
+     \Gamma \vdash e : \tau \mid Q \btr P \quad Q_0Q_r;[\epsilon] \Vdash Q \leftrightarrow \theta \quad Q_0Q \Vdash Q_r \\
+     \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i  \\ 
+     \text{+ maximal} \\ 
+     Q_0;\Gamma,(x{:}\forall\as @.@ Q_r \Rightarrow \theta\tau) \vdash M \vspace{1pt}
+   \end{array} 
+   -----------------------------{bnd} 
+   Q_0;\Gamma \vdash @let@\;x = e,M 
+   ~~~~ 
+   \begin{array}{c} \ \\ 
+   Q_0;Q;\Gamma \rwf e : \tau \\
+   Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \vdash M \vspace{1pt}
+   \end{array} 
+   ------------------------------{abnd} 
+   Q_0;\Gamma \vdash @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+\endprooftree \\ \\ 
+\ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ \
+\prooftree
+      \begin{array}{l}
+   \Gamma \vdash e : \tau_1 \mid Q_1 \btr P_1 \quad Q_0;Q;[\Gamma,\tau] \Vdash Q_1 \land \tau_1 \sim \tau \\ 
+   \forall Q_2,\tau_2, \Gamma \vdash e : \tau_2 \mid Q_2 \btr P_2 \quad Q_0;Q;[\Gamma,\tau] \Vdash Q_1 \land \tau_2 \sim \tau \Longrightarrow \\ 
+   \quad Q_0;Q;[\Gamma,\tau] \Vdash Q_2 \land \tau_1 \sim \tau \leftrightarrow \theta \land \\ 
+   \quad \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P_2 \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i 
+      \end{array}  
+   ----------------------------------------------------------------{rmain} 
+         Q_0;Q;\Gamma \rwf e : \tau 
+\endprooftree \\ \\ 
+ \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+  \text{\ldots parameter X proof theory \ldots} \\
+\end{array}\] 
+\caption{Main typing rules of \theThing{X}}\label{fig:type-system}
+\end{figure*} 
+
+
+
+\clearpage 
+
+\begin{figure*}\small 
+\[\begin{array}{c} 
+%% \ruleform{\mu \in \{ \tau \mid inj(\tau) \}} \\ \\ 
+%% \begin{array}{lcl}
+%%    inj(\tau) & \Leftrightarrow & \forall\psi, dom(\psi) \subseteq ftv(\tau), \psi\tau \sim \tau \Vdash \psi
+%% \end{array}  \\ \\ 
+\ruleform{\Gamma \vdash e : \tau \mid Q \btr P} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma\Gamma_0
+  \end{array}
+  ------------------------------{nu}
+  \Gamma \vdash \nu : [\ol{a\mapsto\mu}]\tau_1 \mid [\ol{a\mapsto\mu}]Q_1 \btr \emptyset
+  ~~~~
+  \begin{array}{c} 
+    \Gamma \vdash e_1 : \tau_1 \mid Q_1 \quad
+    \Gamma \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{app} 
+    \Gamma \vdash e_1\;e_2 : \mu \mid Q_1Q_2,(\tau_1 \sim \tau_2 \to \mu) \btr P_1P_2
+  ~~~~
+  \begin{array}{c}
+    \Gamma,(x{:}\mu) \vdash e : \tau \mid Q \btr P 
+  \end{array} 
+  ---------------------------------------{abs} 
+    \Gamma \vdash \lambda x @.@ e : \mu \to \tau \mid Q \btr P 
+  ~~~~~
+  \begin{array}{c} 
+   \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad
+   \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+  \end{array} 
+  ---------------------------------------{let} 
+   \Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%    \Gamma \vdash e_1 : \tau_1 \mid Q_1 \btr P_1 \quad ftv(\tau_1) = \emptyset
+%%    \Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2 \mid Q_2 \btr P_2 
+%%   \end{array} 
+%%   ---------------------------------------{leta} 
+%%   \Gamma \vdash @let@\;x\;@::@\;\tau_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q_1Q_2 \btr P_1P_2
+  ~~~~~
+  \begin{array}{c}     
+    \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \\ 
+    P_1 = \{ <Q_1;\epsilon;e_1;\tau_1> \} \quad 
+    \Gamma,(x{:}\sigma_1) \vdash e_2 : \tau_2 \mid Q \btr P_2 
+  \end{array} 
+  ---------------------------------------{gleta} 
+  \Gamma \vdash @let@\;x\;@::@\;\sigma_1 = e_1\;@in@\;e_2 : \tau_2 \mid Q \btr P_1P_2
+  ~~~~ 
+  \begin{array}{c} 
+    \Gamma \vdash e : @T@\;\ol{\mu} \mid Q \btr P \quad K_i{:}\forall\as @.@ Q_i \Rightarrow \upss_i \to @T@\;\as \in \Gamma_0 \\ 
+    P_i = \{<[\ol{a \mapsto \mu}]Q_i;(\ol{x{:}[\ol{a \mapsto \mu}]\upsilon}); e_i; \mu_r>\} \vspace{1pt}
+  \end{array} 
+  --------------------------------------------------------------------------{gcase} 
+  \begin{array}{l} 
+   \Gamma \vdash @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \mu_r \mid Q \btr P\ol{P_i}
+  \end{array} 
+\endprooftree \\ \\ 
+\begin{array}{cc} 
+\ruleform{\Gamma \vdash^{\fiddle{max}} e : \tau \mid Q \btr P}        & 
+\ruleform{Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta}       \\ \\  
+\prooftree
+  \begin{array}{l} 
+     \Gamma \vdash e : \tau \mid Q \btr P  \\  
+     \forall Q_1,P_1,\tau_1,  \Gamma \vdash e : \tau_1 \mid Q_1 \btr P_1 \Longrightarrow \\ 
+     \qquad \exists\phi \# \Gamma, Q_1 \Vdash \phi Q \land \tau_1 \sim \phi\tau \text{ and } P_1 = \phi P
+   \end{array}  
+ ------------------------------------------------{max} 
+   \Gamma \vdash^{\fiddle{max}} e : \tau \mid Q \btr P 
+\endprooftree & 
+\prooftree
+  \begin{array}{l} \ \\ 
+  dom(\theta) \# <Q_0;Q;\taus> \\ Q_0Q \Vdash \theta Q_1 \quad Q_0QQ_1 \Vdash \theta
+  \end{array}
+ ---------------------------------------------------------------------{sat-unamb}
+   Q_0;Q;[\taus] \Vdash Q_1 \leftrightarrow \theta
+\endprooftree 
+\end{array} \\ \\ 
+\ruleform{Q_0;\Gamma \vdash M } \\ \\ 
+\prooftree
+   \begin{array}{c} \ \\ \ \\ \phantom{Q} 
+   \end{array} 
+   ----------------{nil}
+   Q_0;\Gamma \vdash \epsilon 
+   ~~~~                     
+   \begin{array}{l} 
+     
+     \Gamma \vdash^{\fiddle{max}} e : \tau_m \mid Q_m \btr P \quad Q_0Q_r;[\epsilon] \Vdash Q_m \leftrightarrow \theta \quad Q_0Q_m \Vdash Q_r \\
+     \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i   \\ 
+     Q_0;\Gamma,(x{:}\forall\as @.@ Q_r \Rightarrow \theta\tau_m) \vdash M  \\ 
+   \end{array} 
+   -----------------------------{bnd} 
+   Q_0;\Gamma \vdash @let@\;x = e,M 
+   ~~~~ 
+   \begin{array}{c} \ \\ 
+   Q_0;Q;\Gamma \rwf e : \tau \\
+   Q_0;\Gamma,(x{:}\forall\as @.@ Q \Rightarrow \tau) \vdash M \vspace{1pt}
+   \end{array} 
+   ------------------------------{abnd} 
+   Q_0;\Gamma \vdash @let@\;x\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,M 
+\endprooftree \\ \\ 
+\ruleform{Q_0;Q;\Gamma \rwf e : \tau} \\ \\ \
+\prooftree
+      \begin{array}{l}
+   \highlight{\begin{array}{l}    
+   \Gamma \vdash^{\fiddle{max}} e : \tau_1 \mid Q_1 \btr P \quad Q_0;Q;[\Gamma,\tau] \Vdash Q_1 \land \tau_1 \sim \tau \leftrightarrow \theta \\ 
+   \forall<Q_i,\Gamma_i,e_i,\tau_i> \in \theta P \Longrightarrow Q_0;QQ_i;\Gamma\Gamma_i \rwf e_i : \tau_i 
+      \end{array}}
+   \end{array} 
+   ----------------------------------------------------------------{rmain} 
+         Q_0;Q;\Gamma \rwf e : \tau 
+\endprooftree \\ \\ 
+ \ruleform{Q_1 \Vdash Q_2} \\ \\ 
+  \text{\ldots parameter X proof theory \ldots} \\
+\end{array}\] 
+\caption{Main typing rules of \theThing{X}}\label{fig:type-system}
+\end{figure*} 
+
+
+
+
+
+\end{document}

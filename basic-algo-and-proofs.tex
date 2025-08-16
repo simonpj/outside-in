@@ -1,0 +1,1389 @@
+
+
+
+
+\documentclass{llncs}
+\usepackage{latexsym}
+\usepackage{amssymb}
+\usepackage{code}
+
+
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.02}
+\renewcommand{\floatpagefraction}{0.95}
+
+\pagestyle{plain}
+
+\textwidth      150mm
+\textheight     210mm
+\oddsidemargin  -2mm
+\evensidemargin -2mm
+
+\renewcommand{\baselinestretch}{0.98}
+
+\setlength{\parskip}{0.0in}
+
+\input{macros-ms}
+
+\newcommand{\gd}[0]{~\rule{0.5mm}{2.5mm}~}
+\newcommand{\dunderline}[1]{\underline{\underline{#1}}}
+
+\newenvironment{ttline}{\begin{trivlist}\item \tt}{\end{trivlist}}
+\newenvironment{ttprog}{\begin{trivlist}\small\item \tt
+        \begin{tabbing}}{\end{tabbing}\end{trivlist}}
+
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+\DeclareMathSymbol{\Gamma}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% tt code
+%
+%%\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\sub}[1]{\(_{\mathtt{#1}}\)}
+
+
+
+% Names
+%
+\newcommand{\FC}{\ensuremath{\mathrm{F}_{\mathrm{C}}}}
+\newcommand{\FCi}{\ensuremath{\mathrm{F}_{\mathrm{C}_i}}}
+\newcommand{\FA}{\ensuremath{\mathrm{F}_{\mathrm{A}}}}
+
+% Flush left function heads in align environments
+%
+\newcommand{\flushlefteqn}[1]{\omit\(#1\)\hfil}
+
+% Syntax for programs
+%
+\newcommand{\data}{\mathbf{data}}
+\newcommand{\type}{\mathbf{type}}
+\newcommand{\axiom}{\mathbf{axiom}}
+\newcommand{\newtype}{\mathbf{newtype}}
+\newcommand{\class}{\mathbf{class}}
+\newcommand{\instance}{\mathbf{instance}}
+\newcommand{\where}{\mathbf{where}}
+%%\newcommand{\case}{\hskwd{case}}
+\newcommand{\of}{\hskwd{of}}
+\newcommand{\letkwd}{\mathbf{let}}
+\newcommand{\inkwd}{\mathbf{in}}
+
+\newcommand{\teq}[3][\Pi]{{#1}\vdash{#2\eqeq#3}}
+\newcommand{\entails}[2][\Theta]{{#1}\Vdash{#2}}
+
+% Constant coercions: refl, sym etc
+\newcommand{\at}{\!\mathop{\text{\raisebox{-.05em}{\footnotesize@}}}\!}
+
+% The type-application symbol in terms is \tat,
+% so we can nuke it if we don't like it
+\newcommand{\tat}{~}
+
+%%\newcommand{\refl}[1]{\operatorname{refl}~{#1}}
+\newcommand{\refl}[1]{{\tt refl}~{#1}}
+\newcommand{\dleft}[1]{\mathop{\operatorname{left}}{#1}} 
+\newcommand{\dright}[1]{\mathop{\operatorname{right}}{#1}}
+\newcommand{\cleft}[1]{\mathop{\operatorname{leftc}}{#1}} 
+\newcommand{\cright}[1]{\mathop{\operatorname{rightc}}{#1}}
+%%\newcommand{\sym}[1]{\mathop{\operatorname{sym}}{#1}}
+\newcommand{\sym}[1]{{\tt sym}~{#1}}
+
+\newcommand{\decomp}[2]{{\tt decomp}_{#1}~{#2}}
+% \newcommand{\trans}[2]{{#1}\rhd{#2}}
+\newcommand{\trans}[2]{{#1}\circ{#2}}
+\newcommand{\coinst}[2]{{#1}\at{#2}}
+%\newcommand{\coinst}[2]{\operatorname{inst}~{#1}~{#2}}
+% \newcommand{\trans}[2]{\operatorname{trans}~{#1}~{#2}}
+\newcommand{\evkind}{\diamond}   % The kind of evidence
+%\newcommand{\comp}[2]{\operatorname{comp}~{#1}~{#2}}
+\newcommand{\comp}[2]{{#1}~{#2}}
+%\newcommand{\scomp}[2][S]{\operatorname{comp}_{#1}~{#2}}
+\newcommand{\scomp}[2][S]{{#1}~{#2}}
+\newcommand{\icomp}{\mathop{\odot}}
+
+\newcommand{\lambdaC}{{\lambda^{\mskip-5mu=}\mskip-3mu}}
+
+% Syntax for type system
+%
+\def\ruleform#1{{\setlength{\fboxrule}{1.5pt}\fbox{\normalsize $#1$}}}
+\def\ruleformsm#1{\fbox{\large $#1$}}
+\newcommand{\To}{\Rightarrow}
+\newcommand{\scheme}[3]{\forall#1.{#2}\To{#3}}
+\newcommand{\eqc}[2]{#1 \doteq #2}                  % Equality constraint
+\newcommand{\cast}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Term casting
+\newcommand{\castC}[2]{{#1}\mathbin\blacktriangleright{#2}}    % Coercion casting
+
+% Sorts
+% Sorts
+\newcommand{\cokind}{\textsc{co}}      % Kind of coercions
+\newcommand{\tykind}{\textsc{ty}}      % Kind of types
+
+% Used for bound variables
+% \bvar{x}{t} expands to    x:t
+% \bdot{x}{t} generates ``x:t.'', with a little space after the .
+\newcommand{\bvar}[2]{#1\!:\!#2}
+\newcommand{\bdot}[2]{\bvar{#1}{#2}.\,}
+\newcommand{\bstar}[1]{\bvar{#1}\star}
+\newcommand{\eqki}[3][c]{\bvar{#1}{\eqtype{#2}{#3}}}
+
+% Type t1=t2
+\newcommand{\eqtype}[2]{{#1}\mathbin{\sim}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\mathbin{\doteq}{#2}}
+%\newcommand{\eqtype}[2]{{#1}\doteq{#2}}
+
+\renewcommand{\SS}{\mbox{${\cal S}$}}
+
+\newcommand{\turnsterm}{\mathrel{\vdash_{\prec}}}
+\newcommand{\turnsd}[1]{\mathrel{\vdash_{#1}}}
+\newcommand{\turnsk}{\mathrel{\vdash_{k}}}
+\newcommand{\turnst}{\mathrel{\vdash_{\tykind}}}
+\newcommand{\turnsc}{\mathrel{\vdash_{\cokind}}}
+\newcommand{\turnsfc}{\mathrel{\vdash_{e}}}
+\newcommand{\turnsp}{\mathrel{\vdash_{p}}}
+
+\newcommand{\turnsg}{\mathrel{\vdash_{\mathit{ty}}}}
+
+\newcommand{\rulename}[1]{\tlabel{#1}}
+%\newcommand{\rulename}[1]{\ensuremath{(\textrm{#1})}}
+
+\newcommand{\typing}[3][\Gamma]{{#1}\vdash{#2 : #3}}
+
+% \tentails[theta]{t}{w}  expands to   theta ||- t --> w
+\newcommand{\tentailsD}[3][C]{{#1}\Vdash_{D}{#2 \leadsto #3}}
+\newcommand{\tentailsE}[3][C]{{#1}\vdash_{\tykind}{#3:#2}}
+
+% \rpiE{pi}{ts}{t}  expands to   p |- pi --> ts
+\newcommand{\rpiE}[3][\Omega]{{#1}\vdash{#3 \leadsto #2}}
+\newcommand{\rpiEn}[4][\Omega]{{#1}\vdash{\tupn{#2}{#4 \leadsto #3}}}
+
+% \rpiI{pi}{alpha}{tau}{taus}  expands to   omega |- pi --> alpha, tau, taus
+%\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto #3,\;#4,\;#5}}
+%\newcommand{\rpiIn}[6][\Omega]{{#1}\vdash{\tupn{#2}{#3 \leadsto #4,\;#5,\;#6}}}
+\newcommand{\rpiI}[5][\Omega]{{#1}\vdash{#2 \leadsto (#4\leadsto#3),\;#5}}
+\newcommand{\rpiIn}[6][\Omega]{
+  {#1}\vdash{\tupn{#2}{#3 \leadsto (#5\leadsto#4),\;#6}}}
+
+\newcommand{\vdashF}{\vdash_{F}}
+
+% translation
+\newcommand{\ttyping}[4][\Theta\mid\Gamma]{
+  {#1}\vdash_{\mathit{AT}}{#2 \leadsto #3 : #4}}
+\newcommand{\lift}[1]{\mathit{lift}(#1)}
+
+% For GADT translation
+%
+\newcommand{\ignore}[1]{}
+\newcommand{\turnsgadt}{\mathrel{\vdash_{\mathit{GADT}}}}
+\newcommand{\arrow}{\rightarrow}
+%%\newcommand{\ts}{\pi}
+\newcommand{\cons}{\eta}
+
+% Type erasure
+%
+\newcommand{\erase}[1]{{#1}^\circ}
+
+% Reduction
+%
+\newcommand{\reducesto}{\longrightarrow}
+\newcommand{\reducestoS}{\longrightarrow^{*}}
+
+% Syntax for expressions
+%
+\newcommand{\letin}[3]{\letkwd\;{#1=#2}\mathrel{\inkwd}{#3}}
+\newcommand{\caseof}[2]{\mathbf{case}\;{#1}\mathrel{\mathbf{of}}{#2}}
+
+% Misc. classes of symbols
+%
+\newcommand{\meta}[1]{\mathit{#1}}      % meta-level variables
+\newcommand{\defconst}[1]{\mathsf{#1}}  % defined constant
+\newcommand{\mathname}[1]{%             % multi-character name in math mode
+  \mathord{\mathit{#1}}}
+
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+\newcommand{\inform}[1]{\ensuremath{\langle\text{#1}\rangle}}
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+
+% Inference rules
+%
+\newcommand{\Inf}[3][!*NEVER USED ARGUMENT*!]{%
+  \ifthenelse{\equal{#1}{!*NEVER USED ARGUMENT*!}}{%
+    \dfrac{#2}{#3}
+  }{%
+    (\mathrm{#1})~~\dfrac{#2}{#3}
+  }%
+}
+
+% Theorems
+%
+%%\newtheorem{definition}{Definition}
+%%\newtheorem{theorem}{Theorem}
+%%\newtheorem{lemma}{Lemma}
+%%\newtheorem{corollary}{Corollary}
+%%\newtheorem{conjecture}{Conjecture}
+%%\newtheorem{claim}{Claim}
+
+% TODO's
+%
+%\newcommand{\authornote}[1]{}
+\newcommand{\authornote}[1]{{\bf #1}}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\martin}[1]{\authornote{[MS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+
+%%\newenvironment{proof}{\begin{quote}\textbf{Proof:}}{\hfill $\Box$\end{quote}}
+
+\renewenvironment{proof}{\textbf{Proof:}}{\hfill $\Box$\mbox{}\\}
+
+\title{Type Checking with Indexed Type Synonyms -- Term Rewriting Based Approach 
+\\ \today}
+
+\author{}
+
+\begin{document}
+
+\maketitle
+\makeatactive
+
+\bibliographystyle{plain}
+
+
+\section{Introduction}
+
+How to motivate indexed type synonyms.
+Programming with proofs (GADTs) is a hot topic. But GADTs are ``useless'' without
+type functions. We'd need to ``obfuscate'' the program with GADT programs.
+We even need to compute the proofs by hand (ie we must program them ourselves).
+Much better if we have indexed type synonyms at hand, eg see the append function.
+Of course, there are lots of other uses.
+
+\subsection{Technical Challenges}
+
+Type checking with indexed type synonyms boils down to
+checking for entailment among type equations.
+The essential task is given a set $E$ of (given) equations among types and a (wanted)
+equation $\eqtype{s}{t}$ among types $t$ and $s$
+to check whether $E$ entails $\eqtype{s}{t}$,
+written $E \turns \eqtype{s}{t}$. 
+We refer to deciding $E \turns \eqtype{s}{t}$ as the {\em entailment} problem.
+In fact,  we also want to extract a proof for $E \turns \eqtype{s}{t}$.
+More on this later.
+
+
+\subsection{Related Work}
+
+Our entailment problem bears similarities with
+the E-unification problem which arises in the context
+of tableaux-based theorem proving with equality.
+The E-unification problem  can be stated as follows.
+Given a set $E$ of equations and an equation $\eqtype{s}{t}$.
+Find a substitution $\phi$ such that $\phi(E) \turns \eqtype{\phi(s)}{\phi(t)}$.
+The substitution $\phi$ is referred to as a E-unifier.
+Hence, it looks as though our problem is an instance of E-unification,
+with $\phi$ being the identity. 
+
+But the problem we face
+is simpler than E-unification. We only need to check that $E \turns \eqtype{s}{t}$
+and do not have to find a solution. Therefore,
+we devise our own type checking algorithm instead of adapting
+an existing E-unification algorithm. Specifically, maintaining a termination order
+among types is simpler in our setting. In the E-unification setting,
+the search for a solution may further instantiate variables which may destroy
+a previously established termination order. This cannot happen in our case
+because we assume that all variables are rigid.
+
+There are two further differences.
+First, we need to support injective type constructors
+ whereas 
+E-unification in the context of
+semantic tableaux with equality generally assumes that all constructors
+are non-injective. For example,
+the list constructor $[]$ is injective.
+That is, we have that if $\eqtype{[t]}{[s]}$ then $\eqtype{t}{s}$.
+Second, we need to extract a proof out of $E \turns \eqtype{s}{t}$
+because source programs are compiled into a System F style target language. 
+\ms{PLEASE CHECK AGAIN}\simon{Good; in a final version we might need to say
+a bit more, to be fully comprehensible, but the points seem right.}
+\ignore{
+%%MS: omit
+\ms{this was a non-trivial task! Partly because
+the E-unification literature is a bit cryptic (for an outsider, what will non-FP guys
+think of the FP literature!?), partly because it's simply a tricky problem}.
+\simon{Indeed, it looks as though our problem is strictly an instance of 
+E-unification, with $\phi$ being empty.  In that case, a reader might think,
+can we not simply use an existing E-unification algorithm?  I suppose that
+our response might be ``yes, but we can do it more simply''.  Is that the right response?}
+}
+
+\subsection{The Key Ideas} \label{sec:key-ideas}
+
+
+Inspired by work on E-unification, we treat
+equations  $\eqtype{s}{t}$ as (term) rewrite rules.
+We attempt to decide $E \turns \eqtype{s}{t}$ by rewriting $s$ with respect
+to the equations in $E$ until we reach the form $t$.
+The trouble is that naively applying equations leads easily to non-termination.
+
+For example, consider the problem of verifying
+$E \turns \eqtype{G~Int}{Int}$ where
+$E = \{ \eqtype{G~Int}{F~(G~Int)}, \eqtype{F~(G~Int)}{Int} \}$.
+In a first step, we apply $\eqtype{G~Int}{F~(G~Int)}$ from left to right on $G~Int$
+and thus we obtain $F~(G~Int)$. Another application of the same rewrite rule
+leads to $F~(F~(G~Int))$. We are not getting nearer to the desired form $Int$ and if
+we keep applying the same rule the rewriting process will not terminate.
+
+A possible solution to avoid non-termination is to systematically apply all rewrite rules.
+In the first step, we could also apply $\eqtype{F~(G~Int)}{Int} \}$ from right to left
+on $Int$ which then leads to $F~(G~Int)$. Effectively, instead of depth-first rewriting
+strategy we use a breath-first strategy to exhaustively explore all possible rewriting ``paths''.
+Under a breath-first rewriting strategy we will find a proof for $E \turns \eqtype{s}{t}$
+if one exists. We might hope to find some bound on ``size'' of each rewriting path in terms
+of $E$ and $\eqtype{s}{t}$, and use this bound to truncate paths, yielding thereby
+a complete entailment decision procedure.
+However, such a procedure is wildly inefficient because we will explore many
+useless paths. 
+\ignore{
+%%MS:omit
+\simon{I weakened the remark about bounds to say 
+``We might hope to find...''; it's not obvious to me how to 
+derive such a bound.}
+\ms{fine, I think it's possible to verify the claim but not worth the effort.}
+}
+
+The better strategy, adopted from~\cite{} (cite work on E-unification),
+is to first build the \emph{canonical normal form} of $E$.
+The canonical normal form of our running example 
+is $\{ \eqtype{G~Int}{Int}, \eqtype{F~Int}{Int}$.
+The canonical normal form is equivalent to $E$ but has two additional properties:
+\begin{itemize}
+\item The left-hand sides
+of equations in the canonical normal form are non-overlapping.
+For example, the right-hand sides $G~Int$ and $F~Int$ do not overlap
+whereas for $E$ we have that the left-hand side $G~Int$ of the first equation
+overlaps with the left-hand side $F~(G~Int)$ of the second equation.
+\item Each equation interpreted as a rewrite rule from left 
+  to right will decrease the size of terms.
+\end{itemize}
+These two conditions are crucial to build canonical proofs.
+We simply exhaustively apply the canonical rewrite rules on the left hand and right hand side
+of the equation we try to verify. The ``non-overlap'' condition guarantees that the proof
+is determinstic and the ``decreasing'' condition guarantees that the proof is terminating.
+\ms{TODO: It seems that we first build the canonical form $E_c$ of $E$
+and then use $E_c$ to check that $E_c \turns \eqtype{s}{t}$.
+In practice, we can interleave the steps of building the canonical normal form
+and verifying $\eqtype{s}{t}$. I'm not sure whether we shall this here,
+but we need to say this somewhere (we say it in the proof of Theorem~\ref{sec:completeness}).}
+
+The challenge is of course how to obtain the canonical normal form of $E$.
+We normalize $E$ by exhaustively applying equations until no further equations
+are applicable. But to apply equations we will need to turn them into rewrite
+rules and this requires to orient them, either from left to right or right to left.
+But which direction do we choose?
+The idea is to employ a (termination) ordering among terms to orient equations.
+For example, we apply an equation $\eqtype{t_1}{t_2}$ from left to right only
+if $t_2 \prec t_1$, that is, the size of $t_2$ is strictly smaller than the size of $t_1$.
+The tricky point is to find a suitable termination order.  
+A simple syntactic-size ordering is  insufficient, because it does not say how to 
+orient an equality in which both sides have the  same size, such as $\eqtype{F~a}{G~ b}$.
+For a specific set $E$ of equations, we can of course devise a termination order
+such that rewrite rules resulting from oriented equations with respect to the termination
+order are terminating. But the ``shape'' of $E$ varies for each program
+and we do not want that the programmer has to supply a termination order
+for the equations arising out of the program text.
+The key idea which we adopt from E-unification is to employ a ``general'' termination 
+order to guarantee termination of rewrite steps. The general termination order
+obeys a few laws. Cycles such as $G~t \prec t$ are prohibited,
+otherwise, the termination order is not well-founded.
+
+In contrast to E-unification, we can incrementally build the termination
+order among types in $E$. For example, we can  apply
+$\eqtype{F~a}{G~ b}$ from left to right or right to left,
+as long as $G~b \prec F~a$ and $F~a \prec G~b$ do not destroy the laws
+of the termination order.
+In case of E-unification solving requires unifying
+variables which may destroy the termination order.
+For example, consider the equation $\eqtype{y}{F~x}$ which can be oriented
+from left to right assuming that $F~x \prec y$. Let us assume that at some later
+stage we bind $x$ to $G~Int$ and $y$ to $G~Int$.
+Clearly,  $F~(G~Int) \not\prec G~Int$ because we know form above
+that the equation $\eqtype{G~Int}{F~(G~Int)}$, interpreted as a rewrite rule from left to right,
+is non-terminating.
+Fortunately, our entailment checking problem does not require unification, so 
+once an equation is oriented its orientation will not change.
+\ms{PLEASE CHECK AGAIN}
+
+
+\subsection{Outline}
+
+In Section~\ref{sec:type-equation}, we present the details of the type equation
+proof system. The basic structure of the entailment checking algorithm
+is discussed in Section~\ref{sec:basic-algorithm}.
+To guarantee termination, the algorithm assumes a breath-first application of rewrite rules.
+Section~\ref{sec:algo-term} gives a revised algorithm and employes termination
+orders among terms to orient equations. Effectively, the revised algorithm
+builds the canonical normal form of $E$ and then builds a canonical proof of $\eqtype{s}{t}$
+(if one exists). Although, we have mixed the canonical normal form phase
+with the canonical proof phase.
+
+
+\section{Type Equation Proof System} \label{sec:type-equation}
+
+
+\subsection{Types and Equations}
+
+We make the following simplifying assumptions.
+All type function constructors are unary. All ordinary constructors are either unary
+or constant. We omit higher-kinded types.
+We also omit ``universal type function equations'', they will be dealt with
+in Section~\ref{sec:type-functions}.
+For convenience, we keep types and coercions (type equation proofs) separate.
+
+
+\bda{lcll}
+  \mbox{Types} & s,t & ::= & a \mid S~t \mid T~t \mid T
+\\ \mbox{Coercions} & \gamma & ::= & a \mid S~\gamma \mid T~\gamma \mid T \mid 
+           \sym{\gamma} \mid \trans{\gamma}{\gamma} \mid 
+            \decomp{T}{\gamma}
+\\ \mbox{Type Equations} & E & ::= & \{ \eqtype{s_1}{t_1}, ..., \eqtype{s_n}{t_n} \}
+\\ \mbox{Environment} & \tenv & ::= & \{ \gamma_1 : \eqtype{s_1}{t_1}, ...,\gamma_n : \eqtype{s_n}{t_n} \}
+\eda
+
+
+$S$ refers to a unary \emph{type function constructor} and $T$ refers either to a unary or constant
+\emph{data type constructor}. It may be more appropriate to refer to ordinary
+constructors as Herbrand constructors.
+The proof rules are in Figure~\ref{f:proof-system}.
+
+
+\simon{I would suggest omitting type variables altogether for now; as you point out later
+they make no difference.  I would also suggest keeping N-ary type constructors; otherwise
+$E_w$ always contains precisely one equation, which is a bit odd.  And indeed in some of
+the material that follows we have N-ary type constructors}
+\ms{TODO: will do later}
+
+\simon{We need to say more about the distinction between ``type function'' and ``data type'' 
+type constructors.  The point is, I guess, that the latter (a) have a decomp rule (b) feature
+in the definition of consistency.  Is that it?}
+\ms{yes, type function = non-injective type constructor,
+    data type = injective type constructor}
+
+\simon{When we get to a final presentation, we might want to revisit the question
+of just when to introduce the coercions.  At the moment we introduce them and then
+immediately throw them away.}
+
+\simon{Easy todo: Explain the decomp rules in Fig~\ref{f:proof-system}}
+
+\fig{f:proof-system}{Type Equation Proof System}{
+
+\bda{cc}
+\ba{cc}
+ \tlabel{Refl} & 
+ \tenv \turns t : \eqtype{t}{t}
+\ea
+ &
+\ba{cc}
+ \tlabel{Var} &
+ \myirule{(a : \eqtype{s}{t}) \in \tenv}
+         {\tenv \turns a : \eqtype{s}{t}}
+\ea
+\\ \\
+\ba{cc} 
+ \tlabel{Sym} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns \sym{\gamma} : \eqtype{t}{s}}
+\ea
+ &
+\ba{cc}
+ \tlabel{Trans} &
+ \myirule{\tenv \turns \gamma_1 : \eqtype{t_1}{t_2} 
+          \\ \tenv \turns \gamma_2 : \eqtype{t_2}{t_3}}
+         {\tenv \turns \trans{\gamma_1}{\gamma_2} : \eqtype{t_1}{t_3}}
+\ea
+\eda
+\bda{cc}
+\ba{cc}
+ \tlabel{CompS} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns S~\gamma : \eqtype{S~s}{S~t}}
+\ea
+ &
+\ba{cc} 
+ \tlabel{CompT} &
+ \myirule{\tenv \turns \gamma : \eqtype{s}{t}}
+         {\tenv \turns T~\gamma : \eqtype{T~s}{T~t}}
+\ea
+\eda
+\bda{cc}
+ \tlabel{DecompT} &
+  \myirule{\tenv \turns \gamma : \eqtype{T~s}{T~t}}
+          {\tenv \turns \decomp{T}{\gamma} : \eqtype{s}{t}}
+\eda
+}
+
+
+We generally restrict our attention to consistent type equation proof systems.
+Consistency guarantees that we cannot deduce a ``false'' constraint such
+as $\eqtype{Int}{Bool}$. It should be clear the proof rules are consistent.
+Hence, any inconsistency can only be introduced by the type equation environment
+$\tenv$.
+
+\begin{definition}[Consistency] \label{def:consistency}
+We say $\tenv$ is {\em consistent} iff there is no proof $\gamma$
+such that $\tenv \turns \gamma : \eqtype{T_1~s}{T_2~t}$
+where $T_1$ and $T_2$ are two distinct, ordinary constructors.
+\end{definition}
+
+Let $\tenv_g$ be a set of given type equations and $s$ and $t$ be types.
+Our goal is to find $\gamma$ such that $\tenv_g \turns \gamma : \eqtype{s}{t}$.
+For convenience, we ignore coercions. They can be dealt with straighforwardly
+but only introduce clutter.
+
+In the following, instead of $\tenv_g$ we assume a set $E_g$
+of ``coercion-less'' equations. That is, 
+$E_g = \{ \eqtype{s}{t} \mid \gamma : \eqtype{s}{t} \in \tenv_g \}$.
+We write $E_g \turns \eqtype{s}{t}$ to denote a derivation using
+the ``coercion-less'' versions of the proof rules in Figure~\ref{f:proof-system}.
+
+\section{The naive algorithm} \label{sec:basic-algorithm}
+
+
+\fig{f:naive-algorithm}{Decision Procedure for $E_g \turns E_w$}{
+
+\bda{cc}
+ \tlabel{Apply-Given} &
+ \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_g \\ 
+          E_g' = (E_g - \{ \eqtype{s[t_1]}{t} \} ) \cup \{\eqtype{s[t_2]}{t} \} }
+         {(E_g \gd E_w) \arrow (E_g' \gd E_w)}
+\\ \\
+ \tlabel{Apply-Wanted} &
+  \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_w \\ 
+          E_w' = (E_w - \{ \eqtype{s[t_1]}{t} \}) \cup \{\eqtype{s[t_2]}{t} \} }
+         {(E_g \gd E_w) \arrow (E_g \gd E_w')}
+\\ \\
+ \tlabel{Decompose-Given} &
+  \myirule{\eqtype{T~s}{T~t} \in E_g \\
+           E_g' = (E_g - \{ \eqtype{T~s}{T~t} \}) \cup \{ \eqtype{s}{t} \}}
+          {(E_g \gd E_w ) \arrow (E_g' \gd E_w)}
+\\ \\
+ \tlabel{Decompose-Wanted} &
+  \myirule{\eqtype{T~s}{T~t} \in E_w \\
+           E_w' = (E_w - \{ \eqtype{T~s}{T~t} \}) \cup \{ \eqtype{s}{t} \}}
+          {(E_g \gd E_w ) \arrow (E_g \gd E_w')}
+\\ \\
+ \tlabel{Match-1} &
+ \myirule{\eqtype{s}{t} \in E_g}{(E_g \gd E_w) \arrow (E_g \gd E_w - \{\eqtype{s}{t} \})}
+\\ \\
+ \tlabel{Match-2} &
+ \myirule{s \equiv t}{(E_g \gd E_w) \arrow (E_g \gd E_w - \{\eqtype{s}{t} \})}
+\eda
+}
+
+\ms{PLEASE CHECK AGAIN: first comes explanation of rewrite system, proof comes right
+after the lemma.}
+
+In this section we give a naive, hopelessly inefficient algorithm for determining 
+whether $E_g \turns \eqtype{s}{t}$.  (We will refine in the next Section.)
+The algorithm is defined using
+the \emph{rewrite system} defined in Figure~\ref{f:naive-algorithm}.
+This system describes rewrites among pairs of equation sets $(E_g \gd E_w)$.
+We refer to $E_g$ as the {\em given} equations
+and to $E_w$ as the {\em wanted} equations.
+In rules \tlabel{Apply-Given} \tlabel{Apply-Wanted}, we ``apply'' a given equation
+$\eqtype{t_1}{t_2}$ on either a given or wanted equation $\eqtype{s[t_1]}{t}$
+by replacing the subterm $t_1$ with $t_2$. For convenience, we have omitted the rules
+dealing with symmetric cases such as given $\eqtype{t_2}{t_1}$ applied
+on $\eqtype{s[t_1]}{t}$ etc.
+
+The ``decomposition'' rules should contain no surprises. 
+
+
+The ``match'' rules remove either trivial wanted equations or equations which are found
+in the given set.
+
+We write $(E_g \gd E_w) \arrow^n (E_g' \gd \emptyset)$
+to denote a rewrite derivation making use of $n$ rewrite rules from Figure~\ref{f:naive-algorithm},
+where $(E_g \gd E_w)$ is the initial pair and $(E_g' \gd \emptyset)$ is the final pair. 
+Notice that we do not specify which rules in which order to apply
+them;  $(E_g \gd E_w) \arrow^n (E_g' \gd \emptyset)$ if there exists \emph{any}
+sequence of $n$ rewrite rule application steps
+which lead from $(E_g \gd E_w)$ to $(E_g' \gd \emptyset)$.
+
+We define the (indeterministic) decision procedure using the rewrite system as follows:
+
+\begin{lemma}[Soundness and Completeness] \label{lma:sound-complete}
+We have that 
+\begin{center}
+$E \turns \eqtype{s}{t}$
+\quad iff \quad $(E \gd \{\eqtype{s}{t} \}) \arrow^n (E'\gd \emptyset)$
+\end{center}
+for some $n$ and $E'$.
+\end{lemma}
+\begin{proof}
+     Let's move the proof system and the decision procedure closer together.
+     We derive the $\turns'$ proof system from $\turns$ by replacing the \tlabel{Trans}
+     and \tlabel{Comp} rules with the following \tlabel{Replace} rule:
+\bda{cc}
+  \tlabel{Replace} &
+  \myirule{E \turns' \eqtype{t_1}{t_2} \sgap E \turns' \eqtype{s[t_1]}{t}}
+          {E \turns' \eqtype{s[t_2]}{t}}
+\eda
+%
+It follows immediately that $E \turns \eqtype{s}{t}$ iff $E \turns' \eqtype{s}{t}$.
+
+We then simply compare $\turns'$ against the decision procedure.
+Proof proceeds by induction over the derivation.
+
+\end{proof}
+
+The algorithm as presented so far is highly indeterministic and even non-terminating as
+the following example shows.
+We find that
+$$(\{ \eqtype{S_1~Int}{S_2~(S_1~Int)} \} \gd \emptyset) \arrow
+(\{ \eqtype{S_1~Int}{S_2~(S_2~(S_1~Int))} \} \gd \emptyset) \arrow ...
+$$
+
+However, in case a proof for $E \turns \eqtype{s}{t}$ exists, we can systematically
+search for this proof.
+
+\begin{lemma}[Weak Decidability]
+If $E \turns \eqtype{s}{t}$
+then it is decidable to find 
+$(E \gd \{\eqtype{s}{t} \}) \arrow^n (E'\gd \emptyset)$ for some $n$ and $E'$.
+\end{lemma}
+\begin{proof}
+If $E \turns \eqtype{s}{t}$ then there must exist a finite proof tree.
+We simply perform a breath-first search by exploring all possible rewrite rule application steps.
+This guarantees that we will eventually find a finite proof.
+\end{proof}
+
+Obviously, the proof search method is utterly inefficient and we yet have to
+deal with the case that $E \not\turns \eqtype{s}{t}$.
+Most likely, any successful proof for $E$ and $\eqtype{s}{t}$ will have a bound (in terms of
+the size of $E$ and $\eqtype{s}{t}$) on the number of proof rules used. Of course,
+we need to be careful. We can always obtain a ``bigger'' proof by applying 
+symmetry rules etc. But there should be a ``normal form proof'' which has an upper bound
+on the number of proof rules used. Our proof search method systematically explores
+the entire search space. Hence, we can abort ``paths'' whose proof size is too big
+and thus we obtain a strong decidability result.
+
+\begin{conjecture}[Strong Decidability]
+There exists a decidable algorithm to decide $E \turns \eqtype{s}{t}$.
+Failure of the algorithm implies that $E \not\turns \eqtype{s}{t}$.
+\end{conjecture}
+\ignore{
+%%MS: omit
+\simon{This is why I weakened the earlier remark about bounding.}
+\ms{fine}
+}
+
+The conjecture holds immediately once we have verified that 
+``normal form proofs'' are bound in terms of the size of $E$ and $\eqtype{s}{t}$.
+This claim seems entirely reasonable and should not be too hard to prove.
+However, the proof search method is simply too inefficient and we therefore
+seek for a smarter method to ensure decidability and completeness.
+
+\section{Guaranteeing Decidability via Termination Orders} \label{sec:algo-term}
+
+\simon{The main thing that is missing here is an explaination of what the
+tricky problem is.  For example, why can't I just use a simple syntactic-size ordering?
+Becuase that doesn't say what to do when two types are the same size.  But why 
+can't I then use a tie-breaker for the same-size case, perhpas based on 
+a simple lexicographic ordering, starting with the topmost type constructor?
+
+Incidentally, if I have $\eqtype{F~ Int}{T_1~ (T_2~ T_3)}$, then I must order the
+equation with $(F~Int~)$ on the left, becuase data type have no rewrite rules.
+Where does this show up in the presentation?  Perhaps data type constructors count size zero?
+
+In the intro we talk about overlap.  But we don't talk of that at all here.  Why not? 
+What happens if we have overlap?
+}
+
+\ms{TODO: I think some of the above issues are now addressed in Section~\ref{sec:key-ideas}.
+Main points are: 
+(1) We need a very general termination order, in essence,
+we incrementally build a (specific) termination order while executing the algorithm.
+(2) We need to build the canonical normal form but we can do this while
+executing the algorithm.
+(3) Simon said:
+``$\eqtype{F~ Int}{T_1~ (T_2~ T_3)}$, then I must order the
+equation with $(F~Int~)$ on the left, becuase data type have no rewrite rules''.
+I disagree, we can replace $T_1~ (T_2~ T_3)$ by $F~ Int$, there's really
+no problem. The only difference is that there are special (decomposition) rules
+for data types.}
+
+\simon{Concerning (1), I still don't get it.  To be more specific, can you
+show (i.e. give a counter example) why my naive idea fails:
+$t_1 \prec t_2$ if $size(t_1) \prec size(t_2)$ or if the sizes 
+are equal and $t_1$ is lexicographically less than $t_2$.}
+
+\simon{Concerning (2), again I still don't get it.  We have a rewrite system
+that rewrites $(E_g,E_w)$ to $(E_g',\emptyset)$.  We may \emph{think} of $E_g'$ as a
+canonicalised version of $E_g$, but we have just done rewrites.  Perhpas
+all I'm saying is that stuff about canonicalising the eqns is strictly a matter for
+the \emph{proof} of the theorem; you don't need to even mention ``canonical form'' to understand
+the rewrite system and the statement of the theorem.}
+
+\simon{Concerning (3), aha!  Let's state this explicitly please! And give an example.}
+
+
+The idea is to limit the application of rules \tlabel{Apply-Given} and 
+\tlabel{Apply-Wanted}
+to ``oriented'' equations. For an oriented equation $\eqtype{t_1}{t_2}$ we have that
+the right-hand side $t_2$ is ``smaller'' than the left-hand side $t_1$.
+We define the  ``smaller than'' relation among types in terms of a termination order.
+
+\begin{definition}[Termination Order] \label{def:term-order}
+We say that $\prec$ is a termination order among types iff
+\begin{enumerate}
+ \item $\prec$ is irreflexive, antisymmetric, transitive, well-founded and
+\ms{TODO: will add more details,
+ well-foundned means, that there is no infinite sequence
+   $... \prec t_n \prec ... \prec t_1$, crucial for termination}
+ \item $\prec$ is {\em stable}, that is, if $s \prec t$ then
+    $\phi(s) \prec \phi(t)$, and
+
+  COMMENT: we might not need stability, cause wlog we can assume that types are ground
+ \item $\prec$ is {\em monotone}, that is, for each $n$-ary constructor $F$
+  we have that if $s_i \prec t_i$ for $i=1,...,n$ then $F~s_1 ... s_n \prec F~t_1 ... t_n$.
+\end{enumerate}
+%
+We say that $\prec$ is {\em total} if for any ground types $s$ and $t$
+we either have $s \prec t$ or $t \prec s$. A type $t$ is ground if $\tv(t) = \emptyset$.
+\end{definition}
+
+Notice that for each termination order we have that $t \prec F~t$. Otherwise, 
+$\prec$ is not well-founded.
+
+Once we have a termination order among types in $E$ and $\eqtype{s}{t}$ we are almost there.
+But how do we obtain such a termination order? And what about equations
+containing variables such as $\eqtype{F~a}{G~b}$.
+The insight is that we can always treat variables like (function constructor) constants.
+More precisely, in the proof of $E \turns \eqtype{s}{t}$ we can always replace each
+variable by a fresh (function constructor) constant.
+Hence, with out loss of generality all types are ground.
+
+We can assume that there exists an arbitrary 
+initial ordering among all symbols in the signature $\Sigma$
+where $\Sigma$ contains all type function and ordinary constructors and ``variables''.
+For example, $\eqtype{F~a}{G~b}$ may yield the initial
+ordering $F \prec G \prec a \prec b$.
+\simon{Or, as you say later, maybe we don't need to.}
+\ms{TODO: there should be one place where we say that we can run the algorithm,
+using an initial ordering.}
+
+The trouble is that we still do not know how to order the equation $\eqtype{F~a}{G~b}$.
+The initial order $F \prec G \prec a \prec b$ can either be extended with
+$F~a \prec G~b$ or $G~b \prec F~a$ to build a total termination order as defined
+in Definition~\ref{def:term-order}.
+
+
+
+The idea is to build the termination order incrementally.
+We will extend the decision procedure from Figure~\ref{f:naive-algorithm} with
+a third component $C$ which represents the termination order used so far.
+We will only apply equation $\eqtype{t_1}{t_2}$ (from left to right) if
+$C \cup \{ t_2 \prec t_1 \}$ is termination-consistent.
+Termination-consistency of a set $C$ of termination order constraint means that 
+$C$ can be extended to
+a total termination order on ground types.
+\simon{I don't understand this sentence.  What if C is empty; what is the total order
+thus defined?}
+\ms{PLEASE CHECK AGAIN: was ``induced'', the point is that $C$ does not contradict
+any of the termination order laws.}
+
+To test for termination-consistency, we first 
+build the {\em closure} of $C$ according to the following algorithm.
+
+\begin{definition}[Closure Algorithm]
+The input is a set $C$ of termination order constraints.
+We either fail or output a set of termination order constraints.
+\begin{description}
+ \item[Step 1:] We fail if $s[t] \prec t \in C$. Otherwise, goto step 2.
+ \item[Step 2:] If $t_1 \prec t_2$, $s[t_2]\prec t$ $\in C$
+                then $C := C \cup \{ s[t_1] \prec t \}$ and goto step 1.
+                Otherwise, we succeed and report $C$ as the result.
+\end{description}
+\end{definition}
+\simon{Step 1 fails because then C is not well-founded, right?}
+\ms{Yes}
+\simon{The defn includes no assumption that intially $C$ satisfies the conditions of 
+Definiton~\ref{def:term-order}.  Is it the case that if the algorithm succeeds then
+$C$ is a termination order according to Definiton~\ref{def:term-order}?  I'm a bit puzzled
+here.}
+\ms{TODO: We need to assume that $C$ is finite.
+There's no need to require that $C$ satisfies Def 2,
+eg if $C$ is inconsistent, then the closure is inconsistent as well,
+hence, the algorithm fails.}
+
+\begin{definition}[Termination-consistency]
+A set of termination-order constraints $C$ is \emph{consistent} iff the closure algorithm
+applied to $C$ succeeds.
+\end{definition}
+\simon{I think this is your intended definition, right?}
+\ms{TODO: Yes, the stuff about termination orders yet needs to be polished.}
+
+\simon{I couldn't follow the example that follows.  What is C in each case?}
+\ms{PLEASE CHECK AGAIN}
+\begin{example}
+Consider $C = \{ \eqtype{F~(G~Int)}{F~(H~(G~Int))} \}$.
+Notice that $F~(H~(G~Int)) \prec F~(G~Int)$ is fine.
+That is, the closure algorithm will succeed.
+
+Consider $C = \{ \eqtype{F~(G~Int)}{H~(G~Int)}, \eqtype{F~(G~Int)}{S~Int},
+ \eqtype{S~Int}{G~Int}\}$. Notice that
+$H~(G~Int) \prec F~(G~Int)$ is fine. But the above equations
+may yield $\eqtype{F~(G~Int)}{G~Int}$ (or $\eqtype{S~Int}{H~(S~Int)}$)
+and if we apply this equation from right to left we find
+$F~(G~Int)\prec G~Int$ which is termination-inconsistent.
+\end{example}
+
+
+\begin{lemma} \label{le:closure}
+ (1) For any $C$ the closure algorithm terminates (with either success or failure).
+ (2) If the closure algorithm successfully terminates then $C$ can be extended
+     a total termination order on ground types.
+\end{lemma}
+\begin{proof}(Sketch)
+ (1) No too hard to verify. Essentially, we build the ``transitive'' closure and also
+    take care of monotonicity.
+
+ (2) Should hold but less obvious how to prove. Intuitively, it's clear that
+     if successful the closure does not contradict any of the termination order laws.
+     Hence, we can extend the closure to a total termination order on ground types.
+     Technically, we need some sort of model extension result where the closure
+     is the initial model.
+\end{proof}
+
+
+\fig{f:decidable-algorithm}{Decidable Decision Procedure for $E_g \turns E_w$}{
+
+\bda{cc}
+ \tlabel{Apply-Given} &
+ \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_g \\ 
+          E_g' = (E_g - \{ \eqtype{s[t_1]}{t} \} ) \cup \{\eqtype{s[t_2]}{t} \} \\        
+    %% consistency check is sufficient
+    %%\mbox{if $C \turnsterm t_2 \prec t_1$ then $C'= C$}
+    \mbox{$C'= C \cup \{t_2 \prec t_1\}$  and $C'$ is consistent}
+    }
+         {(E_g \gd E_w \gd C) \arrow (E_g' \gd E_w \gd C')}
+\\ \\
+ \tlabel{Apply-Wanted} &
+  \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_w \\ 
+          E_w' = (E_w - \{ \eqtype{s[t_1]}{t} \}) \cup \{\eqtype{s[t_2]}{t} \} \\
+    %% consistency check is sufficient
+    %%\mbox{if $C \turnsterm t_2 \prec t_1$ then $C'= C$}
+    \mbox{$C'= C \cup \{t_2 \prec t_1\}$  and $C'$ is consistent}
+    }
+         {(E_g \gd E_w \gd C) \arrow (E_g \gd E_w' \gd C')}
+\\ \\
+ \tlabel{Decompose-Given} &
+  \myirule{\eqtype{T~s}{T~t} \in E_g \\
+           E_g' = (E_g - \{ \eqtype{T~s}{T~t} \}) \cup \{ \eqtype{s}{t} \}}
+          {(E_g \gd E_w \gd C) \arrow (E_g' \gd E_w \gd C)}
+\\ \\
+ \tlabel{Decompose-Wanted} &
+  \myirule{\eqtype{T~s}{T~t} \in E_w \\
+           E_w' = (E_w - \{ \eqtype{T~s}{T~t} \}) \cup \{ \eqtype{s}{t} \}}
+          {(E_g \gd E_w \gd C) \arrow (E_g \gd E_w' \gd C)}
+\\ \\
+ \tlabel{Match-1} &
+ \myirule{\eqtype{s}{t} \in E_g}
+         {(E_g \gd E_w \gd C) \arrow (E_g \gd E_w - \{\eqtype{s}{t} \} \gd C)}
+\\ \\
+ \tlabel{Match-2} &
+ \myirule{s \equiv t}
+         {(E_g \gd E_w \gd C) \arrow (E_g \gd E_w - \{\eqtype{s}{t} \} \gd C)}
+\\ \\ 
+ \tlabel{Fail-Given} &
+ \myirule{ \eqtype{T_1~s}{T_2~t} \in E_g \sgap T_1 \not\equiv T_2}
+         {(E_g \gd E_w \gd C) \arrow FAIL}
+\\ \\ 
+ \tlabel{Fail-Wanted} &
+ \myirule{ \eqtype{T_1~s}{T_2~t} \in E_w \sgap T_1 \not\equiv T_2}
+         {(E_g \gd E_w \gd C) \arrow FAIL}
+\eda
+}
+
+We adapt our decision procedure from Figure~\ref{f:naive-algorithm} 
+by including a third component $C$ of termination ordere constraints.
+See Figure~\ref{f:decidable-algorithm}.
+The $C$ component is only affected by rules \tlabel{Apply-Given} and \tlabel{Apply-Wanted}.
+We only apply a given equation $\eqtype{t_1}{t_2}$ if 
+adding $t_1 \prec t_2$ to $C$ does not break termination-consistency.
+
+\simon{Do we need (Fail-Given), (Fail-Wanted)?  Isn't it enough to say that
+we can't find a derivation, and there are no infinite ones?}
+\ms{TODO: I think you're right, will double check the proof.}
+
+Here's an example.
+
+\begin{example}
+Let $E_g = \{ \eqtype{G~x}{F~y}, \eqtype{H~(G~x)}{(y,Int)}, \eqtype{H~(F~y)}{(G~x,Int)} \}$
+and the initial order
+$C_0 = \{H \prec G \prec F \prec Int \prec x \prec y\}$. In this example, we are 
+only interested in reducing $E_g$, so we will omit $E_w$:
+\bda{llll}
+ & \{ \underline{\eqtype{G~x}{F~y}}, \eqtype{H~\underline{(G~x)}}{(y,Int)}, 
+      \eqtype{H~(F~y)}{(G~x,Int)} \} & \gd & C_0
+\\ \arrow & \mbox{apply $\eqtype{G~x}{F~y}$}
+\\ & \{ \eqtype{G~x}{F~y}, \underline{\eqtype{H~(F~y)}{(y,Int)}}, 
+      \eqtype{\underline{H~(F~y)}}{(G~x,Int)} \}
+	& \gd & C_0 \cup \{F~y \prec G~x\}
+\\ \arrow & \mbox{apply $\eqtype{H~(F~y)}{(y,Int)}$}
+\\ &  \{ \eqtype{G~x}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, 
+      \eqtype{(y,Int)}{(G~x,Int)} \}
+	& \gd & C_0 \cup \{F~y \prec G~x,(y,Int) \prec H~(F~y) \}
+\\  \arrow & \mbox{decompose}
+\\ &  \{ \eqtype{G~x}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, 
+      \eqtype{y}{G~x}, \eqtype{Int}{Int} \}
+	& \gd & C_0 \cup \{F~y \prec G~x,(y,Int) \prec H~(F~y) \}
+\eda
+%
+Notice that we cannot apply $\eqtype{y}{G~x}$ because 
+from $F~y \prec G~x$ and the fact $ y \prec G~x$ we conclude that
+$y \prec G~x$. Hence, we can apply $\eqtype{G~x}{y}$ which yields
+\bda{llll}
+ &  \{ \eqtype{\underline{G~x}}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, 
+      \underline{\eqtype{y}{G~x}}, \eqtype{Int}{Int} \}
+	& \gd & C_0 \cup \{F~y \prec G~x,(y,Int) \prec H~(F~y) \}
+\\ \arrow & \mbox{apply $\eqtype{G~x}{y}$}
+
+\\ & \{ \underline{\eqtype{y}{F~y}}, \eqtype{H~\underline{(F~y)}}{(y,Int)}, 
+      \eqtype{y}{G~x}, \eqtype{Int}{Int} \}
+	& \gd & C_0 \cup \{F~y \prec G~x,(y,Int) \prec H~(F~y) \}
+\\ \arrow & \mbox{apply $\eqtype{F~y}{y}$}
+\\ & 
+\{  \eqtype{y}{F~y}, \eqtype{H~y}{(y,Int)}, 
+      \eqtype{y}{G~x}, \eqtype{Int}{Int} \}
+	& \gd & C_0 \cup \{F~y \prec G~x,(y,Int) \prec H~(F~y) \}
+\eda
+%
+No further rules are applicable.
+\end{example}
+
+\begin{example} \label{ex:no-initial}
+Do we need to assume an intial ordering among all constructors and constants?
+Let $E = \{ \eqtype{G~x}{F~y}, \eqtype{H~(G~x)}{(y,Int)}, \eqtype{H~(F~y)}{(G~x,Int)} \}$
+and $C=\emptyset$.
+Then, we find that
+\bda{ll}
+ & (\{ \eqtype{G~x}{F~y}, \eqtype{H~(G~x)}{(y,Int)}, \eqtype{H~(F~y)}{(G~x,Int)} \} \gd \emptyset)
+\\ \arrow & \mbox{apply $\eqtype{G~x}{F~y}$}
+\\ & (\{ \eqtype{G~x}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, \eqtype{H~(F~y)}{(G~x,Int)} \} 
+   \gd \{ F~y \prec G~x \} )
+\\ \arrow & \mbox{apply $\eqtype{H~(F~y)}{(y,Int)}$}
+\\  & (\{ \eqtype{G~x}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, \eqtype{(y,Int)}{(G~x,Int)} \} 
+   \gd \{ F~y \prec G~x, (y,Int) \prec H~(F~y) \} )
+\\ \arrow & \mbox{decompose}
+\\  & (\{ \eqtype{G~x}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, \eqtype{y}{G~x}, \eqtype{Int}{Int} \} 
+   \gd \{ F~y \prec G~x, (y,Int) \prec H~(F~y) \} )
+\\ \arrow & \mbox{apply $\eqtype{y}{G~x}$ from right to left, left to right is inconsistent}
+\\  & (\{ \eqtype{y}{F~y}, \eqtype{H~(F~y)}{(y,Int)}, \eqtype{y}{G~x}, \eqtype{Int}{Int} \} 
+   \gd \{ F~y \prec G~x, (y,Int) \prec H~(F~y), y \prec G~x \} )
+\\ \arrow & \mbox{apply $\eqtype{y}{F~y}$ from right to left, left to right is inconsistent}
+\\ & (\{ \eqtype{y}{F~y}, \eqtype{H~y}{(y,Int)}, \eqtype{y}{G~x}, \eqtype{Int}{Int} \} 
+   \gd \{ F~y \prec G~x, (y,Int) \prec H~(F~y), y \prec G~x, y \prec F~y \} )
+\eda
+\end{example}
+
+
+Before we can verify soundness, termination and completenss
+of the entailment decision procedure, we must
+establish two crucial lemmas.
+
+
+
+From the rewrite system in Figure~\ref{f:decidable-algorithm}, we can straightforwardly
+derive a rewrite system which only operates on the $E_g$ component.
+We write $E_g \arrow^* E_g'$ if this rewrite system terminates (implies that we have exhaustively
+applied and decomposed all equations and the failure case didn't arise).
+We assume that a total termination order is given.
+
+We say $E_1$ and $E_2$ are equivalent if $E_1\turns\eqtype{s}{t}$ iff $E_2 \turns \eqtype{s}{t}$.
+We define $\sym{E} = \{ \eqtype{t}{s} \mid \eqtype{s}{t} \in E \}$.
+
+\simon{I'm getting a bit lost here.  I thought we were going to just rewrite $(E_g \gd E_w)$ 
+until $E_w$ is empty.  But now we have this stuff about making a canonical form of $E_g$.
+Why is this necessary?  I feel I'm missing something important.}
+\ms{TODO: needs to be updated/made more clear, check out the proof of
+Theorem~\ref{sec:completeness}, we can actually mix
+the normalization step (to build the canonical normal form)
+and the step of rewriting $E_g$ to $\emptyset$.}
+
+
+\begin{lemma}[Canonical Normal Form] \label{le:normal-form}
+Let $E$ be consistent. Then, $E \arrow^* E'$ for some $E'$ such that
+(1) $E$ and $E'$ are equivalent,
+(2) $E'$ can be oriented such that $\eqtype{s}{t} \in E' \cup \sym{E'}$ and
+$t \prec s$, and
+(3) for each two distinct equations $\eqtype{t_1}{t_2}, \eqtype{s_1}{s_2} \in E' \cup \sym{E'}$ where
+$t_2 \prec t_1$, $s_2 \prec s_1$ we have that
+$t_1$ and $s_1$ do not form a critical pair.
+\end{lemma}
+\begin{proof}
+(1) That $E$ and $E'$ are equivalent follows by construction. Each of the apply and decompose steps
+    is equivalence preserving.
+
+(2) This holds in general for any set of equations because the termination order is total.
+
+(3) If we terminate we must have exhaustively applied all equations. Thus, we must have resolved
+    any critical pair. Because if $\eqtype{t_1}{t_2}$ and $\eqtype{s_1}{s_2}$ where
+    $t_2 \prec t_1$, $s_2 \prec s_1$ and $s_1 \equiv s[t_1]$, the apply rule will fire.
+
+We yet need to verify that the process of rewriting $E$ to $E'$ actually terminates (successfully).
+Let us assume the contrary. There are two cases we need to consider.
+The rewriting process does not terminate, or we terminate with failure.
+
+Failure can only happen in case we encounter some equation
+$\eqtype{T_1~s}{T_2~t}$ where $T_1 \not\equiv T_2$. But this implies that $E$ is inconsistent
+(remember that all rewrite steps are equivalence preserving). Thus, we have reached a contradiction.
+
+We consider the case that the rewrite relation $\arrow$ does not terminate.
+We define a measure among equations. Let $E$ be a set of equations, we
+define $|E| = \sum_{\eqtype{s}{t} \in E} |s|+|t|$ where
+$[t_1| \prec |t_2|$ iff $t_1 \prec t_2$.
+
+We clearly have that if $E_1 \arrow E_2$ then $|E_2| \prec |E_1|$. For example,
+each decompose rule step replaces $\eqtype{T~s}{T~t}$ by $\eqtype{s}{t}$
+where $s \prec T~s$. In each apply rule step, we assume $\eqtype{t_1}{t_2}$ where $t_2 \prec t_1$
+and replace $\eqtype{s[t_1]}{t}$ by $\eqtype{s[t_2]}{t}$.
+From $t_2 \prec t_1$ we can conclude $s[t_2] \prec s[t_1]$ by monotonicity.
+
+Another easy observation shows that if the initial $E$ contains a finite set of equations,
+each $E'$ at some intermediate step will consist of a finite set of equations as well
+(in fact we never remove nor add equations, only update equations, hence the cardinality never changes).
+Furthermore, the set of subterms always remains the same.
+
+Hence, if $\arrow$ is non-terminating, there must be an infinitely descending sequence
+$... \prec E_{i+1} \prec E_i$ where each $E_i$ consists of a finite set of equations
+and each $E_i$ has the same set of subterms. This implies that $\prec$ is not well-founded
+(a bit handwavy this part but the argument is clearly correct).
+Hence, we have reached a contradiction.
+
+\end{proof}
+
+
+\begin{lemma}[Canonical Proof] \label{le:canonical-proofs}
+Let $E$ be a canonical equation system (as defined in the previous lemma).
+Then, $E \turns \eqtype{t_1}{t_2}$ iff $t_1 \arrow^*_E s$ and $t_2 \arrow^*_E s$.
+\end{lemma}
+\begin{proof}
+TODO: Define $\arrow^*_E$, rewrite steps applied to types only.
+
+The direction from right to left follows immediately.
+
+The direction from left to right is also obvious (and has already been proven in the FC paper).
+\end{proof}
+
+
+We are in the position to verify soundness, termination and completenss
+of the entailment decision procedure.
+
+\begin{theorem}[Soundness and Termination]
+(1)  The procedure in Figure~\ref{f:decidable-algorithm} terminates.
+ (2)    If $(E_g \gd \{\eqtype{s}{t}\} \gd C) \arrow ...\arrow (E_g' \gd \emptyset \gd C')$
+      then $E_g \turns \eqtype{s}{t}$.
+\end{theorem}
+\begin{proof}(Sketch)
+    Do we need to require that the initial $C$ defines an order among all
+     constructors and constants in the initial $E_g$ and $E_w$?
+     It doesn't seem like it, see Example~\ref{ex:no-initial}.
+     
+     Procedure terminates: Otherwise, we keep adding in termination order constraints.
+     There must be some sort of cycle which
+       must lead to a contradiction. We can establish termination
+     via Lemma~\ref{le:closure} and 
+    the ``termination'' argument applied in Lemma~\ref{le:normal-form}.
+
+     If the procedure terminates, it's easy to establish soundness.
+\end{proof}
+
+\begin{theorem}[Completeness] \label{sec:completeness}
+(1) Let $E \turns \eqtype{s}{t}$ such that $E$ is consistent.
+ Then, $(E \gd \{\eqtype{s}{t}\} \gd \emptyset) \arrow ...\arrow (E' \gd \emptyset \gd C')$
+  for some $E'$ and $C'$.
+(2) Let $E$ be consistent.
+   If the algorithm fails for $(E \gd \{ \eqtype{s}{t} \} \gd \emptyset)$
+   or we reach a final state where the second component is non-empty
+   then $E \not\turns \eqtype{s}{t}$.
+\end{theorem}
+\begin{proof}(Sketch)
+(1)   From Lemma~\ref{le:normal-form} we can conclude that
+under any termination order we can turn $E_g$ into a canonical norm.
+The point here is that the canonical normal form will depend on the particular termination order.
+However, under any termination order we can build a canonical normal form.
+Effectively, that's what the rewrite rules (operating on the first component) 
+in Figure~\ref{f:decidable-algorithm} achieve. It's a bit funny that the rewrite
+rules in Figure~\ref{f:decidable-algorithm} not only build a canonical 
+normal form but also incrementally
+build up a termination order. But we know that we must succeed (in building a canonical normal form)
+because any termination order will do as stated by Lemma~\ref{le:normal-form}.
+
+We yet need to verify that given the canonical normal form we can compute a canonical proof for 
+$\eqtype{s}{t}$. Lemma~\ref{le:normal-form} shows that the canonical normal form and $E_g$ are equivalent.
+Hence, assuming that $E \turns \eqtype{s}{t}$ our algorithm must indeed terminate in a state
+where the second component is empty, i.e.~the set of wanted equations have been resolved.
+See Lemma~\ref{le:canonical-proofs}.
+
+Notice that the algorithm in Figure~\ref{f:decidable-algorithm} mixes the step of 
+building of the canonical normal form of $E_g$ with the step of building a canonical proof for 
+$\eqtype{s}{t}$. This is safe because the rewrite steps applied on the second component
+(i.e.~wanted equations) are equivalence preserving (If we want to be super precise,
+we can apply a simple inductive argument to reduce the ``mixed'' algorithm to a version
+where we keep building the cnf  and using cnf for the canonical proof ``separate'').
+This concludes the proof of part (1).
+
+(2) We consider the different failure reasons:
+\begin{enumerate}
+ \item We fail because $\eqtype{T_1~s}{T_2~t} \in E_g$ (Herbrand unification failure).
+       Can't be the case because $E$ is consistent.
+ \item We fail because $\eqtype{T_1~s}{T_2~t} \in E_w$ (Herbrand unification failure).
+       Immediately, we find that $E \not\turns \eqtype{s}{t}$ (if $E \turns \eqtype{s}{t}$
+       then $E \turns \eqtype{T_1~s}{T_2~t}$, remember, the proof system
+       can emulate all reduction steps of the decision procedure,
+       but then $E$ would be inconsistent, contradiction).
+ \item The second component (set of wanted equations) is non-empty.
+       From Lemma~\ref{le:normal-form} we know that our algorithm successfully built the
+       cnf of $E_g$. Via Lemma~\ref{le:canonical-proofs} we can conclude that
+       $E \not\turns \eqtype{s}{t}$.
+\end{enumerate}
+
+These are all possible failure cases. 
+
+\end{proof}
+
+
+
+\subsection{Efficiency} \label{sec:efficiency}
+
+We may be able to ``improve'' the algorithm by assuming an initial (partial) termination order.
+The point is that our decision procedure is insensitive to the particular termination order.
+(I'm sure there are examples where the termination order will have 
+an effect on the number of rewrite steps, or am I talking rubbish here?).
+
+Thus, we may be able to avoid computing the closre and checking for consistency of termination
+order constrains in the ``apply'' steps.
+
+Concretly, we enforce the following ``simple'' termination order.
+We define the {\em size} of a type $t$, denoted by $\doubleb{t}$, as follows:
+\bda{lcl}
+ \doubleb{F} & = & 1
+\\  \doubleb{a} & = & 1
+\\ \doubleb{F~t_1 ... t_n} & = & 1 + \doubleb{t_1} + ... + \doubleb{t_n}
+\eda
+%
+We define $s \prec t$ iff $\doubleb{s} < \doubleb{t}$.
+
+If we can orient (and apply) equations under this simple termination order,
+there's no need to build the closure and check for consistency of termination order constraints.
+
+We replace rules \tlabel{Apply-Given} and \tlabel{Apply-Wanted}
+by the following two ``more efficient'' rules.
+
+\bda{cc}
+ \tlabel{Apply-Given-Efficient} &
+ \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_g \\ 
+          E_g' = (E_g - \{ \eqtype{s[t_1]}{t} \} ) \cup \{\eqtype{s[t_2]}{t} \} \\        
+            \doubleb{t_2} < \doubleb{t_1}}
+         {(E_g \gd E_w \gd C) \arrow (E_g' \gd E_w \gd C)}
+\\ \\
+ \tlabel{Apply-Wanted-Efficient} &
+  \myirule{\eqtype{t_1}{t_2} \in E_g \sgap \eqtype{s[t_1]}{t} \in E_w \\ 
+          E_w' = (E_w - \{ \eqtype{s[t_1]}{t} \}) \cup \{\eqtype{s[t_2]}{t} \} \\
+            \doubleb{t_2} < \doubleb{t_1}}
+         {(E_g \gd E_w \gd C) \arrow (E_g \gd E_w' \gd C)}
+\eda
+
+
+Of course, such a simple termination order won't work for the critical
+example $\{ \eqtype{G~Int}{F~(G~Int)}, \eqtype{F~(G~Int)}{Int} \}$
+(but this is somewhat a contrived example and I suspect that in practice most examples
+will work fine under a simple termination order.
+
+There's clearly a design space among ``simple'' termination orders.
+For example, $[S~Int] \prec S~[Int]$ but $\doubleb{[S~Int]} \not < \doubleb{S~[Int]}$.
+We need here a more sophisticated ``simple'' termination order (eg the one suggested
+by Manuel).
+
+\subsection{Consistency of Type Equations}
+
+The completeness and termination results
+(Theorem~\ref{sec:completeness}) assume consistency of type equations. 
+But how to test for consistency?
+The good news is that 
+it suffices to test for consistency dynamically (``on the fly''). 
+If we encounter an inconsistent
+equation, we simply report failure. But it can also happen that we find a proof
+if $E$ is inconsistent, eg. $\eqtype{S}{Bool}, \eqtype{S}{Float} \turns \eqtype{S}{Bool}$.
+This is safe because we will never run a program which has inconsistent constraints
+(see FC soundness result).
+
+
+Note. Consistency is not an issue for work on E-unification.
+The general assumption there is that all constructors behave like function constructors.
+In contrast, we include also Herbrand (ordinary) constructors.
+
+\subsection{Failure of Algorithm}
+
+Failure means that we reach one of the two ``fail'' cases in
+Figure~\ref{f:decidable-algorithm}, or we reach a configuration
+$(E_g \gd E_w \gd C)$ where $E_w \not=\emptyset$ and no further rules are applicable
+(Note: the algorithm never fails because $C$ becomes inconsistent, we assume that
+$C$ is initially consistent and we only fire one of the ``apply'' rules if $C$ remains
+consistent)
+Failure of the algorithm implies that either
+the set $E_g$ is inconsistent or there exists no proof for $E_g \turns E_w$.
+
+In more detail, failure can arise at the following stages of executing the algorithm
+(also check out the proof of Theorem~\ref{sec:completeness}).
+
+\begin{itemize}
+ \item We reach one of the two failure cases \tlabel{Fail-Given} and \tlabel{Fail-Wanted}
+       in Figure~\ref{f:decidable-algorithm}.
+       (1)
+       In case of \tlabel{Fail-Given}, the set $E_g$ must be inconsistent,
+       eg take $E_g = \{\eqtype{S}{Bool}, \eqtype{S}{Float} \}$ which yields
+       $E_g' = \{ \eqtype{S}{Bool}, \eqtype{Bool}{Float} \}$.
+       NOTE: It's straightforward to give here a descriptive error message.
+       Of course, it's harder to exactly identify the minimal set of type equations involved
+       (unless we record the reduction steps like it's done in my work on type error diagnosis).
+
+       (2)
+       In case of \tlabel{Fail-Wanted}, there 
+       is simply no proof for $E_g \turns E_w$.
+       If there would be a proof for $E_g \turns E_w$ then we could conclude that $E_g$
+       is inconsistent. Hence, there are two possible error explanations here
+       (a) no proof for $E_g \turns E_w$ exists, (b) $E_g$ is inconsistent.
+       To get a more precise error message we would need to exhaustively apply
+       the ``apply'' rules on the $E_g$ components. If we doNOT reach the \tlabel{Fail-Given}
+       case we know that $E_g$ is consistent, hence, (a) is the reason for error.
+       As an example, take
+       $E_g = \{ \eqtype{S}{Bool} \}$ and $E_w = \{\eqtype{S}{Float} \}$
+       which yields $E'_w = \{ \eqtype{Bool}{Float} \}$
+       (because we can assume that $Bool \prec S$ is consistent).
+       Note: we could report the intial set $E_w$ as not solvable, or provide a more detailed
+       error messages up to which point we got and where we eventually failed.
+       If we reach the \tlabel{Fail-Given}, we can proceed as in case (1).
+       
+ \item The other failure case occurs if we reach a configuration
+       $(E_g \gd E_w \gd C)$ where $E_w \not=\emptyset$ and no further rules are applicable.
+      If this is the case  we can simply report the ``unsolved'' wanted equations.
+\end{itemize}
+%
+These are all possible failure cases.
+(Note: The algorithm in Figure~\ref{f:decidable-algorithm}
+is sound and complete with respect to the declarative system from Figure~\ref{f:proof-system}).
+
+Of course, there are a number of sophisticated analyses we can perform to provie more meaningful
+error messages.
+
+\subsection{Failure of Algorithm under a ``simple'' termination order}
+
+If we (for efficiency reasons) choose to use a ``simple'' termination order
+(see Section~\ref{sec:efficiency}) the algorithm becomes incomplete.
+Hence, we may reject good ``programs'', such as 
+$E_g = \{ \eqtype{G~Int}{F~(G~Int)}, \eqtype{F~(G~Int)}{Int} \}$
+and $E_w = \{\eqtype{F~Int}{Int} \}$.
+
+\simon{I don't understand!  I can't see why this is a good program!  We need to take care to
+explain this carefully, and probably earlier; it's not obvious what is wrong with a simple termination order.}
+\ms{TODO: It's a one of the (good) examples from earlier,
+yes, needs to be explained better.}
+
+However, it should be straightforward to switch from a ``simple'' termination
+order to the standard (and more complicated) termination order.
+For example, assume under a ``simple'' termination order, we reach
+a configuration 
+$(E_g \gd E_w \gd C)$ where $E_w \not=\emptyset$ 
+and no further rules are applicable.
+This means that the ``efficient'' rules \tlabel{Apply-Given-Efficient}
+and \tlabel{Apply-Wanted-Efficient} couldn't fire.
+In such a situation, we'll simply switch the ``standard'' system
+using rules \tlabel{Apply-Given} and \tlabel{Apply-Wanted}.
+It's very simple. By default, first apply the ``efficient'' apply rules,
+assuming we have a ``simple'' termination order at hand.
+Otherwise, we switch to the ``standard'' termination order
+((Note: The algorithm in Figure~\ref{f:decidable-algorithm}
+is sound and complete with respect to the declarative system from Figure~\ref{f:proof-system}
+under the standard termination order).
+
+
+
+
+\section{Related Work}
+
+\subsection{Rigid E-Unification}
+
+The rigid E-Unification problem is similar to our problem.
+
+\begin{definition}[Rigid E-Unification Problem]
+Let $E$ be a set of equations and $s$ and $t$ types.
+Find a substitution $\phi$ such that $\phi(E) \turns \eqtype{\phi(s)}{\phi(t)}$.
+In such a situation, $\phi$ is called a E-unifier.
+\end{definition}
+
+The rigid E-unification problem is decidable. That is, there is a NP-complete algorithm
+to compute a finite set of complete E-unifiers for $E$, $s$ and $t$.
+A set $U$ of E-unifiers is complete iff for each E-unifier $\phi$ there exists
+$\psi \in U$ such that $\psi$ is more general than $\phi$ with respect to $E$.
+Assuming we interpret substitutions as equations, the more general relation says
+that $E \cup \phi \turns \psi$.
+
+The crucial difference between rigid E-unification and our problem.
+In rigid E-unification, we only assume type function constructors. That is, there are
+no ordinary (aka Herbrand) constructors. Therefore, in rigid E-unification, equations
+are always satisfiable because something like $\eqtype{Int}{Bool}$ can never happen.
+
+\begin{corollary}
+If we only assume type function constructors, we can reduce our problem to rigid E-unification.
+Simply apply the rigid E-unification algorithm and check that the complete set of E-unifiers
+computed only consists of identity substitutions.
+\end{corollary}
+
+
+COMMENT: The rigid E-unification algorithm makes also use of some ``magic'' termination order.
+I yet have to find a paper where this termination order is properly defined.
+In fact, there's a recent paper
+
+\begin{code}
+Tiwari, Bachmaier, Ruess.
+Rigid E-Unification Revisited, CADE 2000 
+\end{code}
+
+which proposes a method which does not rely on termination orders.
+Interestingly, the method is similar to ``Plan MS revised'' where we reduce everything to
+CHR solving. Of course, the hard part is then how to recover/construct proof terms and
+this question is not answered by the CADE 2000 paper.
+
+
+
+
+\section{Universal Type Equations} \label{sec:type-functions}
+
+For each proof $E \turns \eqtype{s}{t}$ there will be a finite number of
+instances (applications) of universal type equations.
+Hence, we can assume that these finite instances are already recorded in $E$.
+
+
+\section{Higher-kinded Types}
+
+One types are well-kinded, all rewrite rule applications will preserve well-kindness.
+
+\end{document}

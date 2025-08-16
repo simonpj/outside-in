@@ -1,0 +1,21 @@
+NOTES.  Simon & Dimitrios,  26 Oct 2009
+
+* No higher kinds for now
+* No recursive let yet
+* Is it worth distinguishing TWrap/TWrap
+
+* At a type sig, with scoped tyvars, why not just create a
+*skolem* for each bound variable?  Why meta?
+
+
+sigma ::= forall a. sigma | forall c => sigma | rho
+ 
+Deep skolemization
+~~~~~~~~~~~~~~~~~~~~
+s2 = forall a. a -> forall b. b-> a
+s1 = forall ab. a->b->a
+
+  s1 <= s2   NO
+  s2 <= s1   NO
+
+For now: no deep skol/inst.  The two are incomoparable

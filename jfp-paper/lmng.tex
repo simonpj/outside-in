@@ -1,0 +1,449 @@
+\subsection{{\tt let} should not be generalized}\label{s:lmng} 
+
+%% \dv{Now this section has been moved prior to the local assumptions stuff. I would really like it then to 
+%% make our case for not generalizing let-bound definitions even stronger by giving examples from type families 
+%% (we do have) for the various design choices presented in this section. Do you think it's a good idea?}
+
+A central feature of the Hindley-Milner system is that 
+@let@-bound definitions are \emph{generalised}.  For example, consider the slightly
+artificial definition
+\begin{code}
+  f x = let g y = (x,y) in (g 3, g False) 
+\end{code}
+The definition for @g@ is typed in an environment in which $@x@ : a$,
+and the inferred type for @g@ is $\forall b. b -> (a,b)$.  This type is polymorphic
+in $b$, but not in $a$, because the latter is free in the type environment
+at the definition of @g@.  This side condition, that @g@ should be generalised
+only over variables that are not free in the type environment, is the only
+tricky point in the entire Hindley-Milner type system.
+
+Recall now the GADT of Section~\ref{s:challenge}:
+\begin{code}
+  data T :: * -> * where
+    T1 :: Int -> T Bool
+    T2 :: T a
+\end{code} 
+and consider the following function definition: 
+\begin{code}
+  fr :: a -> T a -> Bool
+  fr x y = let gr z = not x  -- not :: Bool -> Bool
+           in case y of
+               T1 _ -> gr ()
+               T2   -> True
+\end{code}
+The reader is urged to pause for a moment to consider whether @fr@'s
+definition is type-safe.  After all, @x@ clearly has type @a@,
+and it is passed as an argument to the boolean function @not@.  Any
+normal Hindley-Milner type checker would unify @a@ with @Bool@ and
+produce a type error and reject the program. 
+
+Yet the program {\em is} type safe -- there is a type for @gr@ that 
+makes the program type check, namely
+\begin{code}
+  gr :: forall b. (a ~ Bool) => b -> Bool
+\end{code}
+Rather than \emph{rejecting} the constraint $\eqtype{@a@}{@Bool@}$,
+we \emph{abstract over it}, thereby deferring the (potential) type error to 
+@gr@'s call site.  At any such call site, we must provide evidence that $\eqtype{@a@}{@Bool@}$,
+and indeed we can do so in this case, since we are in the @T1@ branch of the
+match on @y@. In short, to find the most general type for @gr@, we must abstract over
+the equality constraints that arise in @gr@'s right hand side.  
+
+However, we {\em do not seek} this outcome: in our opinion, most 
+programmers would expect @fr@'s definition to be rejected.  But the fact is 
+that in a system admitting equality constraints, and which allows quantification over
+constraints, the principal type for @gr@ is the one written above.
+
+% The very same issue arises with type-class constraints. Consider:
+% \begin{code}
+%   data S a where 
+%     MkS :: Show a => a -> S a 
+% \end{code}
+% The data constructor @MkS@ takes a @(Show a)@ constraint as its argument,
+% and, dually, makes it available as a local assumption inside a pattern match\footnote{
+% Haskell 98 does not offer data constructors that behave like
+% @MkS@ --- i.e. where pattern matching can discharge type-class 
+% constraints from the body of the match --- but GHC does, and they are
+% very useful in practice.}.  
+% Hence, for example, this function is well-typed:
+% \begin{code}
+%   h2 :: S a -> String
+%   h2 (MkS x) = show x     -- show :: Show a => a -> String
+%   \end{code}
+% The @(Show a)@ constraint that arises from the call of @show@ is
+% discharged by the pattern match, so the type of @h2@ can be fully
+% polymorphic. 
+
+The very same issue arises with type-class constraints. 
+Consider this definition of @fs@, which uses 
+the data type @Set@ from Section~\ref{s:gadt-natural}:
+\begin{code}
+  fs :: a -> Set a -> Bool
+  fs x y = let gs z = x > z
+           in case y of
+              MkSet vs -> gs (head vs)
+\end{code}
+Again, the most general type of @gs@ is
+\begin{code}
+  gs :: (Ord a) => a -> String   -- Not polymorphic in a
+\end{code}
+where we abstract over the @(Ord a)@ constraint even though @gs@ is not
+polymorphic in @a@.
+Given this type, the call to @gs@ is well typed, as is the whole definition of @fs@.
+It should be obvious that the two examples differ only in the kind of
+constraint that is involved.  
+
+So what is the problem?  
+Typically, for a @let@ binding, we infer the type $\tau_1$ of the
+right-hand side, gathering its type constraints $Q_1$ at the same time.
+Then we may \emph{generalise} the type, by universally
+quantifying over the type variables $\tup{a}$ that are free in $\tau_1$
+but are not mentioned in the type environment.  But what about $Q_1$? 
+We discuss next the various ways in which it can be treated.
+
+For the sake of simplicity, in the discussion below we will
+ignore the top-level axiom set $\QQ$: it only makes things more problematic still.
+
+\subsubsection{\GenAll{}: abstract over all the constraints} \label{s:lmng:alts}
+
+One robust and consistent choice 
+(made, for example, by Pottier~\cite{pottier:pierce-chapter,simonet-pottier-hmg-toplas}) is to 
+abstract over the {\em whole} constraint $Q_1$, regardless of whether the constraint mentions 
+the quantified type variables $\as$, to form the type $\forall \as @.@ Q_1 \Rightarrow \tau_1$.
+Here is the typing rule for @let@ under the \GenAll{} approach:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf Yes}}, 
+             \text{Generalization: {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q_1;\Gamma \vdash e_1 : \tau_1  \quad \as = ftv(Q_1,\tau_1) - ftv(Q,\Gamma)  \\ 
+   Q;\Gamma,(x{:}\forall\as. Q_1 \Rightarrow \tau_1) \vdash e_2 : \tau_2 \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+However \GenAll{} has serious disadvantages, of two kinds.  First, and most 
+important, there are costs to the programmer:
+\begin{itemize}
+\item It leads to unexpectedly complicated types, such as those for
+function @gr@.
+The larger the right-hand side, the more 
+type constraints will be gathered and abstracted over.  For 
+type-class constraints this might be acceptable, but equality constraints
+are generated in large numbers by ordinary unification.
+
+Although they do not appear in the program
+text, these types may be \emph{shown} to the programmer by an IDE; and 
+must be \emph{understood} by the programmer if she is to know which
+programs will typecheck and which will not.
+
+\item There are strong software-engineering 
+reasons not to generalise constraints unnecessarily,
+because doing so postpones type errors from the definition of @gr@ to (each of) its 
+occurrences.  If, for example, @gr@ had been called in the @T2@ branch 
+of @fr@, as well as the @T1@ branch, a mystifying error would ensue: 
+``Cannot unify @a@ with @Bool@''.  Why?  Because the call to @gr@ would
+require $\eqtype{@a@}{@Bool@}$ to be satisfied, and in the @T2@ branch
+no local knowledge is available about $a$, yielding the constraint unsatisfiable. 
+To understand such errors the programmer will have to construct in her head the principal 
+type for @gr@, which is no easy matter.  Moreover, one such incomprehensible error will be 
+reported for each call to @gr@.
+
+\item In an inference algorithm, it turns out that we need a new form of constraint,
+an \emph{implication constraint}, that embodies deferred typing problems (Section~\ref{s:outsidein}).  
+Under \GenAll{} it
+is necessary to abstract over implication constraints too, which further complicates
+the programmer's life (because she sees these weird types). This raises the question of whether 
+implication constraints should additionally be allowed in valid type signatures, which in turn leads 
+to open research problems in tractable solver procedures for constraints with implications
+in their assumptions~\cite{simonet-pottier-hmg-toplas}.
+
+\end{itemize}
+Second, there are costs to the type inference engine:
+\begin{itemize}
+\item At \emph{each call site} of a generalized expression, the previously
+abstracted large constraints have to be solved separately. 
+This makes efficient type inference harder to implement.
+
+\item Almost all existing Haskell type inference engines (with the exception
+of Helium \cite{heeren:helium}) use the standard Hindley-Milner algorithm, whereby
+unification (equality) constraints are solved ``on the fly''
+using in-place update of mutable type variables
+\cite{pj-shields:arbitrary-rank}.  This is simple and efficient,
+which is important since equality constraints are numerous.  (In
+contrast the less-common type-class constraints are gathered
+separately, and solved later.)
+\par
+Under \GenAll{}, we can no
+longer eagerly solve {\em any unification constraint whatsoever} on the fly.  An
+equality $\eqtype{a}{\tau}$ must be suspended (i.e. not
+solved) if $a$ is free in the environment at some enclosing @let@
+declaration.  
+\par
+Moreover, in compilers with a typed intermediate language, such as GHC,
+each abstracted constraint leads to an extra type or value parameter to the function,
+and an extra type or value argument at its occurrences.
+\end{itemize}
+These costs might be worth bearing if there was a payoff.  
+But in fact the payoff is close to zero:
+\begin{itemize}
+\item Programmers do not expect @fr@ and @fs@ to typecheck, and will hardly 
+be delirious if
+they do so in the future.  Indeed, GHC currently rejects both @fr@ and @fs@, with no user complaints.
+\item The generality of @gr@ and @gs@ made a difference only because their occurrences
+were under a pattern-match that bound a new, local constraint. Such pattern matches are
+rare, so in almost all cases the additional generalisation is fruitless.  But it
+cannot be omitted (at least not without a rather ad-hoc pre-pass) because when processing
+the perfectly vanilla definition of @gr@ the type checker does not know whether or not @gr@'s
+occurrences are under pattern-matches that bind constraints.
+\end{itemize}
+In short, we claim that generalising over all constraints carries significant costs,
+and negligible benefits.  Probably the only true benefit is that \GenAll{} validates
+\emph{let-expansion}; that is, $@let@\;x=e\;@in@\;u$ typechecks if and only if
+$[x \mapsto e]u$ typechecks.  The reader is invited to return to @fr@ and @fs@, to observe
+that both do indeed typecheck with no complications if @gr@ (resp @gs@) is simply inlined.
+Let-expansion is a property cherished by type theorists and sometimes useful for automatic 
+code refactoring tools, but we believe that its price has become too high.
+
+\subsubsection{\NoQual: Generalization without qualified types}  
+
+The undesirability of \GenAll{} concerned the abstraction of constraints, rather than 
+generalisation \emph{per se}.  What if the specification simply insisted that the 
+type inferred for a @let@ binding was always of the form $\forall \tup{a}.\,\tau$, with no
+``$Q \Rightarrow$'' part?  This is easy to specify:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf No}}, 
+             \text{Generalization:  {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q;\Gamma \vdash e_1 : \tau_1 \quad \as = ftv(\tau_1) - ftv(Q,\Gamma)  \\ 
+   Q;\Gamma,(x{:}\forall\as @.@ \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree\end{array}
+\]
+When $Q$ is empty, this is the usual rule for the Hindley-Milner
+system.  In terms of an inference algorithm, what happens in Hindley-Milner is this.
+Equality constraints are gathered from the right-hand side, but are
+\emph{completely solved} before generalisation.  A unique solution is guaranteed to
+exist, namely the most general unifier.  (In Hindley-Milner the
+constraints are typically solved on-the-fly but that is incidental.)  
+
+As previous work shows~\cite{schrijvers+:outsidein}, this approach continues 
+to work for a system that has GADTs only.  Again, a given set of constraints can always 
+be uniquely solved (if a solution exists) by first-order unification.
+
+Alas, adding type classes makes the system fail, in the sense of
+lacking principal types, because type-class constraints do not have
+unique solutions in the way that equality constraints do.
+For example, suppose that in the definition $@let@\;x=e_1\;@in@\;e_2$, that
+\begin{itemize*} 
+  \item The type of $e_1$ is $b \to b$.
+  \item $b$ is not free in the type environment.
+  \item The constraints arising from $e_1$ are $@Eq@\;b$.
+\end{itemize*} 
+We cannot solve the constraint without knowing
+more about $b$ -- but in this case we propose to quantify over $b$.  
+If we quantify over $b$ the only reasonable type to attribute to $x$ is 
+$$x :: \forall b.\, @Eq@\;b \Rightarrow b \to b$$
+That is illegal under \NoQual{}.  As a result, $x$ has many incomparable
+types, such as $@Int@\to@Int@$ and $@Bool@\to@Bool@$, but no principal type.
+\simon{It's like the monomorphism restriction!}
+
+\subsubsection{\PartQual{}: Restricted qualified types and generalization}  \label{s:type-fun}
+
+We have learned that, if we are to generalise @let@-bound variables we
+must quantify over their type-class constraints (\NoQual{} did not
+work); but we have argued that it is undesirable to quantify over all
+constraints (i.e. \GenAll).  The obvious alternative is to quantify
+over type-class constraints, but \emph{not} over equality constraints.  More
+generally, can we identify a particular kinds of constraints over
+which the specification is allowed to abstract?  We call this choice
+\PartQual{}, and use a predicate $good(Q)$ to identify abstractable constraints:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf Restricted}}, 
+             \text{Generalization:  {\bf Yes}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q,Q_1;\Gamma \vdash e_1 : \tau_1 \quad \as = ftv(Q_1,\tau_1) - ftv(Q,\Gamma)  \\ 
+   good(Q_1) \quad Q;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+The problem with this approach is that it is not clear what such class of constraints
+would be. It is not enough to pick out equality constraints, because some class 
+constraints may behave like equality constraints, such as {\em type classes with 
+equality superclasses} as: 
+\begin{code} 
+  class (a ~ b) => REq a b 
+\end{code} 
+Worse, some class constraints with {\em functional dependencies} may give rise to extra 
+equality constraints, only when found in certain contexts:
+\begin{code}
+  class C a b | a -> b 
+\end{code} 
+If two constraints @C Int b@ and @C Int Char@ appear in the same context, a new equality 
+must hold, namely that @b ~ Char@.
+
+%% And vice versa: some equalities induced by {\em type families} may behave like type 
+%% class constraints. We will not further discuss \PartQual{} here but 
+%% Section~\ref{s:concrete:families} describes exactly these situations to show that 
+%% \PartQual{} is also a non-option.
+
+
+
+\subsubsection{\NoGen{}: no generalization!}\label{s:lmng:problem} 
+
+It seems clear that \NoQual{} and \PartQual{} are non-starters,
+and we have argued that \GenAll{}, while technically straightforward is
+practically undesirable. The last, and much the simplest choice, is to 
+perform no generalisation whatsoever for inferred @let@ bindings. The typing rule 
+for our option, \NoGen, is very simple:
+\[ \begin{array}{c}
+   \ruleform{\text{Qualified types: {\bf No}}, 
+             \text{Generalization:  {\bf No}}} \\ \\ 
+%%   \ruleform{\text{Generalization:  {\bf No}}} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+   Q;\Gamma \vdash e_1 : \tau_1  \quad 
+   \quad Q;\Gamma,(x{:} \tau_1) \vdash e_2 : \tau_2  \vspace{1pt}
+   \end{array}
+  ------------------------------------------------------------{let} 
+   Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+   \endprooftree 
+\end{array} 
+\]
+
+Hence \NoGen{} omits the entire generalization step; the definition becomes completely
+monomorphic. Notice though that \NoGen{} applies only for {\em local} and 
+{\em un-annotated} @let@-bindings. For \emph{annotated} local 
+@let@-bindings, $@let@\;x@::@\sigma=e_1\;@in@\;e_2$, where the programmer supplies a (possibly polymorphic)
+type signature $\sigma$, the type system may use that type signature 
+(rule \rulename{LetA} in Figure~\ref{fig:natural}).  
+For top-level bindings 
+generalization poses no difficulties since there are no free type variables in a top-level
+environment (rule \rulename{Bind}, Figure~\ref{fig:natural}).
+
+Under \NoGen{}, both @fr@ and @fs@ are rejected, which is fine; we did not
+seek to accept them in the first place.  But hang on!  \NoGen{} means that some 
+vanilla ML or Haskell 98 functions that use polymorphic local definitions, such as 
+the @f@ function in the very beginning of Section~\ref{s:lmng}, will be rejected.
+That is, \NoGen{} is not a
+conservative extension of Haskell.
+Surely programmers will hate that?  Actually not.  In the next Section (\ref{s:lmng:evidence}) we will present evidence that 
+programmers almost never use locally-defined values in a polymorphic way (without having 
+provided a type signature). 
+In the rare cases where a local value \emph{has to be} used polymorphically, the
+programmer can readily evade \NoGen{} by simply supplying a type signature.
+
+In summary, generalisation of local @let@ bindings (without annotations) is a device
+that is almost never used, and its abolition yields a dramatic simplification
+in both the specification and implementation of a typechecker.
+The situation is strongly reminiscent of the debate over ML's \emph{value
+restriction}.  In conjunction with assignment, unconditional generalisation is unsound.
+Tofte proposed a sophisticated work-around \cite{Tofte90}.  But Wright subsequently 
+proposed the value restriction, whereby only syntactic values are generalised \cite{wright:value-restriction}.
+The reduction in complexity was substantial, and the loss of expressiveness
+was minor, and Wright's proposal was adopted.
+
+\subsubsection{Impact on existing Haskell programs}\label{s:lmng:evidence}
+
+Our \NoGen{} proposal will reject some programs that would be
+accepted by any Haskell or ML compiler.  This is bad in two ways:
+\begin{description}
+\item{\bf Backward compatibility.} Existing programs will break.
+But how many programs break?  And how easy is it to fix them?
+\item{\bf Convenience.} Even for newly-written programs, 
+automatic generalisation is convenient.
+But how inconvenient is programming without it?
+\end{description}
+To get some quantitative handle on these questions we added a flag
+to GHC that implements \NoGen{}, and performed the following
+two experiments.
+
+\paragraph{The libraries.}
+
+We compiled all of the Haskell libraries that are
+built as part of the standard GHC build process, and 
+fixed all failures due to \NoGen{}.
+These libraries comprise some 30 packages, containing 533 modules,
+and 94,954 lines of Haskell code (including comments).
+In total we found that 20 modules (3.7\%) needed modification.
+The changes affected a total of 127 lines of code (0.13\%),
+and were of three main kinds:
+\begin{itemize}
+\item There are a few occurrences of a polymorphic
+function that could be defined at top level, but was
+actually defined locally.  For example @Control.Arrow.second@ 
+has a local definition for
+\begin{code}
+    swap ~(x,y) = (y,x)
+\end{code}
+\item One programmer made repeated use of the following pattern
+\par{\small
+\begin{code}
+  mappend a b = ConfigFlags {
+    profLib     = combine profLib,
+    constraints = combine constraints,
+    ...
+  }
+    where combine :: Monoid t => (ConfigFlags->t) -> t
+          combine field = field a `mappend` field b
+\end{code}}
+(The type signature was added by ourselves.)
+Notice that @a@ and @b@ are free in @combine@, but
+that @combine@ is used for fields of many different types;
+for example, @profLib@::@Flag Bool@, 
+but @constraints@::@[Dependency]@.
+This pattern was repeated in many functions.  We fixed
+the code by adding a type signature, but it would arguably
+be nicer to make @combine@ a top-level function, and 
+pass @a@ and @b@ to it.
+
+\item The third pattern was this:
+\begin{code}
+  let { k = ...blah... } in gmapT k z xs
+\end{code}
+where @gmapT@ is a function with a rank-2 type:
+$$@gmapT@:: \forall a. @Data@\;a \Rightarrow (\forall b. @Data@\; b \Rightarrow b \to b) \to a \to a$$
+Here, @k@ really must be polymorphic, because it is passed to @gmapT@.
+GHC's libraries include the Scrap Your Boilerplate library of 
+generic-programming \cite{lammel03scrapyour,sybclass} functions that make heavy use of higher
+rank functions \cite{pj-shields:arbitrary-rank}, but in vanilla Haskell code one would expect 
+them to be much less common. Still, such errors can be fixed by providing a type signature 
+for @k@. 
+\end{itemize}
+
+\paragraph{Packages on Hackage}
+
+As a second, and much larger-scale, experiment we compiled all of the third-party 
+Haskell packages on the Hackage library,
+both with and without \NoGen{}, and recorded whether or not
+the package compiled successfully with the \NoGen{} flag on.  
+We found 793 packages that compiled faultlessly with the baseline
+compiler that we used.  When we disabled generalisation for local
+@let@ bindings, 95 of the 793 (12\%) failed to compile.  We made no
+attempt to investigate what individual changes would be needed to make the failed
+ones compile.  Since the chances of an entire package compiling
+without modification decreases \emph{exponentially} with the size of the package,
+so one would expect a much larger proportion of \emph{packages} to fail than
+of \emph{modules} (c.f. the 3.7\% of base-package modules that required modification).
+
+
+\paragraph{Summary}
+
+Although there is more work to do, to see how many type signatures are
+required to fix the failing third-party packages, we regard these numbers as
+very promising: even in the higher-rank-rich base library, only a
+vanishingly small number of lines needed changing.  We conclude that local
+@let@ generalisation is rarely used. Moreover, as a matter of taste, in almost 
+all cases we believe that the extra type signatures in the modified base-library code have improved
+readability. Finally, although our experiments involve Haskell programs, we conjecture that the situation
+is similar for ML variants.
+

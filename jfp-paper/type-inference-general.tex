@@ -1,0 +1,403 @@
+We begin by briefly reviewing part of the type-system landscape, to
+identify the problems that we tackle.
+
+The vanilla Hindley-Milner system has just one form of 
+type constraint, namely the equality of two types, which we 
+write $\eqtype{\tau_1}{\tau_2}$.  For example, the application of a function of type $\tau_1 \to \tau_2$ to 
+an argument of type $\tau_3$ gives rise to an equality constraint $\eqtype{\tau_1}{\tau_3}$. 
+These equality constraints are {\em structural} and hence can be 
+solved easily by unification, with unique most general solutions. 
+However, subsequent developments have added many new forms of type constraints:
+\begin{itemize*}
+\item
+Haskell's type classes add \emph{type-class constraints}
+\cite{jones:thesis,wadler-blott:type-classes,hall-etal:class-haskell}.
+For example, the constraint
+$@Eq@\;\tau$ requires that the type $\tau$ be an instance of the class @Eq@.  Haskell
+also allows types that quantify over constraints (often called {\em qualified types} in the HM(X) literature).
+For example the @member@ function has type 
+\[ @member :: Eq a => a -> [a] -> Bool@ \] 
+which says that @member@ may be called at any type $\tau$, but that the constraint 
+$@Eq@\;\tau$ must be satisfied at the call site. 
+% Though class constraints are somewhat more 
+% complicated to solve compared to vanilla type equalities, allowing types metioning class 
+% constraints made the addition of type classes to Haskell type inference straightforward 
+% and very successful~\cite{hall-etal:class-haskell}.  
+
+\item An early extension to the original
+definition of Haskell 98 was to allow \emph{multi-parameter} type classes,
+which Mark Jones subsequently extended with \emph{functional dependencies} 
+\cite{jones:fundeps}.  This pair of features turned out to be tremendously
+useful in practice, and gave rise to a whole cottage industry of programming techniques
+that amount to performing arbitrary computation at the type level.
+We omit the details here but the underlying idea was that the conjunction of
+two class constraints $C\;\tau\;\upsilon_1$ and $C\;\tau\;\upsilon_2$ gives rise to an additional
+equality constraint $\eqtype{\upsilon_1}{\upsilon_2}$.
+
+\item Generalised Algebraic Data Types (GADTs) added a substantial new twist to equality constraints
+by supporting \emph{local} equalities introduced by pattern 
+matching \cite{xi:guarded-datatypes,pj+:simple-gadt}. 
+User type signatures with constrained types have a similar effect, also introducing local assumptions. 
+We will discuss GADTs further in Section~\ref{s:challenge}. 
+
+\item Kennedy's thesis~\cite{Kennedy96} describes how to accommodate \emph{units of measure} in the 
+type system so that one may write
+\begin{code}
+  calcDistance :: num (m/s) -> num s -> num m
+  calcDistance speed time = speed * time
+\end{code}
+thereby ensuring that the first argument is a speed in metres/second, 
+and similarly for the other argument and result.  The system supports polymorphism, for example
+\begin{code}
+  (*) :: num u1 -> num u2 -> num (u1*u2)
+\end{code}
+There is, necessarily, a non-structural notion of type equality.  For example,
+to type check the definition of @calcDistance@ the type engine must reason that
+$\eqtype{@(m/s)*s@\;}{\;@m@}$.
+This is an ordinary equality constraint, but there is now a non-standard
+equality theory so the constraint solver becomes more complicated.
+
+\item More recently, inspired by object-oriented
+languages, we have proposed and implemented a notion of \emph{associated types} in 
+Haskell \cite{chak-etal:ATs,chak-etal:at-syns}.
+The core feature is that of a \emph{type family} \cite{pj:fun-with-type-funs}. For instance the user may declare type family axioms:
+\begin{code} 
+  type family F :: * -> *
+
+  type instance F [a]  = F a 
+  type instance F Bool = Int 
+\end{code} 
+In this example $F$ is a type family with two defining axioms, $F\;[a] \sim F\;a$ and $F\;@Bool@ \sim @Int@$. 
+This means that any expression of type $F\;[@Bool@]$ can be considered as an expression of type $F\;@Bool@$
+(using the first axiom), which in turn can be considered as having type @Int@ (using the second axiom). 
+Hence, like in the case of units of measure, equalities involving type
+families are also non-structural.
+\end{itemize*}
+
+%% \ms{Reformulated this part, made later clear that local constraints and universally quantified constraints
+%% represent the challenge we address, type families are introduced by the way, see 'ignore' command for
+%% older stuff.}
+
+Type inference for HM(X) is tractable: it boils down to constraint solving
+for existentially-quantified conjunctions of primitive constraints. 
+However, the type system features discussed above go beyond HM(X),
+in two particular ways.
+First, GADTs bring into scope local type constraints, and 
+existentially-quantified variables (Section~\ref{s:local-constraints}).
+% Similar issues arise in case of nested type signatures with constraints (Section~\ref{s:type-sigs}).
+Second, we must allow top-level {\em axiom schemes}, such as Haskell's @instance@ declarations 
+(Section~\ref{s:axiom-schemes}). In this paper we address modular type inference with principal types for the aforementioned type system features 
+and beyond. In the following sections we explain the problem in more detail, but we begin with a brief discussion 
+of principal types to set the scene.
+
+\ignore{
+%%MS
+Unfortunately, many of these extensions of the vanilla Hindley-Milner make it 
+tricky to design a practical type system specification that validates the {\em principal types} property, 
+which is necessary for modular type inference~\cite{cheney-hinze:phantom-types,faxen:principal,vytiniotis+:lmng}.
+%% We explore this problem for type-equality constraints, although the same issues
+%% arise with any form of constraint.
+
+
+\ms{I don't know where to put the blow, but I feel it should be mentioned somewhere.}
+
+\ms{There are two dimensions here:
+\begin{enumerate}
+ \item Local assumptions brought into scope with either GADTs or type annotations.
+ \item The type of constraints (the constraint domain), e.g.
+   \begin{enumerate}
+     \item syntactic type equalities,
+     \item type classes,
+     \item functional dependencies,
+     \item non-trivial type equalities expressed via type families (Kennedy's equational dimension theory is another example)
+  \end{enumerate}
+\end{enumerate}
+%
+For the most simple case (syntactic type equalities), we already loose principal types.
+Same thing for type classes. The situation of course only gets worse if we consider combinations of both
+and include further features such as fundeps etc.
+}
+
+\dv{Ok I nuked the problem of multiple constraint domains section, as long as we remember to state it above. 
+But back to my {\bf original question}: Where can we nicely introduce type families? Should we do this early on?
+This was my whole point \ldots nothing deep. }
+}
+
+%% \subsection{The problem of multiple constraint domains}\label{s:multiple-domains}
+
+
+%% \dv{OK, I have separated the rest of this section into two ``problems'': The {\em Multiple constraint domain
+%% problem}, and the {\em Problem of local constraints}. The goal is to somewhere in this section introduce type 
+%% families.} 
+
+%% \ms{what do you want to show here? combination of multi-parameter type classes and fds leas to undecidable type inference,
+%% same applies to type families. This topic has been studied in prior work, not of our main concern here.
+%% We focus here on local type assumptions ...}
+
+
+%% \dv{I dont know, I just wanted a place to introduce {\bf type families}, that's all I was looking for \ldots I agree 
+%% that we are interested more in the local assumptions problem, so maybe this section should not exist. But I thought 
+%% you proposed to put it in (judging from the bullet list above).  } 
+
+\subsection{Modular type inference and principal types}
+
+Consider this expression, which defines @f@ without a type signature,
+expecting the type inference engine to figure out a suitable type for @f@:
+\begin{code}
+  let f x = <rhs>
+  in <body>
+\end{code}
+It is very desirable that type inference should be \emph{modular}; that is,
+it can infer a type for @f@ by 
+looking only at @f@'s \emph{definition}, and not at its \emph{uses} in @<body>@.
+After all, @<body>@ might be very large or, in a system supporting separate
+compilation, @f@'s definition might be in a library, while its call sites might
+be in other modules.
+
+In a language supporting polymorphism it is common for @f@ to have many
+types; for example, @reverse@ has types $[@Int@]\to [@Int@]$ and 
+$[@Bool@]\to[@Bool@]$.
+For modular type inference to work, it vital for @f@ to have a unique 
+\emph{principal type}, that is more general than all its other types.
+For example $@reverse@ :: \forall a @.@ [a] \to [a]$.
+%% DV: The following comment is very confusing to me. I removed it: 
+%% Other approaches, such as intersection types, can be used, but using
+%% the principal type is the most convenient and widely used.
+
+When the programmer supplies an explicit type signature, the issue
+does not arise: we should simply check that the function indeed has
+the specified type, and use that type at each call site.  However, for
+modular type inference, we seek a type system for which an
+un-annotated definition has a unique principal type -- or else is
+rejected altogether. The latter is acceptable, because the programmer
+can always resolve the ambiguity by adding a type signature.
+
+\subsection{The challenge of local constraints} \label{s:local-constraints}
+
+Generalized Algebraic Data Types (GADTs) have proved extremely popular
+with programmers, but they present the type inference engine with
+tricky choices.  Notably, as mentioned in the introduction, functions
+involving GADTs may lack a principal type.  Recall the example:
+\begin{code}
+  data T :: * -> * where
+    T1 :: Int -> T Bool
+    T2 :: T a
+
+  test (T1 n) _ = n > 0
+  test T2     r = r 
+\end{code}
+One can see that @test@ has two possible most-general
+System F types, neither of which is an instance of the other:
+$$\begin{array}{lcl}
+@test@ & @::@ & \forall a.\, @T@\;a \to @Bool@ \to @Bool@ \\
+@test@ & @::@ & \forall a.\, @T@\;a \to a \to a 
+\end{array}$$
+Since @test@ has no principal type we argue that rather than making
+an arbitrary choice, the type inference engine should
+reject the program.  The programmer 
+can fix the problem by specifying the desired type with an explicit 
+type signature, such as:
+\begin{code}
+  test :: T a -> Bool -> Bool
+\end{code}
+% But exactly \emph{which} GADT programs should be rejected?  For
+% example, consider @test2@:
+% \begin{code}
+%   test2 (T1 n) = n > 0
+%   test2 T2     = True
+% \end{code}
+% Since @T2@ is an ordinary (non-GADT) data
+% constructor, the \emph{only} type that @test2@ can return is @Bool@, so the programmer
+% might be confused at being required to say so.
+% A similar issue arises in relation to variables in the environment.  
+% Consider
+% \begin{code}
+%    test3 x (T1 n) = x && n > 0
+%    test3 x T2     = True
+% \end{code}
+% Which of these two incomparable types should we infer?
+% $$\begin{array}{lcl}
+% @test3@ & @::@ & \forall a @.@ a \to @T@\;a \to @Bool@ \\
+% @test3@ & @::@ & \forall a @.@ @Bool@ \to @T@\;a \to @Bool@
+% \end{array}$$
+% Again, since neither is more general than the other, we should reject the
+% program.  But if we somehow know (from some other part of the program that does 
+% not include local constraints, or from a user type annotation) that @x@ is 
+% a @Bool@, then there is no ambiguity, and we might prefer to accept the definition.  
+% Here is an example: 
+% \begin{code}
+%    test4 x (T1 n) = x && n > 0
+%    test4 x T2     = not x
+% \end{code}
+But exactly \emph{which} GADT programs should be rejected?  For
+example, consider @test2@:
+\begin{code}
+  test2 (T1 n) _ = n > 0
+  test2 T2     r = not r
+\end{code}
+Since @T2@ is an ordinary (non-GADT) data constructor, the \emph{only} possible
+type of @r@ is @Bool@, so the programmer might be confused at being required to
+say so.
+
+% \subsubsection{Local assumptions from type signatures with constraints} \label{s:type-sigs}
+% 
+% Type signatures with constraints -- like GADT pattern matching -- also introduce 
+% local assumptions. Consider: 
+% \begin{code} 
+%   test :: forall a. T a -> a -> Bool 
+%   test t = let f x = let h :: (a ~ Bool) => a -> Bool 
+%                          h _ = not x 
+%                      in case t of  
+%                           T1 _ -> if h False then 1 else 2
+%                           T2 _ -> 3
+%            in ... 
+% \end{code} 
+% Here @test@ has a polymorphic type. The quantified variable 
+% @a@ bound by the signature can be mentioned in the body of @test@ and hence in the 
+% Haskell jargon is referred to as a {\em scoped} polymorphic variable. 
+% In the definition of @test@, we @let@-bind @f@ and we immediately define yet another 
+% function @h@ with a signature that introduces the constraint $(a \sim @Bool@)$. 
+% Because of this {\em local} constraint, inside the definition of @h@ we can assume that 
+% $a$ and @Bool@ are equal. But, is the type of @x@ in the body of @h@ equal to @a@ (the scoped polymorphic variable) 
+% or @Bool@? Depending on our choice, @f@ gets two {\em incomparable} types:~\footnote{The @(case t ...)@ part in the 
+% body of @f@ is only there to show that @h@ may actually be called, but only if @t@ is a @T Bool@ argument.}
+% \[\begin{array}{lcl} 
+%       @f@ & @::@ & @Bool@ \to @Int@ \\
+%       @f@ & @::@ & a \to @Int@ 
+% \end{array}\] 
+% These two types for @f@ are two {\em monomorphic types} -- as opposed to the incomparable 
+% polymorphic types in the previous examples -- and there is no polymorphic type that can be instantiated 
+% to both types and can be assigned to @f@. The ``@...@'' part of the definition of @test@ may work with 
+% only one of the two types. 
+
+\subsection{The challenge of axiom schemes} \label{s:axiom-schemes}
+
+A further challenge for type inference are top-level universally quantified constraints, 
+which we refer to as axiom schemes. Early work by Fax\'en~\cite{faxen:principal} already 
+shows how the interaction between type signatures and axiom schemes can lead to 
+the loss of principal types. 
+Here is another example of the same phenomenon, taken from~\cite{ghc-mptc-inf}:
+\begin{code}
+  class Foo a b where foo :: a -> b -> Int
+  instance Foo Int b             
+  instance Foo a b => Foo [a] b  
+
+  g y = let h :: forall c. c -> Int 
+            h x = foo y x
+        in h True
+\end{code}
+%
+In this example the two instance declarations give rise to two axiom schemes. The instance
+@Foo Int b@ provides the constraint @Foo Int b@ for {\em any} possible
+@b@. Similarly, the second instance provides the constraint @Foo [a] b@ for 
+{\em any} possible @a@ and @b@, as long as we can show @Foo a b@. 
+
+Suppose now that @y@ has type @[Int]@.
+Then, the inner expression @foo y x@ gives rise to the constraint @Foo [Int] c@
+This constraint can be reduced via the above instance declarations.
+and thus the program type checks. We can generalize this example and conclude 
+that function @g@ can be given the infinite set of types
+$$ 
+\begin{array}{lcl}
+@g@ & @::@ & @Int@ \to @Int@      \\ 
+@g@ & @::@ & @[Int]@ \to @Int@     \\ 
+@g@ & @::@ & @[[Int]]@ \to @Int@   \\ 
+@g@ & @::@ & \ldots 
+\end{array}
+$$
+but there is no most general Haskell type for @g@.
+
+Here is a similar example, this time showing the interaction of type families
+with existential data types~\cite{laufer-odersky:existential}, yet another extension of 
+vanilla HM(X). 
+\begin{code}
+  type family FB :: * -> * -> *
+  type instance FB Int b = Bool
+  type instance FB [a] b = FB a b
+
+  data Bar a where
+     K :: a -> b -> Bar a
+
+  h (K x y) = not (fb x y)    -- Assume  fb :: a -> b -> FB a b
+                              --        not :: Bool -> Bool
+\end{code}
+%
+To type check the body of @h@ we must be able to determine some type variable $\alpha_x$ 
+(for the type of @x@) such that, for any $b$ (the type of @y@),  
+the result type of the call to @fb@ is compatible with @not@; that is: 
+$@FB@\; \alpha_x\; b \sim @Bool@$. 
+In combination with the above type instances, function @h@ can be given the infinite set of types
+$$
+\begin{array}{lcl}
+@h@ & @::@ & @Bar Int@ \to @Bool@ \\ 
+@h@ & @::@ & @Bar [Int]@ \to @Bool@ \\ 
+@h@ & @::@ & @Bar [[Int]]@ \to @Bool@ \\ 
+@h@ & @::@ & \ldots
+\end{array}
+$$
+
+%% Though we have showed the problems with principal types related to local {\em equality} assumptions, 
+%% the problem (and, eventually, our solution) is actually more general: For instance, previous work by 
+%% Faxen~\cite{faxen:principal} shows how lack of principal types due to local type class constraint assumptions 
+%% through pattern matching and user signatures can happen in the case of Haskell type classes.
+
+Unsurprisingly, axiom schemes combined with local assumptions are no better, even in the 
+absence of GADTs. Consider the following example, using only type classes. 
+\begin{code} 
+  class C a
+  class B a b where op :: a -> b
+  instance C a => B a [a]
+
+  data R a where
+    MkR :: C a => a -> T a 
+
+  k (MkR x) = op x
+\end{code} 
+The function @k@ has both these (incomparable) types:
+$$
+\begin{array}{lcl}
+@k@ & @::@ & \forall a b. @B@ \; a \; b \Rightarrow @R@\; a \to b \\
+@k@ & @::@ & \forall a. @R@\; a \to @[@a@]@
+\end{array}
+$$
+The first is straightforward; it makes no use of the local @(C a)@ constraint in @MkR@'s type.
+The second fixes the return type to be $@[a]@$, but in return it can make use of the
+local @(C a)@ constraint to discharge the constraint arising from the call of @op@.
+
+\subsection{Recovering principal types by enriching the type syntax}\label{s:recovering}
+
+There is a well-known recipe for recovering principal types (\cite{simonet-pottier-hmg-toplas}): 
+enrich the language of types to allow quantification over constraint schemes and implications.
+To be concrete, here are the principal types of the problematic 
+functions in Sections~\ref{s:local-constraints} and \ref{s:axiom-schemes}:
+$$
+\begin{array}{lcll}
+@test@  & @::@ & \forall a b.\, (a \sim @Bool@ \supset b \sim @Bool@) \Rightarrow @T@\;a \to b \to b \\ 
+% @test3@ & @::@ & \forall a b.\, (a \sim @Bool@ \supset b \sim @Bool@) \Rightarrow b \to @T@\;a \to @Bool@ \\ 
+@g@    & @::@ & \forall b.\, (\forall c. @Foo@\;b\;c) \Rightarrow b \to @Int@           \\
+@h@    & @::@ & \forall a.\, (\forall b. (@FB@\; a\; b \sim @Bool@)) \Rightarrow @Bar@\; a \to @Bool@$$ \\
+@k@ & @::@ & \forall a b.\, (@C@\;a \supset  @B@\;a\;b) \Rightarrow @R@\;a \to b
+\end{array}
+$$
+We have ourselves flirted with quantifying over (implication) constraint 
+schemes, but we will argue in \ref{s:lmng} that this 
+is not practical. 
+
+%% A restriction of this problem to local type constraints and existential type variables has 
+%% been addressed by Simonet and Pottier \shortcite{simonet-pottier-hmg-toplas}, who use a more 
+%% elaborate syntax of types than the HM(X) systems admit to solve it. 
+
+\subsection{Summary} 
+
+The message of this section is simple: by moving beyond HM(X) in terms of expressiveness without
+enriching the type syntax, many programs no longer have principal types. 
+Ideally, if a function does not have a principal type, we would like to reject 
+its definition.  The challenge is to identify which 
+definitions should be accepted and which should be rejected. Moreover, we want to 
+do this {\em generically}, for any X. 
+%% On the way we flirted with quantifying over (implication) constraint
+%% schemes, but we will argue in Section~\ref{s:constraint-schemes} that
+%% they are impractical, and we have to accept a loss of principal types
+%% anyway.
+In the rest of this paper we explore a type system and type inference algorithm that
+addresses these challenges.

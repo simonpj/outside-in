@@ -1,0 +1,444 @@
+\documentclass[a4paper]{article}
+
+\usepackage{a4wide}
+\usepackage[british]{babel}
+\usepackage{version}
+\usepackage{ifthen}
+\usepackage{amsmath}
+\usepackage{amsfonts,amssymb}
+\usepackage{haskell}
+
+% Version control
+%
+\includeversion{DRAFT}
+%\excludeversion{DRAFT}
+
+\def\Version{\relax}
+\begin{DRAFT}%
+{
+  \gdef\Version{%
+    \\
+    \textbf{--- DRAFT ---}\\[1ex]
+    \ttfamily\scriptsize
+    $\relax$Id: hash.tex,v 1.7 2008-03-19 05:51:17 chak Exp $\relax$%
+    \ignorespaces}
+  }
+\end{DRAFT}
+
+% fonts
+%
+\DeclareMathAlphabet{\mathsfsbc}{T1}{cmss}{sbc}{n}
+\renewcommand{\phi}{\varphi}
+
+%% Unbreak greek letters in LNCS style and in haskell env for ACM style
+\DeclareSymbolFont{uppergreek}{OT1}{cmr}{m}{n}
+\SetSymbolFont{uppergreek}{bold}{OT1}{cmr}{bx}{n}
+\DeclareMathSymbol{\Gamma}{\mathord}{uppergreek}{"00}
+\DeclareMathSymbol{\Delta}{\mathord}{uppergreek}{"01}
+\DeclareMathSymbol{\Theta}{\mathord}{uppergreek}{"02}
+\DeclareMathSymbol{\Lambda}{\mathord}{uppergreek}{"03}
+\DeclareMathSymbol{\Xi}{\mathord}{uppergreek}{"04}
+\DeclareMathSymbol{\Pi}{\mathord}{uppergreek}{"05}
+\DeclareMathSymbol{\Sigma}{\mathord}{uppergreek}{"06}
+\DeclareMathSymbol{\Upsilon}{\mathord}{uppergreek}{"07}
+\DeclareMathSymbol{\Phi}{\mathord}{uppergreek}{"08}
+\DeclareMathSymbol{\Psi}{\mathord}{uppergreek}{"09}
+\DeclareMathSymbol{\Omega}{\mathord}{uppergreek}{"0A}
+
+% Symbols
+%
+\newcommand{\teq}{\mathbin{\sim}}       % type equality
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\ec}[2][\Omega]{%
+  \lfloor{#2}\rfloor_{#1}}              % equivalence class
+\newcommand{\mkequiv}[1]{%
+  \langle#1\rangle}                     % make finite equivalence
+\newcommand{\mkequivS}[1]{%
+  \mkequiv{#1}^*}                       % make finite equivalence of schemata
+
+% Operators
+%
+\newcommand{\Fv}{\operatorname{Fv}}
+\newcommand{\Fsv}{\operatorname{Fsv}}
+
+% Relations
+%
+\newcommand{\entails}[2][E_t,E_w]{{#1}\Vdash{#2}}
+
+% TODO's
+%
+\newcommand{\authornote}[1]{}
+\begin{DRAFT}
+\gdef\authornote#1{\emph{[#1]}}
+\end{DRAFT}
+\newcommand{\TODO}[1]{\authornote{TODO: #1}}
+\newcommand{\simon}[1]{\authornote{[SPJ: #1]}}
+\newcommand{\manuel}[1]{\authornote{[MMTC: #1]}}
+\newcommand{\tom}[1]{\authornote{[TS: #1]}}
+\newcommand{\ms}[1]{\authornote{[MS: #1]}}
+
+
+\begin{document}
+
+\title{Entailment of Equational Ground Constraints%
+  \Version}
+\author{Manuel, Martin, Simon, Tom}
+\date{}
+\maketitle
+
+
+\TODO{This all needs to be rewritten to account for higher-kinded type terms!!!}
+
+\section{Terminology}
+
+
+Symbol categories:
+%
+\[
+\begin{array}{l@{\qquad}l}
+  \alpha, \beta                 & \text{schema variables}\\
+  \gamma                        & \text{coercions}\\
+  a, b, \ldots                  & \text{skolem}\\
+  s, t, \ldots                  & \text{type term}\\
+  x, y, z, v, w, \ldots         & \text{equivalence class label, aka hash}\\
+  C, D                          & \text{coercion constructor}\\
+  K                             & \text{data type \emph{or} type family constructor}\\
+  S, T, R, \ldots               & \text{data type constructor}\\
+  F, G, H, \ldots               & \text{type family constructor}
+\end{array}
+\]
+
+The various forms of equality used:
+%
+\[
+\begin{array}{l@{\qquad}l}
+  t\teq s                       
+  & \text{simple ground equality, \(\Fsv t\cup\Fsv s = \{\}\)}\\
+  \gamma:t\teq s                
+  & \text{ground equality, \(\Fsv t\cup\Fsv s\Fsv\gamma = \{\}\)}\\
+  \forall\tup\alpha.t\teq s     
+  & \text{simple equality schema, \(\Fsv t\cup\Fsv s = \tup\alpha\)}\\
+  \forall\tup\alpha.C~\tup\alpha:t\teq s     
+  & \text{equality schema, \(\Fsv t\cup\Fsv s = \tup\alpha\)}
+\end{array}
+\]
+where \(\Fsv t\) are the \emph{free schema variables in $t$.}
+
+
+\section{The problem}
+
+We assume
+%
+\begin{enumerate}
+\item a set of \emph{toplevel equalities} $E_t$, which are (maybe simple)
+  equality schemata, and
+\item a set of \emph{given equalities} $E_g$, which are (maybe simple) ground
+  equalities, together with
+\item a single \emph{wanted equality} $E_w$, which is a simple ground
+  equation.
+\end{enumerate}
+%
+In general, we will have to handle sets of wanted equalities, but we ignore
+that for the moment.
+
+We want to know whether \(\entails{E_g}\), if $E_t$ and $E_w$ are simple, or
+\(\entails{\gamma:E_g}\), if they are not.
+
+
+\section{Building equivalence classes}
+
+The basic idea in the presented method of checking entailment is to construct
+a data structure that encodes \emph{equivalence classes} of types that are
+equal under a given set of equalities, where each equivalence class gets a
+unique \emph{label} (previously called a \emph{hash} of the the type terms).
+For a compact representation of the equivalence classes and to map type terms
+to equivalence class labels, we use a method remniscent of hash consing.
+
+\subsection{Equivalence classes}
+
+A \emph{term family} is a compact representation of a set of terms that (a)
+all have the same head symbol and (b) are regarded to be equal.  It can take
+the following two forms:
+%
+\begin{itemize}
+\item a skolem \<a\> or
+\item a type constructor applied to zero or more equivalence class labels;
+  i.e., \<K \tup{x}\>.
+\end{itemize}
+%
+If it is a skolem \<a\>, it represents the singleton set \<\{a\}\>.  If it is
+a constructor application \<K \tup{x}\>, it represents the application of
+\<K\> to all combinations of elements from the equivalence classes
+\<\tup{x}\>; i.e., it is \<\{K \tup{t}\mid\tup{t\in x}\}\>.
+
+\emph{Labelled equivalence classes} are labelled sets of term families.  For
+example,
+%
+\begin{haskell}
+x: F y, Int, G z_1 z_2
+\end{haskell}
+%
+is an equivalence class labelled $x$ whose elements $t$, written \(t\in x\),
+are the union of the elements of the term families \<F y\>, \<Int\>, and
+\<G\hsap z_1 z_2\>.
+
+We call a set of labelled equivalence classes $\Omega$ \emph{well-formed} iff
+all equivalence class lables are unique.  We call a well-formed set of
+labelled equivalence classes $\Omega$ \emph{closed} iff, for each label $x$
+appearing in a term family in $\Omega$, the equivalence class $x$ is in
+$\Omega$, written \(x\in\Omega\).  We also call a closed set of labelled
+equivalence classes a \emph{finite equivalence.}  A finite equivalence
+$\Omega$ contains a type term $t$, written \(\Omega\ni t\), iff we have an
+equivalence class \(x\in\Omega\) with \(t\in x\).  Moreover, a finite
+equivalence $\Omega$ entails a simple ground equality \(t\teq s\), written
+\(\entails[\Omega]{t\teq s}\), iff we have an equivalence class \(x\in\Omega\)
+with \(t\in x\) and \(s\in x\).
+
+We use the notation \(\ec{t}\) to denote an equivalence class containing the
+type $t$ in $\Omega$.  We call $\Omega$ \emph{consistent} iff, for every
+\(\Omega\ni t\), \(\ec{t}\) is uniquely determined.
+
+Finite equivalences can contain infinite type terms if the equivalences
+classes contain cyclic references.  In the following, we admit such cycles
+only if one of the term families involved in the cycle is of the form \<F\hsap
+\tup{x}\>; i.e., its head constructor is a type family.
+\TODO{Keep Tom's comment about rationale trees and the \<Fix\> example in mind!}
+
+\manuel{Finite equivalence may be a bad name for this structure.  Any better
+  ideas?}
+
+\subsection{Adding terms}
+
+Before we define the construction of finite equivalences formally, we discuss
+an example.  Let's start with a finite equivalence containing just one
+nullary constructor, namely \<Int\>; skolems work the same.
+%
+\begin{haskell}
+  x_1: Int
+\end{haskell}
+%
+Adding \<G Int\>, we have
+%
+\begin{haskell}
+  x_1&: Int\\
+  x_2&: G x_1
+\end{haskell}
+%
+and with additionally \<[H Int]\> and \<[Int]\>,
+%
+\begin{haskell}
+  \hsnoalign{\Omega_0=}
+  x_1&: Int\\
+  x_2&: G x_1     &&\hscom{we share the\ldots}\\
+  y_1&: H x_1     &&\hscom{\ldots{}\<Int\> here}\\
+  y_2&: [y_1]\\
+  z_1&: [x_1] 
+\end{haskell}
+%
+Here we have \<\ec[\Omega_0]{[H Int]} = y_2\>.
+
+We denote the addition of a ground term $t$ to a finite equivalence $\Omega$ by
+(\<\Omega,t\>) and define it as follows:
+%
+\begin{haskell}
+  \Omega,a &\mid \Omega\ni a &= \Omega\\
+           &\mid otherwise   &= \Omega\cup\{x:a\}, \(\text{where $x$ fresh}\)\\
+  \Omega,K \tup{t} &\mid \Omega\ni K \tup{t} &= \Omega\\
+           &\mid otherwise   &= \Omega'\cup\{y:K \tup{x}\}, \(\text{where $y$ fresh}\)
+  \hswhere{
+    \Omega' &= \Omega,\tup{t}\\
+    \tup{x} &= \tup{\ec[\Omega']{t}}
+  }
+\end{haskell}
+
+\subsection{Adding equalities}
+
+When we add an equality, the two equivalence classes of the left-hand side and
+right-hand side of the equality are combined.  For example, given the previous
+definition of $\Omega_0$ containing \<G Int\>, \<[H Int]\>, and \<[Int]\>, we
+add the equality \<G Int \teq [H Int]\> as follows:
+%
+\begin{haskell}
+  \hsnoalign{\Omega_1=}
+  x_1&: Int\\
+  x_2&: G x_1, [y_1]    &&\hscom{we consider these two terms to be the same}\\
+  y_1&: H x_1\\
+  z_1&: [x_1]
+\end{haskell}
+%
+The class \<y_2=\ec[\Omega_0]{[H Int]}\> disappeared and its elements where
+added to \<x_2=\ec[\Omega_0]{G Int}\>.  We also have to replace all occurences
+of $y_2$ by $x_2$, to keep the finite equivalence closed.  This last step can
+introduce cycles and it is here where we have to check that all cycles pass
+through a type family constructor.  This corresponds to the \emph{occurs
+  check} in a constraint-based formulation.
+
+Finally, we add a second equality \<H Int \teq [Int]\>:
+%
+\begin{haskell}
+  \hsnoalign{\Omega_2=}
+  x_1&: Int\\
+  x_2&: G x_1, [y_1]\\
+  y_1&: H x_1, [x_1]
+\end{haskell}
+
+We denote the addition of a ground equality \(s\teq t\) to a finite equivalence
+$\Omega$ by (\<\Omega,s\teq{}t\>) and define it as follows:
+%
+\begin{haskell}
+  \Omega,s\teq{}t = [x/y](\Omega'\cup\{x:\tup{q},\tup{r}\})
+  \hswhere{
+    \Omega'\uplus\{x:\tup{q},y:\tup{r}\} &= \Omega,t,s\\
+  }
+\end{haskell}
+%
+We denote building a finite equivalence of a set of simple ground equalities
+$E$ by \(\mkequiv{E}\).
+
+\subsection{Checking for entailment}
+
+To check \(\entails[E_g]{E_w}\); i.e., whether a wanted equality
+\<E_w=s\teq{}t\> is entailed by a set of simple given equalities, we build a
+finite equivalence \<\Omega = \mkequiv{E_g},s,t\>, and then, check whether it
+contains the wanted equality.  More formally,
+\[
+\entails[E_g]{s\teq t}\qquad\text{iff}\qquad \entails[\mkequiv{E_g},s,t]{s\teq t}\qquad.
+\]
+
+Given
+%
+\begin{haskell}
+  E_g: &G Int \teq [H Int]\\
+      &H Int \teq [Int]\\
+  E_w: &G Int \teq [[Int]] 
+\end{haskell}
+%
+we get the finite equivalence $\Omega_2$ from the previous subsection and as
+\<\entails[\Omega_2]{G Int \teq [[Int]]}\>, we have \(\entails[E_g]{E_w}\) in
+this example.
+
+
+\section{Approximating schemata}
+
+We cannot add equality schemata, and hence toplevel eqaulities, directly to a
+finite equivalence; after all, equality schemata represent an infinite set of
+ground equalities.  So, instead of adding schemata themselves, we will add a
+\emph{finite subset} of the ground instances represented by a schema.  In
+Subsection~\ref{sec:iterative}, we discuss how we select ground instances for
+addition.  Not surprisingly, this approach will only work for equality
+schemata that are sufficiently well-behaved.  We will characterise the
+supported category of schemata in more detail in
+Subsection~\ref{sec:decreasing}.
+
+\subsection{Iterative approximation}
+\label{sec:iterative}
+
+Given a finite equality $\Omega$, the basic idea is to add an equality schema
+by adding all ground instances whose right-hand is already contained in
+$\Omega$.  As an example, let us consider the entailment check
+\(\entails{E_g}\) for the system
+%
+\begin{haskell}
+  E_t&{}:{}& \forall{a}. F [a] \teq F (G a)\\
+  E_g&  :  & G Int \teq [Int]\\
+  E_w&  :  & F [Int] \teq F (G Int)
+\end{haskell}
+%
+As before, we will build a finite equivalence \<\mkequiv{E_g},s,t\>.  However,
+before we check for $E_w$, we also need to enrich the finite equivalence with
+all ground instances of $E_t$ needed for the check; i.e., all instances of
+$E_t$ whose right-hand side is contained in \<\mkequiv{E_g},s,t\> as well as
+all those appearing in the right-hand sides of added equalities.  We denote
+this closure operation by \<\mkequivS{E_t}\>.  Moreover, we write
+\<\mkequiv{E_g},s,t,\mkequivS{E_t}\> to indicate that we add the ground
+instances required by \<\mkequiv{E_g},s,t\>.  So, overall, we have
+\[
+\entails[E_t,E_g]{s\teq t}
+\qquad\text{iff}\qquad 
+\entails[\mkequiv{E_g},s,t,\mkequivS{E_t}]{s\teq t}\qquad.
+\]
+
+In our example, \<\mkequiv{E_g},s,t=\mkequiv{G Int \teq [Int]}, F [Int],
+F\hsap (G\hsap Int)\> and we get the finite equivalence
+%
+\begin{haskell}
+  \hsnoalign{\Omega_0=}
+  x_1: Int\\
+  x_2: G x_1, [x_1]\\
+  y_1: F x_2
+\end{haskell}
+%
+There is only one ground instance of $E_t$ whose right-hand side is in
+$\Omega_0$, namely \<F [Int] \teq F (G Int))\>.  Adding it, leaves $\Omega_0$
+unchanged, and we have \<\entails[\Omega_0]{F [Int] \teq F (G Int)}\>; i.e.,
+\<E_t,E_g\> entails $E_w$.  In general, the addition of a ground equality to a
+finite equivalence can necessitate the addition of even more instances.  This
+is the case when the right-hand side of a newly added equality contains
+subterms that (a) were not in the finite equality before and (b) that are
+instances of the right-hand side of a schema.
+
+Algorithmically, we can simply add ground instances until the finite
+equivalence does have no terms that have a ground instances that we haven't
+added yet; i.e., we compute a fixpoint where the schemata no longer add any
+further equalities.  The following function captures this idea and
+operates under the assumption of non-overlapping equality schemata (i.e., no
+term matches the left-hand sides of more than one schema):
+%
+\begin{haskell}
+  \Omega,\mkequivS{E} &= addInsts \Omega \{\}
+  \hswhere{
+    addInsts \Omega added &\mid (t'\teq{}s')\in{ges} &= 
+                            addInsts (\Omega,t'\teq{}s') (added\cup\{t'\})\\
+                          &\mid otherwise      &= \Omega 
+                          \hscom{i.e., \<ges\> is empty}
+    \hswhere{
+      ges = \{[\tup{r}/\tup\alpha](t\teq{}s) 
+               \mid (\forall\tup\alpha.t\teq{}s)\in{E}, 
+               \Omega\ni([\tup{r}/\tup\alpha]t)\not\in{added}\}
+    }
+  }
+\end{haskell}
+%
+\TODO{See below for a problem with non-termination of this version, which I
+  dubbed the \textbf{Friday Version}.}
+
+\subsection{Decreasing toplevel equality schemas}
+\label{sec:decreasing}
+
+The function \<\Omega,\mkequivS{E}\> (i.e., the Friday version defined above)
+is not terminating for all equality schemata with nested family applications.
+My original version is terminating for all decreasing systems, but it is not
+complete (see next section).
+
+\section{Properties}
+
+This example, grows and then shrinks the first component of the argument pair.
+The growth of the first component is limited by the size of the second
+component.
+%
+\begin{haskell}
+  \forall{a n}. F ([a], n) &\teq F (G (a, n))\\
+  \forall{a n}. G (a, S n) &\teq ([[a]], n)\\
+  \forall{a n}. G (a, Z)   &\teq (a, Z) 
+\end{haskell}
+%
+Under this system, we have \<F ([A], S (S Z)) \teq F (A, Z)\>.  Unfortunately,
+my original system (adding only instances for subterms occuring
+\textbf{verbatim} in right-hand sides) does not recognise that equality.
+
+
+\section{Computing coercion witnesses}
+
+\TODO{I originally had a graph-based scheme, but Simon proposed to just add a
+  coercion to each term in an equivalence class that states the coercion to
+  use to convert that term to a kind of \textbf{reference term} in the same
+  equivalence class.  We can then convert between any two terms in an
+  equivalence class by composing their two coercions.  (The reference term
+  would carry the identify coercion.)}
+
+\end{document}
+
+%%% Local Variables: 
+%%% mode: latex
+%%% TeX-master: t
+%%% End: 

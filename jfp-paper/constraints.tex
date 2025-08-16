@@ -1,0 +1,916 @@
+\newcommand{\skchk}[2]{\langle#1 \# #2\rangle}
+\newcommand{\QQ}{{\cal Q}}
+\newcommand{\gen}{\xspace\vdash^{\hspace{-2pt}\raisebox{0.4ex}{\fiddle{gen}}}\xspace}
+\newcommand{\genalg}{\xspace{\alg}^{\hspace{-7pt}\raisebox{0.4ex}{\fiddle{gen}}}\xspace}
+
+%% \simon{Does this section simply re-state HM(X), or does it contain
+%% a significant new contribution?  I think perhaps the latter.  If so, what
+%% is the new contribution. We should be sure to state it in the intro.  If it 
+%% is possible to briefly state the difference from HM(X) let's do so; otherwise
+%% forward reference the related work section.}
+
+%% \ms{Local assumptions are ignored, so, the section largely re-states HM(X).
+%%    Def 3.1. and following are more general than HM(X) but this extra expressiveness
+%%    is not required in this section.} 
+
+To formally describe the problem and our solution in the rest of the paper, we introduce notation 
+and review {\em constraint-based} type inference~\cite{pottier:pierce-chapter,sulzmann-odersky-wehr:journal,jones:thesis}.
+In constraint-based type inference, constraints appear as part of the type system specification, 
+and the implementation works by generating and solving those constraints.
+
+Although the material in this section is quite standard, our base system additionally supports @case@ expressions,
+and top-level type signatures.
+Moreover, our definitions and metatheory are carefully engineered so that they will later carry over to the extensions outlined 
+in the introduction. 
+
+Since our type system supports type signatures, there is one more difference.
+Earlier work~\cite{pottier:pierce-chapter,sulzmann-odersky-wehr:journal,jones:thesis} only considers solving sets of primitive 
+constraints, which we refer to as ``wanted'' constraints.  The presence of type signatures
+forces us to consider a more general setting, where we solve 
+wanted constraints with respect to a set of ``given'' constraint assumptions.
+For example, given
+\begin{code}
+  palin :: Eq a => [a] -> Bool
+  palin xs = xs == reverse xs
+\end{code}
+Here the wanted constraint arising from the use of @(==)@ is $(@Eq@\;[a])$; 
+it must be solved from the given assumption $(@Eq@\;a)$.
+
+\subsection{Syntax}\label{s:syntax}  \label{s:constraint-schemes}
+
+%% To describe the problem and our solution in the rest of the paper, we introduce some formal notation.x1
+%% The syntax of terms, types, and constraints that will be used in the rest of this paper appears 
+%% in Figure~\ref{fig:syntax}. This syntax should look familiar to Haskell programmers. 
+
+\begin{figure}
+\[\begin{array}{l}
+\begin{array}{llcl} 
+  \text{Term variables} & & \in & x,y,z,f,g,h \\ 
+  \text{Type variables} & & \in & a,b,c \\ 
+  \text{Data constructors} & & \in & K  \\ 
+                      & \nu & ::= & K \mid x \\ 
+  \text{Programs}    & prog & ::= & \epsilon \mid f = e,prog \mid f@::@\sigma = e,prog \\
+  \text{Expressions} & e & ::= & \nu \mid \lambda x @.@ e \mid e_1\;e_2 
+%%   &  &   \mid  & @let@\;x = e_1\;@in@\;e_2  \\ 
+%%   &  &  \mid   & @let@\;x@::@\sigma = e_1\;@in@\;e_2 \\ 
+    \mid  @case@\;e\;@of@ \{ \ol{K \xs \to e}\} \\
+  \text{Type schemes}   & \sigma & ::= & \forall\as @.@ Q \Rightarrow \tau \\
+  \text{Constraints}    & Q & ::= & \epsilon \mid Q_1{\land}Q_2 \mid \eqtype{\tau_1}{\tau_2} \mid \ldots \\
+  \text{Monotypes}   & \tau,\upsilon & ::= & tv \mid @Int@ \mid @Bool@ \mid [\tau] \mid @T@\;\taus  \mid \ldots \\
+                     & tv  & ::= & a \\ 
+  \text{Type environments} & \Gamma & ::= & \epsilon \mid (\nu{:}\sigma),\Gamma \\ 
+  \text{Free type variables} &  \multicolumn{2}{l}{ftv(\cdot)} \\ \\ 
+  \end{array}\\
+  \begin{array}{llrl}
+  \multicolumn{4}{l}{\Gamma_0: \text{Types of vanilla data constructors}} \\
+                     & K & @:@ & \forall \as @.@ \ol{\upsilon} \to @T@\;\as \\ 
+\\
+   \multicolumn{4}{l}{\text{Top-level axiom schemes}} \\ 
+                        & \QQ & ::= & \epsilon \mid \QQ \land \QQ \mid \forall\as @.@ Q \Rightarrow Q
+%%   \multicolumn{4}{l}{Q_0: \text{Top-level axiom scheme set}}  \\ 
+%%                      & \ldots  \\ \\ 
+\end{array}
+\end{array}\]
+\caption{Syntax}\label{fig:syntax}
+\end{figure}
+
+Figure~\ref{fig:syntax} gives a Haskell-like syntax for a language that includes constraints. 
+Programs simply consist of a sequence of top-level bindings that may or may not 
+be accompanied with type signatures. 
+The expressions that may be bound consist of the $\lambda$-calculus, 
+together with @case@ expressions to perform pattern matching. 
+It turns out that local @let@ declarations are a tricky point, 
+so we omit them altogether for now, returning to them in Section~\ref{s:lmng}. As a convention, we use 
+term variables $f,g,h$ as identifiers for those top-level bindings,
+and $x,y,z$ for identifiers bound by $\lambda$-abstractions and @case@ patterns. 
+
+Data constructors in Haskell or ML are introduced by algebraic data type declarations.
+Instead of giving the syntax of such declarations, we simply assume an initial type 
+environment $\Gamma_0$, populated by data type declarations, 
+that gives the type of each data constructor.
+Each such data constructor $K$ has a type of form
+\[   K @::@ \forall\as @.@ \ol{\upsilon} \to @T@\;\as \] 
+where $\as$ are the universally quantified variables of the constructor -- the ones appearing 
+in the return type $@T@\;\as$.   Notice that, for now, data constructors
+have unconstrained types, unlike the GADT constructors of 
+Section~\ref{s:local-constraints}.
+
+The syntax of types and constraints also appears in Figure~\ref{fig:syntax}. 
+The syntax of types is standard, and we use meta variables $\tau$ and $\upsilon$ to denote types.
+We use $tv$ to denote type variables $a,b,\ldots$ (we will later on extend $tv$ to include
+unification variables introduced by an algorithm).
+Polymorphic (quantified) types $\sigma$ may include constraints, and are of the form $\forall\as @.@ Q \Rightarrow \tau$. 
+
+Constraints $Q$ include type equalities $\tau_1 \sim \tau_2$ and conjunctions $Q_1 \land Q_2$. 
+We treat conjunction $Q_1 \land Q_2$ as an associative and commutative operator, 
+as is conventional.
+By design, we leave the syntax of constraints open; hence the ``\ldots''. This is the ``X'' part 
+of HM(X) and \OutsideIn{X}, to be presented later.   Types are similarly open 
+(hence ``\ldots'' in $\tau$), because a constraint system may involve new type forms.  For
+example, dimensional units involve types such as @Float (m/s)@.
+
+% However, we do {\em not} treat $\land$ as an idempotent operator, and hence the reader should think of constraints as {\em multi-sets}. 
+% In a real implementation, each constraint (even one that is syntactically identical to another) 
+% arises from a particular program location and is accompanied by a unique placeholder, which we have to fill in 
+% with ``evidence'' when we solve the constraint -- see Section~\ref{s:evidence}. 
+% For this paper, we omit the discussion of evidence altogether, 
+% so the ``real implementation'' sets become multi-sets in our notation. \dv{Added this explanation.} 
+
+A term is typed relative to a set of top-level \emph{axiom schemes} $\QQ$, whose
+syntax is in Figure~\ref{fig:syntax}.  In Haskell type classes, for example, 
+an instance declaration corresponds to an axiom scheme:
+\begin{code}
+    instance Eq a => Eq [a] where { ... }
+\end{code}
+As we mentioned in Section~\ref{s:recovering},
+Notice that types $\forall \as@.@ Q \Rightarrow \tau$ 
+are quantified only over {\em flat} constraints $Q$ and not over 
+constraint \emph{schemes} $\QQ$. 
+We noted in Section~\ref{s:recovering} that the latter choice would be more expressive but,
+as we explain in Section~\ref{s:lmng:alts}, we do not believe it is feasible in practice.
+%% It is very important that types are quantified only over \emph{flat} constraints $Q$, and
+%% not over constraint \emph{schemes}.  For example, we do not allow a type signature like this:
+%% $$
+%% @f@\;@::@\;\forall f. (\forall a. @Eq@\, a \supset @Eq@\,(f\,a)) \Rightarrow [f\,@Int@] \to @Bool@
+%% $$
+%% Such types are potentially useful \cite{Hinze20015}. They are additionally expressive enough
+%% so that more programs can get principal types. For instance, here are 
+%% the principal types for @test@ (Section~\ref{s:local-constraints}) and @g@ (Section~\ref{s:axiom-schemes}): 
+%%   \[ @test@\;@::@\;\forall b c @.@ (b \sim @Bool@ \supset c \sim @Bool@) \Rightarrow @T@\;b \to c \to c \] 
+%%   \[ @g@\;@::@\;\forall b @.@ (\forall c @.@ @Foo@\;b\;c) \Rightarrow b \to @Int@ \] 
+%% However, previous work~\cite{simonet-pottier-hmg-toplas} points out that, despite these benefits, 
+%% such types complicate a type inference algorithm to the point of intractability, and we do 
+%% not consider them further.
+On the other hand, top level axiom schemes are essential to handle 
+Haskell, so we are forced into stratifying the system.
+\simon{Dimitrios: can you give a citation for the claim that it's intractable?}\dv{done.}
+
+\subsection{Typing rules}
+
+In a constraint-based type system, the main typing relation takes the form 
+         \[ Q;\Gamma \vdash e : \tau \] 
+meaning  ``in a context where the (flat) constraint $Q$ is available, and in a type environment 
+$\Gamma$, the term $e$ has type $\tau$''. For example, here is a valid judgement: 
+\[ (a \sim @Bool@);(@x@{:}a, @not@ : @Bool@ \to @Bool@) \vdash @not@\;@x@ : @Bool@ \] 
+The judgement only holds because of the availability of the constraint $a \sim @Bool@$. 
+Since $@x@:a$ and $a \sim @Bool@$ we have that $@x@:@Bool@$, and hence @x@ is acceptable
+as an argument to @not@.
+%% A useful dual reading of the judgement is this: ``in order for $e$ to be 
+%% typeable in environment $\Gamma$, the constraint $Q$ is required''. 
+
+Figure~\ref{fig:vanilla-hmx} shows a vanilla constraint-based type system for the language of Figure~\ref{fig:syntax}. 
+\begin{figure}
+\[\begin{array}{c}
+\ruleform{Q;\Gamma \vdash e : \tau} \\ \\ 
+\prooftree
+(\nu{:}\forall\as @.@ Q_1 \Rightarrow \upsilon) \in \Gamma \quad  Q \Vdash [\ol{a \mapsto \tau}]Q_1
+----------------------------{VarCon} 
+Q;\Gamma \vdash \nu : [\ol{a \mapsto \tau}]\upsilon 
+~~~~ 
+Q;\Gamma \vdash e : \tau_1 \quad Q \Vdash \tau_1 \sim \tau_2 
+----------------------------{Eq} 
+Q;\Gamma \vdash e : \tau_2
+~~~~~ 
+Q;\Gamma,(x{:}\tau_1) \vdash \tau_2 
+------------------------------------------{Abs} 
+Q;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2 
+~~~~ 
+Q;\Gamma \vdash e_1 : \tau_1 \to \tau_2 \quad Q;\Gamma \vdash e_2 : \tau_1
+------------------------------------------{App} 
+Q;\Gamma \vdash e_1\;e_2 : \tau_2 
+~~~~~ 
+%% ~~~~~ 
+%% \begin{array}{c}
+%% Q;\Gamma \vdash x : \tau_1 \\ 
+%% Q;\Gamma,(x{:}\tau_1) \vdash e_2 : \tau_2
+%% \end{array} 
+%% ----------------------------------------------{Let} 
+%% Q;\Gamma \vdash @let@\;x = e_1\;@in@\;e_2 : \tau_2 
+%% ~~~~
+%% \begin{array}{c} 
+%% Q,Q_1;\Gamma \vdash e_1 : \tau_1 \quad \as \# ftv(Q,\Gamma) \\
+%% Q;\Gamma,(x{:}\forall\as @.@ Q_1 \Rightarrow\tau_1) \vdash e_2 : \tau_2 
+%% \end{array} 
+%% ----------------------------------------------{LetA} 
+%% Q;\Gamma \vdash @let@\;x@::@\forall\as @.@ Q_1 \Rightarrow \tau_1 = e_1\;@in@\;e_2 :\tau_2 
+%% ~~~~~ 
+\begin{array}{l} 
+  Q;\Gamma \vdash e : @T@\;\taus \\ 
+  \text{for each branch } (K_i\;\xs_i \to u_i) \text{ do } \\
+  \quad\begin{array}{l} 
+         K_i{:}\forall\as @.@ \ol{\upsilon}_i \to @T@\;\as \in \Gamma  \quad %% \quad ([\ol{a \mapsto \tau_a}]Q_K\;\text{consistent in}\;Q) \\ 
+         Q;\Gamma,(\ol{x_i{:}[\ol{a \mapsto \tau}]\upsilon_i}) \vdash u_i : \tau_r
+       \end{array} 
+\end{array} 
+---------------------------------------------------------------{Case} 
+Q;\Gamma \vdash @case@\;e\;@of@\;\{\ol{K_i\;\xs_i \to u_i}\} : \tau_r
+\endprooftree \\ \\ 
+\ruleform{\QQ \Vdash Q} \\ \\ 
+\text{ (constraint entailment judgement)  }
+\end{array}\] 
+\caption{Vanilla constraint-based type system}\label{fig:vanilla-hmx}
+\end{figure} 
+The Figure has two particularly interesting rules. 
+\begin{itemize} 
+  \item Rule \rulename{VarCon}, 
+  is used to instantiate the potentially constrained type of a term variable or constructor. 
+  The constraint arising from the instantiation has to be entailed by the available 
+  constraint, written $Q \Vdash [\ol{a \mapsto \tau}]Q_1$. 
+  For example, if $@(==)@ : \forall a @.@ @Eq@\;a \Rightarrow a \to a \to @Bool@$, 
+  then rule \rulename{VarCon} 
+  can be used to instantiate @(==)@ to have type $@Int@ \to @Int@ \to @Bool@$ if $Q = @Eq@\;@Int@$.
+\item The second interesting rule is \rulename{Eq}, where the entailment ``meets'' the types of our language. 
+      If an expression has type $\tau_1$ and the entailment relation can be used to deduce that $\tau_1 \sim \tau_2$  then we 
+      may conclude that the expression has type $\tau_2$. 
+\end{itemize} 
+The judgement $\QQ \Vdash Q$ is a {\em constraint entailment} relation, and should
+be read as: from the axiom schemes in $\QQ$ we can deduce $Q$. (In Figure~\ref{fig:vanilla-hmx}
+we only use flat constraints on the left of the $\Vdash$,
+but we will use the more general form shortly, in Figure~\ref{fig:vanilla-hmx-top}.)
+We leave the details of entailment deliberately unspecified, because it is a parameter of the type system, but 
+we will see in Section~\ref{s:concrete} a concrete instantiation of such a relation. 
+As a notation convenience, we write 
+$$\QQ \Vdash Q_1 \leftrightarrow Q_2 \quad  
+\text{iff} \quad \QQ \land Q_1 \Vdash Q_2 \;\text{and}\; \QQ \land Q_2 \Vdash Q_1$$ 
+
+Although we do not give a precise definition of entailment here, 
+in Figure~\ref{fig:entail-reqs} we postulate certain properties, 
+sufficient to establish that we can come up with a sound implementation of type inference which moreover infers 
+principal types. Conditions \rulename{R1} and \rulename{R2} state that the entailment relation is reflexive and 
+transitive. Condition \rulename{R3} ensures that entailment is preserved under substitution. Conditions 
+\rulename{R4}, \rulename{R5} and \rulename{R6} ensure that the provable type equality is an equivalence relation,
+and \rulename{R7} asserts that conjunctions can be proved by proving each of the conjuncts. Condition 
+\rulename{R8} asserts that provably equal types can be substituted in other types, preserving equivalence.
+There is nothing surprising in the conditions mentioned in Figure~\ref{fig:entail-reqs}, for example 
+Jones identifies similar conditions in his thesis~\cite{jones:thesis}, except for the conditions related to 
+type equalities. 
+
+%% \dv{Check HM(X) conditions?} \dv{I have merged the figures now} 
+%% \tom{Should P4 of Fig. 8 also appear in this figure? What about monotonicity of givens: if $Q_1 \Vdash Q$ then $Q_1 \land Q_2 \Vdash Q$?}
+%% \dv{Monotonicity follows from R1 and R2. But I merged the two figures -- Tom: Soundness did not need P4, that's 
+%% why it was missing from the original figure} 
+
+
+%% \simon{Do we need entailment in both Var and Eq.  Could we not just use it in Eq?}
+%% \tom{Could all go in rule Eq, like this:}\dv{This does not make much sense: could we ever have $\epsilon;\Gamma \vdash eq : @Int@ \to @Int@ \to @Bool@$? without the constraint 
+%% mentioning @Eq Int@? This could only work if we somehow {\em force} the derivation to use the \rulename{Eq} rule. And if we did it, id'be {\bf HIGHLY} non-standard, 
+%% confusing our readers and reviewers, and me}
+%% \[\begin{array}{c}
+%% \prooftree
+%% Q_1;\Gamma \vdash e : \tau_1 \quad Q_2 \Vdash Q_1 \quad Q_2 \Vdash \tau_1 \sim \tau_2 
+%% ----------------------------{Eq} 
+%% Q_2;\Gamma \vdash e : \tau_2
+%% \endprooftree 
+%% \end{array}\] 
+
+\begin{figure} 
+\[\begin{array}{lll} 
+   \text{Reflexivity}                 & \QQ \land Q \Vdash Q & (\rulename{R1}) \\
+   \text{Transitivity}                & \QQ \land Q_1 \Vdash Q_2 \text{ and } \QQ \land Q_2 \Vdash Q_3 \text{ implies } \QQ \land Q_1 \Vdash Q_3 & (\rulename{R2}) \\ 
+   \text{Substitution}                & \QQ \Vdash Q_2 \text{ implies } \theta\QQ \Vdash \theta Q_2 \text{ where } \theta \text{ is a type substitution} & (\rulename{R3}) \\ \\ 
+
+  \text{Type eq. reflexivity}    & \QQ \Vdash \tau \sim \tau & \rulename{(R4)} \\
+  \text{Type eq. symmetry}       & \QQ \Vdash \tau_1 \sim \tau_2 \text{ implies } \QQ \Vdash \tau_2 \sim \tau_1 & \rulename{(R5)} \\ 
+  \text{Type eq. transitivity}        & \QQ \Vdash \tau_1 \sim \tau_2 \text{ and } \QQ \Vdash \tau_2 \sim \tau_3 \text{ implies } \QQ \Vdash \tau_1 \sim \tau_3 & \rulename{(R6)} \\ 
+  \text{Conjunctions}                 & \QQ \Vdash Q_1 \text{ and } \QQ \Vdash Q_2 \text{ implies } \QQ \Vdash Q_1\land Q_2 & \rulename{(R7)} \\ 
+  \text{Substitutivity}               & \QQ \Vdash \tau_1 \sim \tau_2 \text{ implies } \QQ \Vdash [a\mapsto\tau_1]\tau \sim [a\mapsto\tau_2]\tau            & \rulename{(R8)}
+
+\end{array}\] 
+\caption{Entailment requirements}\label{fig:entail-reqs} 
+\end{figure}
+
+Pattern matching is given with rule \rulename{Case} and is also straightforward
+since the types of data constructors $K$ do not include any constraints
+(as opposed to the constrained type of the @T1@ constructor from the previous section), 
+and hence pattern matching does not introduce any local assumptions. 
+
+We now specify a judgement for well-typed {\em programs}, 
+\[  \QQ;\Gamma \vdash prog \] 
+in Figure~\ref{fig:vanilla-hmx-top}. In a constraint-based type system 
+users may declare top-level universally quantified constraints, or {\em axiom schemes}, denoted with $\QQ$
+(Figure~\ref{fig:syntax}). 
+These may include, for example, type class or
+type family instance declarations.
+The syntax of axiom schemes $\QQ$, given in Figure~\ref{fig:syntax}, includes 
+universally quantified constraints of the form $\forall\as @.@ Q_1 \Rightarrow Q_2$,
+where $Q_1$ is allowed to 
+be $\epsilon$, and $\as$ are the free variables of $Q_1$ and $Q_2$. Ordinary $Q$-constraints can be viewed as a 
+degenerate form of $\QQ$ constraints. As an example, here is an axiom arising from an instance declaration:
+\[   \forall a @.@ @Eq@\;a \Rightarrow @Eq@\;[a] \]
+Another one that binds no quantified variables and where $Q_1$ is empty is simply $@Eq@\;@Bool@$. 
+%% \simon{Indeed, $Q$ is already a degenerate case of a scheme, so do we need it as an alternative in Fig 1?}
+\begin{figure}
+\[\begin{array}{c} 
+\ruleform{\QQ;\Gamma \vdash prog} \\ \\ 
+\prooftree
+\begin{array}{c} \ \\ 
+ftv(\Gamma,\QQ) = \emptyset  
+\end{array} 
+------------------------------{Empty} 
+\QQ;\Gamma \vdash \epsilon
+~~~~
+\begin{array}{c} 
+Q_1;\Gamma \vdash e : \tau \quad \as = ftv(Q,\tau) \quad \QQ \land Q \Vdash Q_1 \\
+\QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \vdash prog
+\end{array} 
+------------------------------{Bind}
+\QQ;\Gamma \vdash f = e, prog
+~~~~~
+\begin{array}{c} 
+Q_1;\Gamma \vdash e : \tau \quad \as = ftv(Q,\tau) \quad \QQ \land Q \Vdash Q_1 \\
+\QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \vdash prog
+\end{array}
+----------------------------------------------{BindA} 
+\QQ;\Gamma \vdash f\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e, prog
+\endprooftree
+\end{array}\]
+\caption{Well-typed programs}\label{fig:vanilla-hmx-top} 
+\end{figure}
+
+The judgement $\QQ;\Gamma \vdash prog$ (Figure~\ref{fig:vanilla-hmx-top})
+can be read thus: ``in the top-level axiom scheme environment $\QQ$ and 
+environment $\Gamma$, $prog$ is a well-typed program''. 
+
+Rule \rulename{BindA} deals with a top-level binding with a (closed) user-specified type annotation.
+If the constraint required 
+to type check $e$ is $Q_1$, then that constraint must follow from (be entailed by)
+the top-level axiom set $\QQ$ and the constraint $Q$ introduced by the type signature. 
+
+In the case of an unannotated top-level binding, 
+rule \rulename{Bind}, we appeal to $Q_1;\Gamma \vdash e : \tau$ to determine some constraint $Q_1$ which is
+required to make $e$ typeable with type $\tau$ in $\Gamma$. Next, we may allow the possibility of quantifying
+over a {\em simplified} version of $Q_1$, namely $Q$. This is done with the condition $\QQ \land Q \Vdash Q_1$. 
+Intuitively, $Q$ is the ``extra information'', not deducible from $\QQ$, that is needed to show the required constraint $Q_1$. 
+We may then quantify over the free variables of $Q$ and $\tau$, and type check the rest of the program $prog$, binding $f$ to 
+type $\forall\as @.@ Q \Rightarrow \tau$. 
+
+\subsection{Type soundness}\label{s:type-soundness} 
+
+Does this type system obey the mantra that ``well typed programs do not go wrong''?
+Yes, type safety typically follows under reasonable additional consistency assumptions from the constraint theory. 
+
+\begin{definition}[Top-level consistency] 
+An axiom scheme $\QQ$ is consistent iff it satisfies the following:
+whenever we have $\QQ \Vdash @T@_1\;\taus_1 \sim @T@_2\;\taus_2$ it is the case that 
+$@T@_1 = @T@_2$ and $\QQ \Vdash \taus_1 \sim \taus_2$. 
+\end{definition} 
+After all, if $\QQ$ contained the assumption $@Int@\sim@Bool@$, it would
+be unreasonable to expect a ``well-typed'' program not to crash.
+We refrain from discussing type soundness in this paper, but we urge the reader to consult the 
+literature on HM(X)~\cite{sulzmann2000,skalka-pottier,pottier:pierce-chapter} for details.
+%% \simon{What of Fig 3?  Should that not contain such requirements?}
+%% \ms{I'm fine with the way it's formulated. We could of course put somewhere the requirement
+%% that false should not be deducible but this seems pretty obvious.}
+
+\subsection{Type inference, informally} \label{s:type-inference-informal}
+
+Type inference for type systems involving constraints is conventionally carried 
+out in two stages: first \emph{generate constraints} from the program text, 
+and then \emph{solve the constraints} ignoring the program text
+\cite{pottier:pierce-chapter}.
+The generated constraints involve \emph{unification variables}, which
+stand for as-yet-unknown types, and for which we use letters $\alpha,\beta,\gamma,\ldots$. 
+Solving the constraints produces a \emph{substitution}, $\theta$, that assigns a type 
+to each unification variable. For example, consider the definition
+\begin{code}
+  data Pair :: * -> * -> * where
+    MkP :: a -> b -> Pair a b
+
+  f x = MkP x True
+\end{code}
+The data type declaration specifies
+the type of the constructor @MkP@, thus:
+$$@MkP@ : \forall a b @.@ a \to b \to @Pair@\;a\;b$$
+Now consider the right-hand-side of @f@.  The constraint generator
+makes up unification variables as follows:
+$$\begin{array}{rl}
+\alpha & \mbox{type of the entire right-hand side} \\
+\beta & \mbox{type of @x@} \\
+\gamma_1, \gamma_2 & \parbox[t]{6cm}{instantiate $a,b$ respectively, when
+ instantiating the call of @MkP@}
+\end{array}$$
+From the text we can generate the following equalities:
+$$\begin{array}{ll}
+\eqtype{\beta}{\gamma_1} & \mbox{First argument of @MkP@} \\
+\eqtype{@Bool@}{\gamma_2} & \mbox{Second argument of @MkP@} \\
+\eqtype{\alpha}{@Pair@\;\gamma_1\;\gamma_2} & \mbox{Result of @MkP@}
+\end{array}$$
+These constraints can be solved by unification, yielding the
+substitution $\theta = [\alpha \mapsto @Pair@\;\beta\;@Bool@, \gamma_2 \mapsto @Bool@,
+\gamma_1 \mapsto \beta]$.  This substitution constitutes a ``solution'',
+because under that substitution the constraints are all of form
+$\eqtype{\tau}{\tau}$.  %% Not only that, but the unification algorithm
+%% finds the \emph{most general} substitution that solves the constraints.
+
+This two-step approach is very attractive:
+\begin{itemize}
+\item The syntax of a real programming language is large, so the constraint 
+generation code has many cases.  But each case is straightforward, and
+adding a new case (if the language is extended) is easy.
+\item The syntax of constraints is small --- certainly much smaller than that of
+the programming language.  Solving the constraints may be difficult, but at least
+the language is small and stable.
+\end{itemize}
+
+\subsection{Type inference, precisely}
+
+We now make precise our informal account of type inference. We first 
+extend the syntax of Figure~\ref{fig:syntax} in Figure~\ref{fig:syntax-extensions}. 
+Type variables $tv$ now include rigid (skolem) variables $a,b,\ldots$ as before, but also 
+unification variables $\alpha,\beta,\ldots$. We use the letters $\theta,\phi$ to denote 
+idempotent substitutions whose domain includes {\em only} unification 
+variables; these substitutions are called {\em unifiers} in the type inference jargon. 
+
+The constraints that arise during the operation of the algorithm will be denoted with $C$.
+Later on, our inference algorithm will (unlike more traditional presentations of HM(X))
+gather and simplify constraints $C$ that are somewhat richer than the constraints $Q$ that 
+are allowed to appear in the type system and types. For now, however, the constraints $C$ generated
+by the algorithm have the same syntax as type constraints $Q$. The function $\simple{\cdot}$ accepts a $C$-constraint 
+and gives us back a $Q$-constraint. As Figure~\ref{fig:syntax-extensions} shows, $\simple{\cdot}$ 
+is defined -- for now -- to just be the identity. 
+%% The reader may wonder why we need
+%% to have a different syntax $C$ for algorithm constraints than $Q$, the type system constraints. 
+%% For now, $C$ coincides with $Q$. The $\simple{\cdot}$ function which returns that $Q$-part of a $C$-constraint 
+%% in Figure~\ref{fig:syntax-extensions} is simply the identity. 
+%% Later in the paper, the syntax of $C$-constraints will have to be extended as the algorithm constraint 
+%% language will become (contrary to more traditional presentations of HM(X)) more expressive than the 
+%% type system constraint language -- the $\simple{\cdot}$ function will be accordingly updated.
+%% \simon{This is very clumsy and confusing, esp because Q already contains union!  Better
+%% just to say C ::= Q for now, and dispense with simple[.].  Or, better still, just nuke C altogether.
+%% After all, you give all the rules again in the main outside-in section, so there's no loss of sharing!}
+%% \dv{Simplified, but have not nuked $C$.} 
+%% \dv{This section is left in a mess because of trying to get rid of $\simple{\cdot}$ which I think is not not a good idea. 
+%%     It's not about reusing typing rules only, but also about reusing lemmas, and even proofs. Let's talk about this.}
+
+%% The reason is that the algorithm constraint language in our case (but not in more traditional
+%% presentations of HM(X)) is slightly more expressive than the type system constraint language, 
+%% due to{\em skolem escape check constraints} of the form $\skchk{\alphas}{\as}$. These constraints 
+%% are precisely to prevent unification variables in the environment to be unified to {\em existential
+%% variables} in pattern matches hence preventing those existential variables from escaping. 
+%% Since the typing rules do not mention unification variables at all, skolem escape check constraints do not make 
+%% sense for inclusion in the $Q$ syntax. Later, we will see how local assumptions require an even further extension
+%% of the syntax of algorithmic constraints. 
+
+\begin{figure}
+\[\begin{array}{llcl} 
+  \text{Unification variables}   & \alpha,\beta,\gamma,\ldots \\ 
+  \text{Unifiers}                & \theta,\phi & ::= & [\ol{\alpha \mapsto \tau}] \\ 
+  \text{Unification or rigid (skolem) variables} & tv & ::= & \highlight{\alpha} \mid a \\ 
+  \text{Algorithm-generated constraints}    & C & ::= & Q \\ 
+  \text{Free unification variables} & fuv(\cdot) \\ \\ 
+  \text{Convert to $Q$-constraint}  & \simple{Q}        & = & Q 
+\end{array}\] 
+\caption{Syntax extensions for the algorithm}\label{fig:syntax-extensions}
+\end{figure} 
+As mentioned in Section~\ref{s:type-inference-informal}, type inference proceeds 
+in two steps:
+\begin{itemize}
+\item \emph{Generate constraints} with the judgement: 
+\[     \Gamma \alg e : \tau ~~> C  \] 
+which can be read: ``in the environment $\Gamma$ we may infer type $\tau$ for the expression $e$ and 
+generate constraint $C$'' (Section~\ref{s:generate}). 
+\item \emph{Solve constraints} for each top-level binding separately, using a simplifier for 
+the constraint entailment relation $\algsimpl$ (Section~\ref{s:solve}). 
+%% \simon{Mention the judgement form(s)}\dv{did that} 
+\end{itemize}
+The two are combined by the top-level
+judgement
+\[   \QQ;\Gamma \alg prog \] 
+which invokes constraint generation and solving, to check that
+in a closed, top-level set of axiom schemes and a closed 
+environment $\Gamma$ the program $prog$ is well typed (Section~\ref{s:top-level}).
+We remark that type annotations are closed and hence contain no unification variables.
+
+
+\subsubsection{Generating constraints} \label{s:generate}
+
+Constraint generation for the language of Figure~\ref{fig:syntax} is given in Figure~\ref{fig:constraint-generation}, 
+where $\tau$ and $C$ should be viewed as outputs. Rule \rulename{VarCon} instantiates the 
+polymorphic type of a variable or constructor with fresh unification variables and introduces 
+the instantiated constraint of that type. Rule \rulename{App} generates a fresh unification variable
+for the return type of the application. Rule \rulename{Abs} is straightforward. 
+Rule \rulename{Case} deals with pattern matching. After inferring a constraint $C$ and 
+a type $\tau$ for the scrutinee of the case expression, $e$, we check each branch of the 
+case expression independently. In every branch, we instantiate the universal variables 
+of the constructor $K_i$ to freshly picked unification variables $\gammas$ (those are picked 
+once for all possible branches since they have to be the same). 
+
+\begin{figure*}
+\[\begin{array}{c}
+%   \begin{array}{llrl} 
+%   \text{Unification variables} & \alpha,\beta & \\ 
+%   \text{Monotypes}
+%                      & \tau,\upsilon & ::= & \ldots \mid \alpha  \\ 
+%   \text{Free unification variables}  & fuv(\cdot) \\
+%   \text{Algorithm constraints} & C   & ::= & Q \mid [\alphas](Q \supset C) \mid C_1,C_2 
+% \end{array} \\ \\ 
+\ruleform{\Gamma \alg e : \tau ~~> C} \\ \\ 
+\prooftree
+  \begin{array}{c} 
+   \fresh{\alphas} \quad
+   (\nu{:}\forall\as @.@ Q_1 \Rightarrow \tau_1) \in \Gamma 
+  \end{array}
+  ------------------------------{VarCon}
+  \Gamma \alg \nu : [\ol{a\mapsto\alpha}]\tau_1 ~~> [\ol{a\mapsto\alpha}]Q_1
+  ~~~~~
+  \begin{array}{c}
+    \Gamma \alg e_1 : \tau_1 ~~> C_1 \quad \Gamma \alg e_2 : \tau_2 ~~> C_2 \quad \fresh{\alpha} \vspace{1pt} 
+  \end{array} 
+  ---------------------------------------{App} 
+   \Gamma \alg e_1\;e_2 : \alpha ~~> C_1 \land C_2 \land (\tau_1 \sim (\tau_2 \to \alpha))
+  ~~~~~
+  \begin{array}{c} \fresh{\alpha} \quad 
+    \Gamma,(x{:}\alpha) \alg e : \tau ~~> C 
+  \end{array} 
+  ---------------------------------------{Abs} 
+    \Gamma \alg \lambda x @.@ e : \alpha \to \tau ~~> C 
+  ~~~~ 
+%%   \begin{array}{c} \
+%%   \Gamma \alg e_1 : \tau_1 ~~> C_1 \\
+%%   \Gamma,(x{:}\tau_1) \alg e_2 : \tau_2 ~~> C_2
+%%   \end{array} 
+%%   ---------------------------------------{Let} 
+%%   \Gamma \alg @let@\;x = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%    \Gamma \alg e_1 : \tau ~~> C_1 \quad
+%%    \Gamma,(x{:}\forall\as @.@ \tau_1) \alg e_2 : \tau_2 ~~> C_2
+%%   \end{array} 
+%%   ---------------------------------------{LetA} 
+%%   \Gamma \alg @let@\;x\;@::@\;\forall\as @.@ \tau_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1 , C_2 , \tau \sim \tau_1, \skchk{\as}{\fuv{\Gamma}}
+%%   ~~~~~
+%%   \begin{array}{c} 
+%%     \sigma_1 = \forall\as @.@ Q_1 \Rightarrow \tau_1  \quad Q_1 \neq \epsilon \quad 
+%%     \Gamma \alg e_1 : \tau ~~> C  \\ C_1 = [fuv(\Gamma)](Q_1 \supset C , \tau \sim \tau_1) \quad
+%%     \Gamma,(x{:}\sigma_1) \alg e_2 : \tau_2 ~~> C_2
+%%   \end{array} 
+%%   ---------------------------------------{GLetA} 
+%%     \Gamma \alg @let@\;x\;@::@ \sigma_1 = e_1\;@in@\;e_2 : \tau_2 ~~> C_1,C_2
+  ~~~~~
+  \begin{array}{l} 
+    \Gamma \alg e : \tau ~~> C \quad \fresh{\beta,\gammas} \quad C' = (@T@\;\gammas \sim \tau) \land C   \\ 
+    \text{for each}\;K_i\;\xs_i \to e_i\;\text{do} \\ 
+    \quad \begin{array}{l} 
+      K_i{:}\forall\as @.@ \upss_i \to @T@\;\as  \in \Gamma  \quad  
+      \Gamma,(\ol{x_i{:}[\ol{a \mapsto \gamma}]\upsilon_i}) \alg e_i : \tau_i ~~> C_i  \\ 
+%%      \text{if } Q_i \neq \epsilon \text{ then } C_i'  = [\beta,\gammas,fuv(\Gamma)]([\ol{a \mapsto \gamma}]Q_i \supset C_i, \tau_i \sim \beta) \\ 
+        C_i' = C_i\land\tau_i \sim \beta 
+         \end{array}
+  \end{array} 
+  --------------------------------------------------------------------------{Case} 
+  \begin{array}{l} 
+    \Gamma \alg @case@\;e\;@of@\;\{ \ol{K_i\;\xs_i \to e_i} \} : \beta ~~> C'\land(\bigwedge{C_i'})
+  \end{array} 
+\endprooftree\end{array}\] 
+\caption{Constraint generation}\label{fig:constraint-generation} 
+\end{figure*}
+
+\subsubsection{Solving constraints} \label{s:solve}
+
+The inference algorithm relies on a constraint solver (or, rather, simplifier). 
+The constraint simplifier is specific to the particular constraint system X, so all we can give here
+is the \emph{form} of the constraint-simplifier judgement; its \emph{implementation} is
+specific to X.  The judgement takes the following form:
+\[ \XSimpl{Q_{given}}{Q_{wanted}}{Q_{residual}}{\theta} \] 
+It takes as input an axiom scheme set $\QQ$ and some constraints $Q_{given}$ 
+that may be available, and tries to simplify the 
+{\em wanted} constraints $Q_{wanted}$ producing residual constraints that could not be simplified
+further (such as unsolved class constraints that may need to be quantified over) 
+and a substitution $\theta$ that maps unification variables to types. 
+
+For example, if $\QQ$ includes the scheme
+$(\forall a. @Eq@\;a \Rightarrow @Eq@\;[a])$,
+a constraint simplifier for Haskell type classes may give
+$$
+\XSimpl{\epsilon}
+       {@Eq@\;\alpha \land \eqtype{[\beta]}{\alpha}}
+       {@Eq@\;\beta}{[\alpha \mapsto [\beta]]}
+$$
+%% Notice that $simpl$ 
+%% accepts a $C$-constraint and not simply a $Q$-constraint, since it may contain skolem escape checks. 
+%% On the other hand it returns a $Q_{residual}$ constraint that 
+%% it cannot solve, but it guarantees that all escape checks are valid.
+Naturally, the constraint simplifier must satisfy certain properties (Figure~\ref{fig:simp-conditions}),
+which we explore in Section~\ref{s:properties-constraints}. 
+
+\subsubsection{The top-level inference algorithm} \label{s:top-level}
+\begin{figure}
+\[\begin{array}{c} 
+\ruleform{\QQ;\Gamma \alg prog } \\ \\ 
+\prooftree
+   \begin{array}{c} \\ \ \\ \ 
+   \end{array} 
+  ---------------------------------{empty} 
+   \QQ;\Gamma \alg \epsilon 
+  ~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \tau ~~> Q_{wanted} \quad \XSimpl{\epsilon}{Q_{wanted}}{Q}{\theta} \\
+   \fresh{\as} \quad \alphas = fuv(\theta\tau,Q) \\
+   \QQ;\Gamma,(f{:}\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)) \alg prog
+  \end{array} 
+  ---------------------------------{Bind} 
+   \QQ; \Gamma \alg f = e,prog
+  ~~~~~
+   \begin{array}{c} 
+   \Gamma \alg e : \upsilon ~~> Q_{wanted} \\ 
+   \XSimpl{Q}{Q_{wanted} \land \upsilon \sim \tau}{\epsilon}{\theta} \\ 
+   \QQ;\Gamma,(f{:}\forall\as @.@ Q \Rightarrow \tau) \alg prog
+   \end{array} 
+   ---------------------------------------------{BindA}
+   \QQ;\Gamma \alg f\;@::@\;(\forall\as @.@ Q \Rightarrow \tau) = e,prog
+\endprooftree \\ \\ 
+\ruleform{\XSimpl{Q_{given}}{Q_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+ \text{(simplifier for $\Vdash$)} 
+\end{array}\] 
+\caption{Top-level algorithmic rules}\label{fig:alg-toplevel}
+\end{figure}
+
+Now we are ready to give the top-level inference algorithm, in Figure~\ref{fig:alg-toplevel},
+which performs type inference on whole programs.
+It treats each binding independently, using rules \rulename{Bind} and \rulename{BindA} for
+un-annotated and type-annotated bindings respectively.
+
+In the case of rule \rulename{Bind}, we first produce a constraint for the expression $e$, $Q_{wanted}$, 
+using the constraint-generation judgement. 
+Next, we attempt to {\em simplify} the constraint $Q_{wanted}$, 
+producing some residual constraint and a substitution for unification variables. %% For example if $Q_{wanted}$ is $@Eq@\;\alpha \land (\beta \sim @Int@)$ we expect the solver
+%% to produce $Q = @Eq@\;\alpha$ and $\theta = \beta \mapsto @Int@$.
+We may then generalize a type for $f$ (which we have written as $\forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau))$, 
+with the substitution $[\ol{\alpha \mapsto a}]$ distributing under $\Rightarrow$) and check the rest of the program. It is precisely this generalization over $Q$-constraints that 
+allows the simplifier to return a residual unsolved constraint to be quantified over. 
+There is no need to check that $\alphas \# fuv(\Gamma)$ since this is a top-level judgement, for 
+which the environment contains no free unification variables. Notice additionally that the call 
+to the simplifier is with $Q_{given} = \epsilon$, as there are no given constraints at top-level. 
+
+The case of annotated bindings is similar, but we 
+call the simplifier considering as given the constraint $Q$ from the type signature, and 
+{\em requiring} that no residual constraint is returned 
+with $\XSimpl{Q}{Q_{wanted} \land \upsilon \sim \tau}{\epsilon}{\theta}$. Hence, the wanted constraint $C$ along with the equality between 
+$\upsilon$ (the inferred type) and $\tau$ (the expected type) must be fully solved by 
+$\theta$ using the available axioms $\QQ$ and given constraints $Q$. We assume that type signatures
+do not contain any unification variables and hence the annotation type cannot be affected
+by $\theta$.
+ 
+\subsection{Soundness and principality of type inference}\label{s:properties-constraints}
+
+In this section we show when the type inference algorithm enjoys soundness 
+and infers principal types. A third question, that of completeness, is 
+particularly tricky for constraint systems that, like ours, supports
+bindings with type signatures. We discuss the issue in detail later, in Section~\ref{s:ambiguity}.
+To address soundness and principality we first introduce an auxiliary definition: 
+
+\begin{definition}[Sound and guess-free solutions]\label{def:guess-free}
+A pair $(Q_r,\theta)$ of a constraint $Q_r$ and an (idempotent) 
+unifier $\theta$, is a sound solution for $Q_w$ under given constraint $Q_g$ and top-level axiom schemes $\QQ$ when: 
+\begin{description}
+  \item[(S1)] $\QQ \land Q_g \land Q_r \Vdash \theta Q_w$, and 
+  \item[(S2)] $dom(\theta) \# fuv(Q_g)$ and $dom(\theta) \# fuv(Q_r)$
+\end{description}
+The pair $(Q_r,\theta)$ is a guess-free solution if, in addition:
+\begin{description}
+  \item[(P1)] $\QQ \land Q_g \land Q_w \Vdash Q_r \land {\cal E}_\theta$
+\end{description} 
+where ${\cal E}_\theta = \{ (\alpha \sim \tau) \mid [\alpha \mapsto \tau] \in \theta \}$ is the equational constraint induced by the substitution $\theta$. 
+\end{definition}
+In effect, a guess-free solution $(Q_r,\theta)$ of $Q_w$ under $Q_g$ and $\QQ$ is one where condition S1 holds, and moreover: 
+\[    \QQ \land Q_g \Vdash Q_w \leftrightarrow Q_r \land {\cal E}_\theta \]
+
+We elaborate on the notion of sound and guess-free solutions in 
+Sections~\ref{s:basic-soundness} and~\ref{s:properties-principality} respectively,
+where we discuss soundness and principality of type inference. 
+
+%% \dv{No completeness, because of top level signatures, be careful how you phrase it guys.}
+\dv{More discussion needed here} 
+
+\subsubsection{Soundness}  \label{s:basic-soundness}
+
+How should a simplifier behave, so that every accepted program in the algorithm instantiated with 
+the particular simplifier is also typeable in the specification? Figure~\ref{fig:simp-conditions} 
+requires the simplifier to return {\em a sound solution}. 
+Condition \rulename{S1} is the crux of soundness, and asserts that the original wanted constraint must 
+be deducible, after we have applied the substitution, from the given constraint $Q_g$ and $Q_r$. 
+Condition \rulename{S2} requires the domain of the returned substitution to be disjoint from $Q_g$, which 
+is a trivial property (for now!) since given constraints $Q_g$ only arise from user type annotations that contain 
+no unification variables (rule \rulename{BindA} in Figure~\ref{fig:alg-toplevel}).
+In addition, it requires that the domain of $\theta$ be disjoint from $Q_r$. This requirement is there mainly 
+for technical convenience; we assert that the substitution has already been applied to the residual returned 
+constraint, so that we do not have to re-apply it (rule \rulename{Bind} in Figure~\ref{fig:alg-toplevel}).
+
+%% Condition \rulename{S1} is the crux of soundness 
+%% and asserts that all the wanted constraints follow from the given and residual constraints, after
+%% the application of the substitution. Condition \rulename{S2} is there mainly for convenience: we assert
+%% that the substitution has already been applied to the residual returned constraint. 
+
+%% We determine sufficient soundness 
+%% conditions from such a simplifier, below. 
+
+%% %% Here is how we expect the simplifier to behave. 
+%% %% \dv{After Martin's comments: Must make it more clear here that we are not describing a particular implementation, but rather simply 
+%% %% give conditions about when any implementation is sound. Also mention somewhere constraint abduction.}
+
+\begin{figure}
+\[\begin{array}{c} 
+    \ruleform{\XSimpl{Q_{given}}{Q_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+    \begin{array}{lll} 
+    \text{Simplifier soundness} \\
+        \quad (Q_{residual},\theta) \text{ is a sound solution for } Q_{wanted} \text{ under } Q_{given}\text{ and } \QQ \\ 
+    \text{Simplifier principality} \\
+        \quad (Q_{residual},\theta) \text{ is a guess-free solution for } Q_{wanted} \text{ under } Q_{given} \text{ and } \QQ
+    \end{array}
+\end{array}\] 
+\caption{Simplifier conditions}\label{fig:simp-conditions}
+\end{figure} 
+
+%% \begin{definition}[Simplifier soundness conditions]\label{def:main-simplifier-conditions}
+%% Assume that \[ \XSimpl{Q_{given}}{Q_{wanted}}{Q_{residual}}{\theta} \] 
+%% Then: 
+%% \begin{itemize*} 
+%%   \item $Q_{residual}$ is a fixpoint of $\theta$,
+%%   \item $\QQ\land Q_{given}\land Q_{residual} \Vdash \theta(Q_{wanted})$. 
+%% \end{itemize*}
+%% \end{definition}
+%% The first condition ensures that the substitution is already applied to the residual 
+%% constraint returned. The second condition states that indeed all the wanted constraints 
+%% follow from the givens and the residual constraints. 
+
+Provided that the entailment relation satisfies Figure~\ref{fig:entail-reqs},
+and the constraint simplifier satisfies the soundness condition in Figure~\ref{fig:simp-conditions}
+it is routine to show soundness of the inference algorithm.
+
+\begin{theorem}[Algorithm soundness]\label{thm:alg-sound-vanilla}
+If the entailment satisfies the conditions of Figure~\ref{fig:entail-reqs} and the simplifier satisfies
+the soundness condition of Figure~\ref{fig:simp-conditions} then $\QQ;\Gamma \alg prog$ implies $\QQ;\Gamma \vdash prog$ 
+in a closed environment $\Gamma$.
+\end{theorem}
+
+%% \dv{There is also a requirement for type soundness, e.g. probably 
+%% that when $\QQ \models @T@\;\taus_1 \sim @S@\;\taus_2$ then @T@ = @S@, but we are not 
+%% treating type soundness in this paper, do we?} 
+
+\subsubsection{Principality}\label{s:properties-principality}
+
+We now turn our attention to the {\em principal types} property, mentioned in Section~\ref{s:challenge}. 
+We will show here that when the algorithm succeeds, it {\em infers a principal type for a program.}
+For this to be true, Figure~\ref{fig:simp-conditions} requires a simplifier principality condition, which we 
+motivate and explain below. 
+
+In Hindley-Milner type systems the constraints consist of equations between types and the requirement 
+for principality is that the constraint simplifier computes most-general unifiers of these constraints. 
+Consider the constraints for the definition:
+\begin{code} 
+  foo x = x 
+\end{code} 
+If the variable @x@ gets type $\alpha$ and the return type of @foo@ is $\beta$ then the constraint for @foo@ is $\alpha \sim \beta$. 
+Of course the solution $[\alpha \mapsto @Int@, \beta \mapsto @Int@]$ is a sound one, but it is not the most general one $[\alpha \mapsto \beta]$.
+The characteristic of the most general solution is that it {\em makes no guesses}: 
+the most general solution {\em is entailed directly} from the wanted constraint $\alpha \sim \beta$ 
+(whereas $(\alpha \sim \beta) \not\Vdash (\alpha \sim @Int@) \land (\beta \sim @Int@)$). 
+
+Our constraints are generalizations of Hindley-Milner constraints, so we need to come up with an appropriate
+generalization to the notion of most general solution that ``makes no guesses''. This generalization is captured 
+with condition P1 in the definition of \emph{guess-free solution} (Definition~\ref{def:guess-free}), and is 
+reminiscent of similar conditions in abduction-based type inference~\cite{maher,gadt-short}. We require that 
+the resulting $Q_{residual}$ and $\theta$ must follow from the original $Q_{wanted}$ constraint. To better illustrate 
+this definition, consider an example that also involves type classes: 
+\[\begin{array}{lcl}
+  \QQ  & = & @Eq@\;@Int@  \\ 
+   Q_g & = & @Eq@\;a      
+\end{array}\]
+The entailment relation we will use here is a standard entailment relation on equalities, conjunctions 
+and class constraints (we will give a concrete definition in Section~\ref{s:concrete}). If $Q_{w} = @Eq@\;\beta$ then 
+the solution $(\epsilon,[\beta \mapsto @Int@])$ is a sound but {\em not} necessarily guess-free solution if the entailment cannot 
+deduce that: 
+\[  \QQ \land Q_g \land @Eq@\;\beta \Vdash \beta \sim @Int@ \] 
+On the other hand, if: 
+ \[ Q_w = @Eq@\;\beta \land [\beta] \sim [a] \] 
+then $(\epsilon,[\beta \mapsto a])$ is a guess-free solution, provided that \[ \QQ \land Q_g \land @Eq@\;\beta \land [\beta] \sim [a] \Vdash \beta \sim a \] 
+
+%% as well as the completeness of an algorithmic implementation with respect to the type system specfication. 
+%% Whereas in some traditional type inference presentations for Hindley-Milner, the principal types property 
+%% is often connected (and proved using) completeness of the algorithmic implementation with respect to the 
+%% specification, 
+%% Hence, even in undecidable type systems that may lack principal types or have incomplete implementations, 
+%% there is still hope for modularity by having sound algorithms that are sufficiently expressive in practice and they provably 
+%% only infer principal types.\footnote{In fact, this whole paper is about such a type system (Section~\ref{s:local}).} 
+To formally state and prove principality, we first have to give a (standard) order relation on constrained 
+types, below. This relation captures when a type is {\em more general} or {\em more polymorphic} than 
+another. 
+\begin{definition}[More general quantified type]
+We say that type $\forall\as @.@ Q_1 \Rightarrow \tau_1$ is more general than $\forall\bs @.@ Q_2 \Rightarrow \tau_2$ under 
+axiom scheme environment $\QQ$ iff: 
+\[\begin{array}{c}\prooftree
+    \QQ\land Q_2 \Vdash [\ol{a \mapsto \tau}]Q_1 \quad 
+    \QQ\land Q_2 \Vdash [\ol{a \mapsto \tau}]\tau_1 \sim \tau_2  \quad \bs \# ftv(\forall\as @.@ Q_1 \Rightarrow \tau_1, \QQ)
+    -------------------------------------{subs} 
+    \QQ \vdash \forall\as @.@ Q_1 \Rightarrow \tau_1 \preceq \forall\bs @.@ Q_2 \Rightarrow \tau_2 
+\endprooftree\end{array}\] 
+\end{definition}
+In other words, an instantiation of $Q_1$ must follow from the axiom scheme environment 
+and $Q_2$, and moreover an instantiation of $\tau_1$ must be equal to $\tau_2$ given the axiom 
+scheme environment $\QQ$ and $Q_2$. It is easy to show that this relation is {\em reflexive} 
+and {\em transitive} using the conditions of Figure~\ref{fig:entail-reqs}.
+
+To make the notation more compact in the following technical development, 
+we first abbreviate generalization for a top-level binding with the following rule: 
+\[\begin{array}{c}\prooftree
+         Q_1;\Gamma \vdash e : \tau  \quad \QQ\land Q \Vdash Q_1 \quad \as = ftv(Q,\tau)
+        ---------------------------------------------------------{GenTop} 
+         \QQ;\Gamma \gen e : \forall\as @.@ Q \Rightarrow \tau
+\endprooftree\end{array}\] 
+Correspondingly, we may define algorithmically a generalization step:
+\[\begin{array}{c}\prooftree
+   \begin{array}{c} 
+   \Gamma \alg e : \tau ~~> Q_{wanted} \quad  
+   \XSimpl{\epsilon}{Q_{wanted}}{Q}{\theta} \\
+   \fresh{\as} \quad \alphas = fuv(\theta\tau,Q)
+   \end{array} 
+  ---------------------------------{GenTopAlg} 
+   \QQ; \Gamma \genalg e : \forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)
+\endprooftree\end{array}\] 
+Rules \rulename{GenTop} and \rulename{GenTopAlg} are the generalization steps inlined 
+in rules \rulename{Bind} for top-level bindings in Figure~\ref{fig:vanilla-hmx-top} and Figure~\ref{fig:alg-toplevel}.
+Since all the types in $\Gamma$ are closed, we do not have to assert that the unification variables
+$\alphas$ do not appear in $\Gamma$.
+
+To show that the algorithm infers principal types we first show that even when no simplification 
+happens {\em at all}, the inferred type for an unannotated top-level binding is the most general possible.
+\begin{lemma}[Principality of inferred constraint]\label{lem:principal} 
+If $Q;\Gamma \vdash e : \tau$ then $\Gamma \alg e : \upsilon ~~> C$, and there exists a $\theta$ with $dom(\theta) \# fuv(\Gamma)$ 
+such that $Q \Vdash \simple{\theta C}$ and $Q \Vdash \theta\upsilon \sim \tau$. 
+\end{lemma} 
+\begin{proof} Easy induction appealing to the properties of Figure~\ref{fig:entail-reqs}. 
+\end{proof} 
+\begin{lemma}\label{lem:constraint-most-general} 
+Let $\QQ;\Gamma \alg e : \tau ~~> C$, $\as$ be fresh and corresponding to $fuv(C,\tau)$, and $\phi = [fuv(C,\tau) \mapsto \as]$. 
+If $\QQ;\Gamma \gen e : \sigma$ then $\QQ \vdash \forall\as @.@ \phi(\simple{C}) \Rightarrow \phi\tau \preceq \sigma$.
+\end{lemma} 
+\begin{proof} Easy induction, appealing to Lemma~\ref{lem:principal}. \end{proof}
+
+
+%% \begin{definition}[Simplifier principality conditions]\label{def:compl-conditions}
+%% Assume that \[ \XSimpl{Q_{given}}{Q_{wanted}}{Q_{residual}}{\theta} \] 
+%% Then, in addition to the conditions of Definition~\ref{def:main-simplifier-conditions} we 
+%% require that $\QQ \land Q_{wanted} \Vdash Q_{residual} \land {\cal E}_{\theta}$ where ${\cal E}_\theta = \{ (\alpha \sim \tau) \mid [\alpha \mapsto \tau] \in \theta \}$.  
+%% \end{definition}
+%% Combined with simplifier soundness, the simplifier principality condition asserts 
+%% that under $\QQ$ the simplifier has only massaged its input $Q_{wanted}$ to an equivalent 
+%% form $Q_{residual} \land {\cal E}_\theta$. We are now ready for our main principality theorem. 
+
+\begin{theorem}[Algorithm infers principal types]\label{thm:principal} 
+If $fuv(\Gamma) = \emptyset$ and $\QQ;\Gamma \genalg e : \sigma_0$ then for all $\sigma$ such that $\QQ;\Gamma \gen e : \sigma$ it is the case that $\QQ \vdash \sigma_0 \preceq \sigma$. 
+\end{theorem} 
+\begin{proof}
+Assume that $\QQ;\Gamma \genalg e : \forall\as @.@ [\ol{\alpha \mapsto a}](Q \Rightarrow \theta\tau)$, and by inversion on rule \rulename{GenTopAlg} we get: 
+\begin{eqnarray} 
+  \Gamma \alg e : \tau ~~> C                 \label{gta1}  \\
+  \XSimpl{\epsilon}{\simple{C}}{Q}{\theta}       \label{gta2}  \\ 
+  \alphas = fuv(\theta\tau,Q)                \label{gta3}  
+\end{eqnarray} 
+Now, appealing to Lemma~\ref{lem:constraint-most-general} and transitivity of entailment (Condition~\rulename{R2}) 
+it suffices to show that:  
+\[  \QQ \vdash \forall\as @.@ [\ol{\alpha \mapsto a}]Q \Rightarrow [\ol{\alpha \mapsto a}]\theta\tau \preceq \forall\bs @.@ [fuv(C,\tau) \mapsto \bs](\simple{C} \Rightarrow \tau) \] 
+where we assume without loss of generality that $\bs$ are entirely fresh from 
+any of the type variables of the left-hand-side. To show this we need to find 
+a substitution $[\ol{a \mapsto \upsilon}]$ such that:
+\begin{eqnarray*}
+    \QQ \land [fuv(C,\tau) \mapsto \bs](\simple{C}) \Vdash [\ol{a \mapsto \upsilon}][\ol{\alpha \mapsto a}]Q  \\ 
+    \QQ \land [fuv(C,\tau) \mapsto \bs](\simple{C}) \Vdash ([fuv(C,\tau) \mapsto \bs]\tau) \sim [\ol{a \mapsto \upsilon}][\ol{\alpha \mapsto a}]\theta\tau
+\end{eqnarray*} 
+Or, equivalently, 
+\begin{eqnarray}
+    \QQ \land [fuv(C,\tau) \mapsto \bs](\simple{C}) \Vdash [\ol{\alpha \mapsto \upsilon}]Q  \label{eq:comp1}   \\ 
+    \QQ \land [fuv(C,\tau) \mapsto \bs](\simple{C}) \Vdash [\ol{\alpha \mapsto \upsilon}]\theta\tau \sim ([fuv(C,\tau) \mapsto \bs]\tau) \label{eq:comp2} 
+\end{eqnarray}
+But, from the simplifier principality condition and the properties of the entailment
+we get that $\QQ \land \simple{C} \Vdash Q$ and $\QQ \land \simple{C} \Vdash {\cal E}_\theta$. From the former, (\ref{eq:comp1}) follows, 
+by picking $\ol{\upsilon} = [fuv(C,\tau) \mapsto \bs]\alphas$. 
+For (\ref{eq:comp2}), by the reflexivity requirement of entailment we know that $\QQ \land \simple{C} \Vdash \tau \sim \tau$,
+and moreover by the simplifier principality requirement we have $\QQ \land \simple{C}\Vdash {\cal E}_\theta$. 
+By substitutivity of entailment and the fact that type equality is an equivalence relation 
+we know that $\QQ \land \simple{C}\Vdash \theta\tau \sim \tau$ and with the appropriate freshening of unification 
+variables (which uses property \rulename{R3}) we get the result.
+\end{proof}
+
+The fact that the algorithm infers principal types is important, but weaker than the actual {\em principal types} 
+property, which can be formally stated as follows. 
+\begin{definition}[Principal types]\label{def:principal-types} 
+If $\QQ; \Gamma \gen e : \sigma$ then there exists a $\sigma_0$ such that $\QQ;\Gamma \gen e : \sigma_0$, and for all $\sigma_1$ with $\QQ;\Gamma \gen e : \sigma_1$ it is the case that $\QQ \vdash \sigma_0 \preceq \sigma_1$. 
+\end{definition} 
+In particular, Theorem~\ref{thm:principal} says nothing about the situation where the algorithm
+fails to produce a type, or the simplifier does not terminate --- that is, it says nothing
+about completeness. Indeed, as we discuss in Section~\ref{s:ambiguity}, any guess-free
+solver will necessarily be incomplete with respect to a natural type system specification.
+In the light of this observation, Theorem~\ref{thm:principal} is remarkable: Even when the 
+algorithm is incomplete (and, as we will see later, even when the type system lacks principal types), 
+the aforementioned lightweight conditions on the simplifier and the entailment will guarantee that 
+unannotated bindings that are accepted by the algorithm do have principal types, as modularity mandates.
+
+%     ----- True, but a distraction -------
+% For the type system of Figure~\ref{fig:vanilla-hmx} one can show that the principal types property holds, and
+% hence {\em unannotated} typeable bindings have a principal type. It is easy to see this by observing that the 
+% algorithm is {\em complete} for unannotated bindings. First, if there exists a constraint that makes the program 
+% typeable, the algorithm can infer a more general constraint (Lemma~\ref{lem:principal}). 
+% Second, after having inferred the principal constraint, the algorithm may subsequently quantify over 
+% an equivalent constraint (Theorem~\ref{thm:principal}). Hence, every unannotated binding in the specification 
+% will be accepted with its principal type in the algorithm. 
+

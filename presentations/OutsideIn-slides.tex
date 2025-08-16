@@ -1,0 +1,686 @@
+\documentclass{beamer}
+\usepackage{chancery}
+
+\usepackage[T1]{fontenc}
+
+%% \usepackage{helvet} 
+% \usepackage[T1]{fontenc}
+%%\renewcommand*\ttdefault{txtt}
+%% \renewcommand*\familydefault{\ttdefault} %% Only if the base font of the document is to be typewriter style
+
+\usepackage{xspace} 
+\usepackage{ulem}
+
+\usepackage{pgf}
+\usepackage{tikz}
+%%\usetikzlibrary{plotmarks,arrows,shapes}
+
+%% \usetikzlibrary{arrows,shapes}
+%% \usepackage{comicsans}
+%% avant, bookman, chancery, charter, euler, helvet, mathtime, mathptm,
+%% mathptmx, newcent, palatino, pifont, utopia.
+
+\usefonttheme[onlymath]{serif}
+
+\input{auxiliary} 
+\newcommand{\anysubs}{\vdash^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{\vdash^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{\vdash^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{\vdash^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{\vdash^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{\vdash^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+\newcommand{\dsksubsnew}{\vdash^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{\vdash^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+\newcommand{\prnew}[1]{pr(#1)}
+
+
+%% \usepackage{abbrev}
+\usepackage{prooftree} 
+\usepackage{denot} 
+
+\definecolor{myblue}{rgb}{0,.16,.5}
+\definecolor{novelorange}{rgb}{.9,.47,.08}
+\definecolor{myblendedblue}{rgb}{.2,.2,.7}
+
+\setbeamercolor{mycode}{fg=black, bg=myblendedblue!6!white}
+\newenvironment{mylisting}
+% {\begin{beamercolorbox}[shadow=true,rounded=false]{mycode}%
+%  \textcolor{novelorange}{\hrule}%
+%  \begin{list}{}{\setlength{\leftmargin}{1em}}\item\small}
+% {\end{list}\textcolor{novelorange}{\hrule}\end{beamercolorbox}}
+{\begin{beamercolorbox}[shadow=true,rounded=false]{mycode}
+ \textcolor{lightgray}{\hrule}\vspace{6pt}\footnotesize}
+{\vspace{6pt}\textcolor{lightgray}{\hrule}\end{beamercolorbox}}
+
+                             
+\newcommand{\irule}[3]{\begin{array}{c} 
+                           \dfrac{#1}{#3}~{\footnotesize\text{\textsc{#2}}}
+                       \end{array}}
+
+\usetheme{default}
+
+\useframetitletemplate{ 
+% \usebeamerfont{frametitle} %
+\vbox{}\vskip+1.0ex%
+{\textcolor{black}{\bf\insertframetitle}} %
+\vskip-2.0ex%
+{\textcolor{lightgray}{\hrule}}%
+\vskip.5ex%
+}
+
+
+\setbeamercolor{itemize item}{fg=black} 
+\setbeamercolor{itemize subitem}{fg=black} 
+\setbeamercolor{enumerate item}{fg=black} 
+\setbeamercolor{enumerate subitem}{fg=black} 
+\setbeamertemplate{itemize items}[circle]
+
+%% \setbeamercolor{alerted text}{fg=novelorange}
+
+
+
+%% \useoutertheme{split}
+
+%% \usetheme{Boadilla} 
+
+\setbeamercolor{footline}{fg=black}
+\setbeamertemplate{footline}
+{%  
+%% \begin{center}\hspace{-9em}--~\insertframenumber~of~\inserttotalframenumber~-- \end{center}
+\begin{center}--~\insertframenumber~-- \end{center}
+}%
+
+
+%% \usetheme{Boadilla} 
+%% \usecolortheme{seahorse} 
+%% \usecolortheme{wolverine} 
+%% \useinnertheme{rectangles}
+
+%% \renewcommand{\tbox}[1]{\mbox{{\colorbox{red!3}{{\fbox{$#1$}}}}}}
+
+\setlength\fboxrule{0.7pt} 
+\setlength\fboxsep{0.5mm} 
+
+\renewcommand{\tbox}[1]{\mbox{\fbox{$#1$}}}
+\newcommand{\dtbox}[1]{\mbox{\color{myblue}\fbox{\color{black}$#1$}}} 
+
+\newcommand{\rulebox}[1]{\mbox{{\colorbox{white}{$#1$}}}}
+\newcommand{\elet}{{\tt let}}
+
+%% \pgfnodebox{X}[stroke]{\pgfxy(0.1,0.1)}{$#1$}{2pt}{2pt}}}
+
+%%\pgfbox[center,center]{$#1$}} 
+
+%% \beamerboxesdeclarecolorscheme{code}{black}{red!3!averagebackgroundcolor}
+
+\usepackage{ccfonts} 
+\usepackage{code}
+\usepackage{beamertexpower}
+
+%% \usepackage[T1]{fontenc}
+% \usepackage{emerald}
+% \normalfont\ECFJD
+
+%% \usepackage{pandora} 
+%% \renewcommand*\familydefault{\ttdefault} %% Only if the base font of the document is to be typewriter style
+
+\setbeamertemplate{navigation symbols}{} % suppress all navigation symbols 
+
+\setbeamertemplate{sidebar canvas right}[horizontal shading][right=white,left=white]
+
+
+
+%% \title{Dissertation proposal}
+\title[OutsideIn]{\ \\ \ \\ \ \\ {\textcolor{black}{\bf Complete and decidable \\ type inference
+                                                   for GADTs}}}
+%% \subtitle{{\small Doctoral Dissertation Proposal}}
+\author[Schrijvers, Peyton~Jones, Sulzmann, Vytiniotis]
+{Tom Schrijvers\inst{1} \and Simon Peyton~Jones\inst{2} \\ 
+\and Martin Sulzmann\inst{3} \and Dimitrios Vytiniotis\inst{2} } 
+
+\institute[]
+{\inst{1}KU Leuven \quad \inst{2} Microsoft Research \quad \inst{3} Intaris Software GmbH
+\vspace{1.5cm}} 
+
+
+\date{\footnotesize {\it INRIA} Paris-Rocquencourt, March 2009}
+
+%% \subject{Theoretical Computer Science}
+
+\begin{document}
+\makeatactive
+\frame{\titlepage}
+
+
+% \section<presentation>*{Outline}
+
+% \frame
+% {
+%   \frametitle{Outline}
+%   \tableofcontents[part=1,pausesections]
+% }
+
+% \AtBeginSection[]
+% {
+%   \frame<handout:0>
+%   {
+%     \frametitle{Outline}
+%     \tableofcontents[currentsection]
+%   }
+% }
+
+
+\part<presentation>{Main Talk}
+
+  \begin{frame}\frametitle{Generalized Algebraic Data Types}
+  Constructors may introduce \alert{type equalities}, 
+       used in type checking
+  \begin{mylisting}\code{% 
+     data T\;::\;* $\to$ * where  \\ 
+     \quad T1\;::\;$\forall$a.\alert{(a $\sim$ Bool)} $\Rightarrow$ Int $\to$ T a \\ 
+     \quad T2\;::\;$\forall$a.[a] $\to$ T a  \\ \ \\ 
+     f1\;::\;$\forall$a.T a $\to$ a  \\ 
+     f1 (T1 n) = (n > 0)   --- have to use \alert{a $\sim$ Bool}  \\ 
+     f1 (T2 y) = head y 
+  }\end{mylisting} 
+  General form of constructors: 
+     \[ K @::@ \forall\as.\forall\bs.(\ol{\tau_1 \sim \tau_2}) \Rightarrow \sigmas \to @T@\;\as \] 
+  In the rhs of a pattern match, we may use $(\ol{\tau_1\sim\tau_2})$
+  \end{frame} 
+
+  \begin{frame}\frametitle{The natural GADT type system} 
+
+
+\begin{center} \includegraphics[width=\textwidth]{unrestricted.pdf}\end{center} 
+
+  \end{frame} 
+
+
+
+  \begin{frame}\frametitle{Type checking for GADTs} 
+   An easy problem
+  \begin{mylisting}\code{% 
+     f1\;::\;$\forall$a.T a $\to$ a  \\ 
+     f1 (T1 n) = (n > 0)      \\ 
+  }\end{mylisting} 
+  \alert{Implication constraint} arising from type checking is: 
+  \[\begin{array}{lcl}    
+       introduced\_equalities & \supset & rhs\_typing\_problem  \\ 
+       (a \sim @Bool@)          & \supset & (a \sim @Bool@) 
+  \end{array}\]
+  To solve such constraints, (i) compute mgu of assumptions, (ii) apply to conclusion, 
+  and (iii) see if conclusion is unifiable \\ \ \\ 
+  \uncover<2->{  
+    Because all variables involved are ``known'' (checking problem) we don't care about
+    finding out who the unifier of the conclusion is -- only that \alert{there exists one}! 
+  }
+  \end{frame} 
+
+
+  \begin{frame}\frametitle{Type inference for GADTs} 
+   Inference problem: 
+   \begin{mylisting}\code{% 
+      f1 (T1 n)  = (n > 0)
+   }\end{mylisting} 
+   Again, gives rise to an implication constraint $F$
+   \[    (\alpha \sim @Bool@) \supset (\gamma \sim @Bool@) \] 
+   ($\gamma$ is the type of the rhs of the branch) \\ 
+   Notation: 
+   \begin{itemize} 
+      \item $\alpha,\beta,\gamma$ for unification variables
+      \item $a,b,c$ for rigid variables (``skolems'')
+   \end{itemize} 
+   The problem is: find a $\theta$ for $\alpha,\gamma$ so that
+   \[  \vdash \theta(F) \] 
+  \end{frame}
+
+  \begin{frame}\frametitle{Solving implication constraints} 
+   \begin{mylisting}\code{% 
+      f1 (T1 n)  = (n > 0)
+   }\end{mylisting} 
+     \[    (\alpha \sim @Bool@) \supset (\gamma \sim @Bool@) \] 
+  Solutions: 
+  \begin{itemize} 
+     \item $\theta_1 = [ \gamma \mapsto \alpha ]$ 
+     \item $\theta_2 = [ \gamma \mapsto @Bool@ ]$ 
+  \end{itemize} 
+  Resulting in two incomparable maximal types for {\tt f1} in the ``natural'' type system for GADTs
+     \[ \forall a. @T@\;a \to @Maybe@\;a  \quad\quad \forall a. @T@\;a \to @Maybe@\;@Bool@ \] 
+  \end{frame} 
+  
+  \begin{frame}\frametitle{Facts we know} 
+  \begin{mylisting} 
+   Given $F = C \supset D$ find a $\theta$ for the unification 
+   variables such that $\vdash \theta(C \supset D)$ % 
+  \end{mylisting} 
+  Constraint abduction [Maher], Rigid E-unification [Gallier et al. Degtyarev and Voronkov]. 
+  Facts: 
+  \begin{itemize} 
+    \item<2-> $F$ may have (possibly infinite) incomparable maximal solutions
+    \item<3-> There exist sound criteria to detect whether $F$ has incomparable solutions
+    \item<4-> We do not know how to generalize these criteria for $F_1 \land \ldots \land F_n$ 
+    \item<5-> We do not know how to detect ambiguity wrt to \alert{sets} of variables 
+    \item<6-> Solving simultaneous $F_1 \land \ldots \land F_n$ is undecidable in general 
+  \end{itemize} 
+  \uncover<7->{A bunch of \alert{very hard problems}} 
+  \end{frame} 
+
+  \begin{frame}\frametitle{More tasters of ambiguity}
+    \[\begin{array}{lcl}  
+           (\alpha \sim @Int@)  & \supset & (\gamma \sim \beta) \\ \\ 
+           (\gamma \sim \beta)      & \supset & (\alpha \sim @Int@) \\ \\  
+           (c \sim @Char@) & \supset & (\alpha \sim @List@\;\beta)  \\ \\ 
+   \end{array}\] 
+   Have also explored variations of ``fully maximal'' solutions etc. \\ 
+   Ask me afterwards 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Solutions for the inference problem}
+     \begin{itemize} 
+       \item Quantify over implication constraints, perhaps by simplifying them a bit [Pottier \& Simonet]
+       \item Propagate type annotations (in a pre-processing phase or during type inference)
+             to case branches with GADTs so that you only deal with the \alert{checking} problem. 
+             [Peyton Jones et al, Pottier and R\'egis-Gianas] 
+       \item<2->{ \alert{This work:}  
+                   \begin{itemize}  
+                      \item Solve implication constraints, use only System F types 
+                      \item Give a special implication constraint solver (OutsideIn) 
+                      \item Give a sound and complete spec of the resulting type system 
+                      \item By design accept only programs typeable
+                            with principal types in the ``natural'' GADT type system \\
+                        \uncover<3->{
+                            $\Longrightarrow$ if a let-bound definition passes, you will never encounter a 
+                                 use site that will fail when you would ``expect'' it 
+                                 to type check. }
+                   \end{itemize} 
+                }
+     \end{itemize} 
+  \end{frame}  
+
+  \begin{frame}\frametitle{The OutsideIn idea} 
+  Recall
+  \begin{mylisting}\code{% 
+     data T\;::\;* $\to$ * where  \\ 
+     \quad T1\;::\;$\forall$a.(a $\sim$ Bool) $\Rightarrow$ Int $\to$ T a \\ 
+     \quad T2\;::\;$\forall$a.[a] $\to$ T a  \\ 
+     f1 (T1 n) = (n > 0) 
+  }\end{mylisting} 
+  Gives rise to: 
+  \[    (\alpha \sim @Bool@) \supset (\gamma \sim @Bool@) \] 
+  Solutions $[\gamma \mapsto \alpha]$ or $[\gamma \mapsto @Bool@]$ yield information 
+  about the \alert{outside world} of the case expression. Outside world: 
+  \begin{itemize} 
+    \item The type of the case scrutinee and the rhs of the branch
+    \item The types in the environment (take my word about this)
+  \end{itemize} 
+
+  \uncover<2->{ \alert{Basic idea:} Never allow type information to flow from inside a GADT case branch to the
+                rest of the world } 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Type information flows OutsideIn} 
+
+  On the other hand: 
+
+  \begin{mylisting}\code{% 
+     data T\;::\;* $\to$ * where  \\ 
+     \quad T1\;::\;$\forall$a.(a $\sim$ Bool) $\Rightarrow$ Int $\to$ T a \\ 
+     \quad T2\;::\;$\forall$a.[a] $\to$ T a  \\ \ \\ 
+     f2 (T1 n) = (n > 0)  \\ 
+     f2 (T2 xs) = null xs 
+  }\end{mylisting} 
+  Gives rise to: 
+       \[    (\alpha \sim @Bool@ \supset \gamma \sim @Bool@)  \land  \alert{ ( \emptyset \supset \gamma \sim @Bool@ ) } \] 
+  which is solvable, and hence @f2@ type checks
+  \end{frame} 
+
+  \begin{frame}\frametitle{Expressive implication constraints} 
+    Formal syntax of constraints is: 
+    \begin{mylisting} 
+    \[\begin{array}{lcll} 
+        F & ::= & [\alphas](\forall\bs @.@ C \supset F) \mid C \mid F \land F  & \text{Implication constraints} \\ 
+        C & ::= & \tau_1 \sim \tau_2 \mid C \land C \mid \emptyset                & \text{Equality constraints} 
+    \end{array}\]
+    \end{mylisting} 
+    In an implication of the form $[\alphas](\forall\bs @.@ C \supset F)$: 
+    \begin{itemize}
+       \item $\alphas$: \alert{untouchable} global unification variables
+       \item<2-> $\bs$: locally introduced \alert{skolem} variables (to be discussed later)
+       \item<3-> $C$: equalities introduced by GADT constructor 
+       \item<4-> $F$: constraints arising from the rhs 
+    \end{itemize}
+  \end{frame} 
+  \begin{frame}\frametitle{Where we are heading} 
+      OutsideIn overview: 
+      \begin{enumerate} 
+          \item Solve all equalities and 
+      $[\alphas](\forall\bs @.@ \emptyset \supset F)$ constraints (the \alert{simple} ones) 
+      before solving the rest (the \alert{proper} ones) 
+
+          \item Then solve the proper ones
+      \alert{refraining from unifying their untouchables}
+     \end{enumerate} 
+     \ \\ \ \\ \ \\ 
+     \uncover<2->{In what follows: constraint generation and solving 
+        \[\irule{ \Gamma \vdash e : \tau \leadsto F   \quad \vdash F : \theta}{infer}
+              { \theta\Gamma \vdash e : \theta\tau}
+        \]}
+  \end{frame} 
+
+  \begin{frame}\frametitle{Constraint generation} 
+    Very similar to HM(X), of the form $\Gamma \vdash e : \tau \leadsto F$.  \\ 
+    Interesting cases are \rulename{Let} and \rulename{Case}
+    \begin{mylisting}
+    \[\begin{array}{c}
+           \irule{\begin{array}{c} 
+                    \Gamma \vdash e : \tau_e \leadsto F_e \\ 
+                    \Gamma \vdash p_i \to e_i : \tau_i \to \upsilon_i \leadsto F_i \quad \alpha\;\text{fresh} \\
+                    F = F_e \land \bigwedge_{i}(F_i \land (\tau_e \sim \tau_i) \land (\alpha \sim \upsilon_i)) 
+                  \end{array}  
+                 }{Case}
+                 { \Gamma \vdash @case@\;e\;@of@\;\{\ol{p_i \to e_i}\} : \alpha \leadsto F }
+    \end{array}\]
+    \end{mylisting} 
+    Implication constraints are generated by 
+          \[ \Gamma \vdash p_i \to e_i : \tau_i \to \upsilon_i \leadsto F_i \] 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Pattern match clauses} 
+  \begin{mylisting} 
+  \[\begin{array}{c} 
+     \irule{\begin{array}{c} 
+        \alert<2>{ K\;@::@\;\forall\as.\forall\bs. D \Rightarrow \taus \to @T@\;\as} \\ 
+        \alert<3>{\bs \# ftv(\Gamma,\tau_e) \quad \alphas\;\text{fresh}\quad \phi = [\ol{a \mapsto \alpha}]} \\ 
+        \alert<4>{\Gamma,\phi(\ol{x{:}\tau}) \vdash e : \tau_e \leadsto F_e} \\ 
+        \alert<5>{F = [\alphas,fuv(\Gamma,\tau_e)](\forall\bs @.@ \phi(D) \supset F_e)} 
+            \end{array}
+           }{Pat}
+           {\Gamma \vdash K\;\ol{x} \to e : @T@\;\as \to \tau_e \leadsto F} 
+  \end{array}\]\end{mylisting} 
+  The rule should be read as: 
+  \begin{itemize} 
+    \item \alert<2>{Lookup constructor $K$ in the environment}
+    \item \alert<3>{Pick fresh unification variables $\alphas$ and fresh skolems $\bs$.} 
+    \item \alert<4>{Check the rhs of the branch producing constraints $F_e$} 
+    \item \alert<5>{Produce implication constraint $F$}
+  \end{itemize}   
+  \end{frame} 
+
+  \begin{frame}\frametitle{Pattern match clauses (cont.) } 
+  \begin{mylisting} 
+  \[\begin{array}{c} 
+     \irule{\begin{array}{c} 
+         K\;@::@\;\forall\as.\forall\bs. D \Rightarrow \taus \to @T@\;\as \\ 
+        \bs \# ftv(\Gamma,\tau_e) \quad \alphas\;\text{fresh}\quad \phi = [\ol{a \mapsto \alpha}] \\ 
+        \Gamma,\phi(\ol{x{:}\tau}) \vdash e : \tau_e \leadsto F_e \\ 
+        \alert{F = [\alphas,fuv(\Gamma,\tau_e)](\forall\bs @.@ \phi(D) \supset F_e)}
+            \end{array}
+           }{Pat}
+           {\Gamma \vdash K\;\ol{x} \to e : @T@\;\as \to \tau_e \leadsto F} 
+  \end{array}\]\end{mylisting} 
+  $[\alphas,fuv(\Gamma,\tau_e)]$ represent the \alert{untouchables}: 
+  \begin{itemize} 
+    \item If $D \neq \emptyset$ then we must refrain from unifying them completely
+    \item If $D = \emptyset$ then we must avoid unifying them with the existentials $\bs$ 
+          (it would violate type safety!) 
+    \item<2> Hence we must record $\bs$ in $[\alphas,fuv(\Gamma,\tau_e)](\forall\bs @.@ \phi(D) \supset F_e)$
+  \end{itemize} 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Let-bound definitions} 
+  \begin{center} Postponed \end{center} 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Some formal notation} 
+   The formal definition of simple constraints is below
+   \begin{mylisting}\[\begin{array}{lcll} 
+     simple(C) & = & C \\ 
+     simple(F_1 \land F_2) & = & simple(F_1) \land simple(F_2)              & \\ 
+     simple([\alphas](\forall\bs. \emptyset \supset F)) & = & [\alphas](\forall\bs.\emptyset \supset simple(F)) & \\ 
+     simple([\alphas](\forall\bs. C \supset F)) & = & \emptyset                        & C \neq \emptyset     
+   \end{array}\]\end{mylisting} 
+   We also have to distinguish between some substitutions that 
+   \begin{itemize}
+     \item Can bind unification or rigid variables $\Rightarrow \phi$  \\
+           Needed when solving assumptions of implications, such as: 
+           \[  (a \sim b) \supset (\gamma \sim a) \]  
+     \item Can only bind unification variables $\Rightarrow \theta$ \\
+           For example, the top-level call to the solver must return a $\theta$
+   \end{itemize} 
+   \end{frame} 
+
+  \begin{frame}\frametitle{The solver}
+  At first approximation, defined as a non-deterministic relations
+   \begin{mylisting}\[\begin{array}{c}
+      \irule{simple(F) = F_s \quad \vdash^\star F_s : \phi \quad \vdash^\star \phi F : \theta}{S-solve} 
+            {\vdash F : \theta\circ\phi}
+   \end{array}\]\end{mylisting} 
+   Solve \alert{simple} equalities first, and then solve the rest. \\ 
+   \uncover<2->{Though we don't ``split'' the constraint in the specification, this has 
+                the same effect. \\ }
+   \uncover<3->{$\vdash^\star F : \phi$ is the core of the solver}
+  \end{frame} 
+  \begin{frame}\frametitle{The core of the solver} 
+   \begin{mylisting}\[\begin{array}{c}
+      \irule{ }{S-Empty}{\vdash^\star \emptyset : id } \quad 
+      \irule{ \vdash^\star F_1 : \phi_1 \quad \vdash^\star \phi_1(F_2) : \phi_2}{S-Split}
+            { \vdash^\star F_1 \land F_2 : \phi_2\circ\phi_1} \\ \\
+      \irule{}{S-Refl}{\vdash^\star \tau \sim \tau : id} \quad 
+      \irule{ \vdash^\star (\bigwedge_i \tau_i \sim \sigma_i) : \phi }{S-Cons}
+            { \vdash^\star @T@\;\taus \sim @T@\;\sigmas : \phi } \\ \\  
+      \irule{ \nu \notin \tau }{S-Ul}{\vdash^\star \nu \sim \tau : [\nu \mapsto \tau]} \quad
+      \irule{ \nu \notin \tau }{S-Ur}{\vdash^\star \tau \sim \nu : [\nu \mapsto \tau]} \quad \alert{\nu ::= a\;|\;\alpha} \\ \\ 
+      \irule{ \vdash^\star F : \phi \quad fv(\phi(\alphas)) \# \bs \quad \bs \# dom(\phi) }{S-Simpl} 
+            { \vdash^\star [\alphas](\forall\bs. (\emptyset \supset F)) : \phi } \\ \\ 
+      \irule{C \neq \emptyset \quad \vdash^\star C : \phi \quad \vdash \phi F : \theta \quad \alphas \# dom(\theta) }{S-PImpl} 
+            {\vdash^\star [\alphas]\forall\bs. (C \supset F) : \theta } 
+   \end{array}\]\end{mylisting} 
+  \end{frame}
+
+  \begin{frame}\frametitle{Why two judgements?} 
+  Q: Why do we have to split the judgements?  \\ 
+  A: Look at rule \rulename{S-Simpl} 
+  \begin{mylisting}\[\begin{array}{c} 
+     \irule{ \vdash^\star F : \phi \quad fv(\phi(\alphas)) \# \bs \quad \bs \# dom(\phi) }{S-Simpl} 
+            { \vdash^\star [\alphas](\forall\bs. (\emptyset \supset F)) : \phi }
+  \end{array}\]\end{mylisting} 
+  It attempts to solve constraint at one shot -- even if it contains proper implications!
+  Consider then what happens with: 
+  \[\begin{array}{l} 
+     \forall\bs.(\emptyset \supset (\alpha \sim @Int@) \land [\alpha,\beta](C \supset \beta \sim @Bool@)) \land \\ 
+     \forall\cs.(\emptyset \supset (\beta \sim @Bool@) \land [\alpha,\beta](D \supset \alpha \sim @Int@)) 
+  \end{array}\]
+  We would fail to solve this constraint just by using $\vdash^\star$
+  \end{frame} 
+
+  \begin{frame}\frametitle{Back to let-bound definitions} 
+     \[ \Gamma \vdash @let@\;x = u\;@in@\;e : \tau \leadsto F \] 
+  \begin{itemize}
+     \item Infer constraint for $u$, $\Gamma \vdash u : \upsilon \leadsto F_u$ 
+     \item We must infer a \alert{System F} type for $u$ and bind $x$ 
+           \begin{itemize}
+              \item<2->{Solve the \alert{simple} part of $F_u$ to get a $\phi$ ($\theta$ not good enough!)} 
+              \item<3->{Apply $\phi$ to $F_u$ and $\upsilon$, compute $\alphas = fuv(\phi\upsilon) - fuv(\phi\Gamma)$} 
+              \item<4->{Produce constraint: $[fuv(\Gamma)](\forall\as @.@ \emptyset \supset [\alphas \mapsto \as]F_u)$ }
+              \item<5->{Use type $\forall\as @.@ [\alphas \mapsto \as]\phi\upsilon$ for $x$} 
+           \end{itemize} 
+     \item Produce constraint for the body of the definition
+  \end{itemize} 
+  \end{frame}
+
+  \begin{frame}\frametitle{Example}
+  \begin{mylisting}\code{%
+     data T where  \\ 
+     \quad MkT\;::\;$\forall$a b.(a $\sim$ b) $\Rightarrow$ a $\to$ b $\to$ T \\ \ \\ 
+     foo = case e of MkT y z $\to$ let h = [y,z] in () 
+  }\end{mylisting}
+    Constraint generation for $[y,z]$ produces $a \sim b$. We solve this simple constraint 
+    by the $\phi = [a \mapsto b]$ and proceed. The produced constraint by the binding is: 
+    \[  \forall a b. (a \sim b) \supset (a \sim b) \] 
+  On the other hand, if $@MkT@\;@::@\;\forall a b. a \to b \to @T@$ we would simply produce: 
+    \[ \forall a b. \emptyset \supset (a \sim b) \] 
+  ane (correctly!) fail to solve that constraint at the end
+  \end{frame} 
+
+
+  \begin{frame}\frametitle{Type system specification} 
+   $\Gamma \vdash e : \tau \mid P$ where $P$ is a set of GADT branch typing problems. 
+   \begin{mylisting}\[\begin{array}{c}
+      \irule{ \begin{array}{c} 
+                  K @::@ \forall\as.\forall\bs @.@ D \Rightarrow \ol{\upsilon} \to @T@\;\as  \quad D \neq \emptyset  \\ 
+                  fv(C,\Gamma,\taus,\tau_r) \# \bs \quad \phi = [\ol{a \to \tau}] \\ 
+                  \alert{P = \{ \langle C \land \phi D, \Gamma,\phi(\ol{x{:}\upsilon}), e, \tau_r\rangle \} } 
+              \end{array}}{R-GPat} 
+            {C,\Gamma \vdash K\;\ol{x} : @T@\;\taus \to \tau_r \mid P} \\ \\  
+      \irule{ \begin{array}{c} 
+                  K @::@ \forall\as.\forall\bs @.@ \emptyset \Rightarrow \ol{\upsilon} \to @T@\;\as  \quad D \neq \emptyset  \\ 
+                  fv(C,\Gamma,\taus,\tau_r) \# \bs \quad \phi = [\ol{a \to \tau}] \\ 
+                  C, \Gamma,\phi(\ol{x{:}\upsilon}) \vdash e : \tau_r \mid P  
+              \end{array}}{R-VPat} 
+            {C,\Gamma \vdash K\;\ol{x} : @T@\;\taus \to \tau_r \mid P} 
+   \end{array}\]\end{mylisting}
+   GADT branch typing problems $P$ are accumulated in all typing judgements 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Type system specification (cont.)} 
+   At the top level we have: 
+   \begin{mylisting}\[\begin{array}{c}
+      \irule{\begin{array}{c} 
+           C,\Gamma \vdash e : \tau \mid P \\ 
+       \forall\upsilon,Q, C,\Gamma \vdash e: \upsilon \mid Q \Rightarrow \forall\langle C_q,\Gamma_q,e_q,\tau_q\rangle \in Q, C_q,\Gamma_q \vdash e_q : \tau_q 
+          \end{array}}{R-Main}  
+       {C,\Gamma \vdash e : \tau} 
+   \end{array}\]\end{mylisting}
+      I.e. for all ways to type the program deferring $Q$, all the subproblems in $Q$ should     
+      be valid typings. Formalizes the OutsideIn idea -- no inner problem determines outer 
+      typing. 
+  \end{frame}
+
+  \begin{frame}\frametitle{Which programs are typeable} 
+
+\begin{center} \includegraphics[width=0.70\textwidth]{../classification.pdf}\end{center} 
+   A sound and complete specification with respect to OutsideIn \\ 
+   \uncover<2->{But involves deferred typings and an annoying top-level double quantification} 
+
+  \end{frame} 
+ 
+
+  \begin{frame}\frametitle{Related work} 
+    The OutsideIn aproach directly compares to: 
+    \begin{itemize} 
+        \item Stratified type inference for GADTs [Pottier and R\'egis-Gianas] \\ 
+              \begin{itemize} 
+                \item Systems very similar in expressiveness
+                \item Very aggressive annotation propagation 
+                \item Similar to our solving of simple constraints before proper
+              \end{itemize}  
+        \item Wobbly/rigid type inference for GADTs [Peyton Jones et al] 
+              \begin{itemize} 
+                \item Weak ``rigidity'' analysis mixed with type inference
+                \item Types different sets of programs, really
+              \end{itemize} 
+    \end{itemize} 
+    Both approaches type programs that do not enjoy principal types in the natural GADT type system, 
+    choosing some maximal type in a somewhat ``ad hoc'' manner
+  \end{frame}
+ 
+  \begin{frame}\frametitle{Ongoing work} 
+    GHC integration: 
+    \begin{itemize}
+       \item Implication constraints with type classes have similar problems
+       \item GHCs constraint language also includes:
+              \begin{itemize}
+                \item Impredicativity type instance constraints $\sigma \in \varsigma$ 
+                \item Class constraints 
+                \item Top-level equality axioms [type families, classes with functional dependencies, \alert{newtypes}]               
+              \end{itemize} 
+             Solver must be more involved: a lot of interactions, a lot of engineering decisions
+    \end{itemize} 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Further research directions} 
+      Working actively on the following related topics: 
+   \begin{itemize} 
+      \item Ambiguity detection for implications 
+      \item<2-> In the presence of top-level type equalities some unsoundness problems appear
+            (e.g. standard translation of @newtypes@ is unsound in GHCs core language)
+      \item<3-> \alert<4->{ A fresh idea: How to extend HM(X) to specify algorithms  
+            with restricted ``flows of type information'' }
+   \end{itemize} 
+  \end{frame} 
+
+  \begin{frame}\frametitle{Contextual HM(X)} 
+      Recall familiar HM(X) typing judgement: 
+      \[ C;\Gamma \vdash e : \tau \] 
+      To be read as: under constraint $C$ and environment $\Gamma$, $e$ has type $\tau$  \\
+      \uncover<2->{
+         But that is a bit too ``coarse grained'': 
+         \begin{itemize}
+           \item Which part of $C$ arises from $e$ 
+           \item \ldots and which from its \alert{context}?
+         \end{itemize}
+      }
+      \uncover<3->{ 
+         Main idea: separate constraint to the \alert{contextual} constraint $G$ and the 
+                    \alert{effective} constraint $L$: 
+              \[   G;L;\Gamma \vdash e : \tau \] 
+         Think of $L$ as the ``inferred'' constraint, the ``extra little bit'' that, combined with $G$, 
+         makes $e$ typeable }
+  \end{frame}
+  
+
+  \begin{frame}\frametitle{Contextual constraints} 
+  Key intuition: 
+  \begin{center}
+     The local constraint of an expression may be the contextual constraint of another 
+  \end{center} 
+  \begin{mylisting}\footnotesize\[\begin{array}{c} 
+     \irule{ G\alert{L_2};\alert{L_1};\Gamma \vdash e_1 : \tau_1 \to \tau_2 \quad G\alert{L_1};\alert{L_2};\Gamma \vdash e_2 : \tau_1 }{app}
+           { G;L_1L_2;\Gamma \vdash e_1\;e_2 : \tau_2} \\ \\ 
+     \irule{ (x{:}\forall\as @.@ D \Rightarrow \upsilon) \in \Gamma \quad G;L \vdash \as \sim \taus}{var}
+           { G;LD;\Gamma \vdash x : [\as \mapsto \taus]\upsilon} \\ \\ 
+%%      \irule{ G;L;\Gamma,(x{:}\tau_1) \vdash e : \tau_2 }{abs}
+%%            { G;L;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2} \\ 
+     \irule{ GL_2;L_1;\Gamma \vdash e : \tau_1 \quad GL_1;L_2 \vdash \tau_1 \sim \tau_2}{eq}
+           { G;L_1L_2;\Gamma \vdash e : \tau_2}
+%%      \irule{
+%%         \begin{array}{c} 
+%%            GL_2;L_1L;\Gamma \vdash u : \tau \quad \as \# fv(GL_1L_2,\Gamma) \\ 
+%%            GL_1;L_2;\Gamma,(x{:}\forall\as @.@ L \Rightarrow \tau) \vdash e : \tau 
+%%         \end{array}}{let}
+%%            { G;L_1L_2;\Gamma \vdash @let@\;x = u\;@in@\;e : \tau }
+  \end{array}\]\end{mylisting}
+  \end{frame} 
+  
+  \begin{frame}\frametitle{How can contextual constraints help} 
+   One can provide a specification of OutsideIn: 
+   \begin{itemize}
+      \item In words: The effective constraint of the rhs of a branch 
+                      must \begin{itemize}
+                              \item be implied by contextual $\land$ GADT constraint
+                              \item \alert{not float back} to the contextual constraint 
+                                    of the rest of the program 
+                           \end{itemize} 
+      \item We now have a mechanism for specifying this elaborate flow 
+   \end{itemize} 
+
+    No formal results yet, this is ongoing work \ldots \\ \ \\ 
+
+    Is this mechanism generally useful? Ideas? Comments? 
+  \end{frame} 
+
+ \begin{frame}\frametitle{Thank you for your attention} 
+  \end{frame} 
+
+
+\appendix
+
+%% \part<presentation>{Appendix} 
+\end{document}
+
+

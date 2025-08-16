@@ -1,0 +1,848 @@
+\documentclass[10pt]{dimitriv-report} 
+%% \usepackage{fullpage} 
+
+%% \documentclass[nocopyrightspace,preprint,onecolumn,10pt]{sigplanconf}  % Horrible one-column style
+%% \documentclass[preprint]{sigplanconf}                                  % Two-column style
+%% \documentclass[draft]{article} 
+
+\usepackage{hyperref} 
+%% graphics package 
+
+\usepackage{enumerate}
+\usepackage{abbrev}
+\usepackage{xspace}
+\usepackage{denot}
+\usepackage{prooftree}
+\usepackage{afterpage}
+\usepackage{float}
+\usepackage{pstricks}
+\usepackage{latexsym} 
+%% less space consuming enumerates and itemizes
+\usepackage{mdwlist} 
+%% \usepackage{stmaryrd} 
+\usepackage{amsfonts} 
+\usepackage{amssymb} 
+\usepackage{amsthm} 
+% Local packages
+\usepackage{code}
+
+\usepackage{hyperref} 
+
+\newcommand{\text}[1]{\mbox{#1}}
+\usepackage{color} 
+
+
+\theoremstyle{remark}
+\newtheorem{example}{Example}[section]
+
+\theoremstyle{definition} 
+\newtheorem{definition}{Definition}[section]
+
+% \newcommand{\scf}{\sigma^\dagger}
+% \newcommand{\rcf}{\rho^\dagger}
+% \newcommand{\tcf}{\tau^\dagger}
+
+\theoremstyle{plain} 
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\sconst}[1]{\widehat{#1}} 
+
+\newcommand{\MetaTv}{\text{MetaTv}}
+\newcommand{\TyVar}{\text{TyVar}}
+\newcommand{\Type}{\text{Type}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Floats
+
+% \renewcommand{\textfraction}{0.1}
+% \renewcommand{\topfraction}{0.95}
+% \renewcommand{\dbltopfraction}{0.95}
+% \renewcommand{\floatpagefraction}{0.8}
+% \renewcommand{\dblfloatpagefraction}{0.8}
+
+%% \setlength{\floatsep}{16pt plus 4pt minus 4pt}
+%% \setlength{\textfloatsep}{16pt plus 4pt minus 4pt}
+
+% Figures should be boxed
+%    *** Uncomment the next two lines to box the floats *** 
+\floatstyle{boxed}
+\restylefloat{figure}
+
+% Keep footnotes on one page
+\interfootnotelinepenalty=10000 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Indentation -- attention: works ok for ACM formatting
+%% \setlength{\parskip}{0.5\baselineskip plus 0.2\baselineskip minus 0.1\baselineskip}
+%% \setlength{\parsep}{\parskip}
+%% \setlength{\topsep}{0cm}
+%% \setlength{\parindent}{0cm}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \input{defs}
+\input{abbrevmap}
+\def\rulename#1{\textsc{#1}}
+\def\ruleform#1{\fbox{$#1$}}
+%% \def\ruleform#1{\fbox{$#1$}}
+\def\ol#1{\overline{#1}}
+\def\nb{\penalty10000 \ }
+\def\fiddle#1{\hspace*{-0.5ex}\raisebox{0.4ex}{$\scriptscriptstyle#1$}}
+
+\def\wts{\vdash^{\fiddle{\mathrm{poly}}}}
+\def\wtt{}  % Empty for now.  
+\def\wtp{\fiddle{pat}}
+\def\subs{\fiddle{sub\sigma}}
+\def\subr{\fiddle{sub\rho}}
+
+%% dimitris: unboxing relation
+\def\unb{\fiddle{unb}} 
+\def\sfr{\fiddle{sfr}}
+
+\newcommand{\alg}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright$}}}\;}
+\newcommand{\algs}{\;{\vdash{\hspace*{-1.4ex}\raisebox{0.44ex}{$\scriptscriptstyle\blacktriangleright^{\mathrm{poly}}$}}}\;}
+
+
+%% dimitris: stuff used in the proofs.tex
+\newcommand{\trans}[2]{[\![#1]\!]_{#2}} 
+\newcommand{\revtrans}[1]{[\![#1]\!]^{-1}}
+
+%% super-unification symbol, fills the whole
+\newcommand{\fills}{\ensuremath{<-}}
+
+
+% ``\returns{x}'' generate ``=> x;''
+% It's used in an algorithmic judgement like
+%    (S1,A1) |- t \returns{result} (S2,A2)
+\newcommand{\returns}[1]{\Rightarrow #1 ;}
+
+% Tuples via overlines
+\newcommand{\tup}[1]{\overline{#1}}     % tuple
+\newcommand{\tupn}[2]{\overline{#2}^{#1}}     
+
+% Box around a type
+\def\tbox#1{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}
+%% Double box around a type
+\def\dbox#1{\psframebox[framesep=0.5pt, linewidth=0.5pt]{\psframebox[framesep=1pt,linewidth=0.5pt]{#1}}}
+
+\def\maybebox#1{\psframebox[framesep=1pt,linewidth=0.5pt,linestyle=dotted, dotsep=1pt]{#1}}
+
+%%% different classes of meta-variables
+\newcommand{\svar}{\xi}
+\newcommand{\rvar}{\zeta}
+\newcommand{\tvar}{\alpha}
+
+\newcommand{\vbar}{\; | \;}
+
+\def\Laufer{L{\"a}ufer\xspace}
+\def\version#1{\rlap{\quad\textsc{(V#1)}}{}}
+
+\newcommand{\simon}[1]{\emph{[SPJ: #1]}}
+\newcommand{\dimitriv}[1]{{\color{red} \bf{[DV: #1]}}}
+\newcommand{\sweirich}[1]{\emph{[SW: #1]}}
+\newcommand{\AS}{\mathcal{A}}
+\newcommand{\XS}{\mathcal{X}}
+
+
+
+\newcommand{\btr}{\rightsquigarrow} 
+
+\newcommand{\as}{\ol{a}}
+\newcommand{\bs}{\ol{b}}
+\newcommand{\cs}{\ol{c}}
+\newcommand{\ds}{\ol{d}}
+\newcommand{\es}{\ol{e}}
+\newcommand{\fs}{\ol{f}}
+\newcommand{\gs}{\ol{g}}
+
+\newcommand{\alphas}{\ol{\alpha}}
+\newcommand{\betas}{\ol{\beta}}
+\newcommand{\gammas}{\ol{\gamma}}
+\newcommand{\deltas}{\ol{\delta}}
+\newcommand{\epsilons}{\ol{\epsilon}}
+\newcommand{\zetas}{\ol{\zeta}}
+\newcommand{\etas}{\ol{\eta}}
+
+\newcommand{\taus}{\ol{\tau}}
+\newcommand{\sigmas}{\ol{\sigma}}
+\newcommand{\bindany}[2]{#1{:}#2}
+\newcommand{\sid}{\forall a. a \to a} 
+\newcommand{\sall}{\forall a b. a \to b} 
+\newcommand{\hlist}[1]{[#1]} 
+\newcommand{\cbox}{\triangleleft}     %% controlled boxing 
+\newcommand{\ubox}{\blacktriangleright} %% uncontrolled uboxing 
+\newcommand{\nbox}{\succ}        %% box perhaps negative parts and skolemise perhaps positie parts  
+\newcommand{\disjoint}{ \# } 
+\newcommand{\tdtrans}[1]{ \leadsto #1} 
+\newcommand{\tctrans}{ \rightsquigarrow } 
+
+
+%% nasty interaction between denot.sty and abbrev.sty
+\def\denot#1{[\![ #1 ]\!]}
+\newcommand{\erase}[1]{{\cal E}\denot{#1}}
+\newcommand{\typeof}[1]{{\cal T}\denot{#1}}
+
+\newcommand{\mlf}{\ensuremath{\mathsf{ML}^{\mathsf{F}}}\xspace}
+\newcommand{\hmf}{\ensuremath{\mathsf{HM}^{\mathsf{F}}}\xspace}
+
+
+\newcommand{\unif}{\doteq} 
+\newcommand{\ienv}{\mathrm{I}}
+
+
+\newcommand{\soplus}{{\tiny \circ}}
+
+
+\newcommand{\anysubs}{|-^{\subs}}           % Any subs. relation 
+\newcommand{\olsubs}{|-^{\fiddle{\mathsf{OL}}}}               % Odersky-Laufer 
+\newcommand{\etasubs}{|-^{\fiddle{\mathsf{\eta}}}}            % Predicative f-eta 
+\newcommand{\dsksubs}{|-^{\fiddle{\mathsf{dsk}}}}            % Deep skolemization subs 
+\newcommand{\shsubs}{|-^{\fiddle{\mathsf{DM}}}}               % Shallow subsumption 
+\newcommand{\dmsubs}{|-^{\subs}}            % just for now ... 
+\newcommand{\fsubs}{\vdash^{\fiddle{\mathsf{F}}}} 
+\newcommand{\fwtt}{\fsubs} 
+
+\newcommand{\dsksubsnew}{|-^{\fiddle{\mathsf{dsk}}}}  % OL with deep SKOL rule
+\newcommand{\dsksubsaux}{|-^{\fiddle{\mathsf{dsk*}}}} % auxiliary judgement for algorithm 
+%% Weak Prenex conversion 
+%% (for strong prenex conversion I have just inlined pr(...) 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\prnew}[1]{pr(#1)}
+
+%% old \pr to mean full prenex conversion, only still 
+%% used by some lemmas in the appendix.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\pr}{\mathfrak{pr}}
+
+%% Typing relations
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\def\wts{\fiddle{\mathsf{poly}}}
+\def\wtt{}
+\def\wtp{\fiddle{\mathsf{pat}}}
+\def\inst{\fiddle{\mathsf{inst}}}
+\def\instrho{\fiddle{\mathsf{inst\rho}}}
+\def\dsk{\fiddle{\mathsf{dsk}}}
+
+\newcommand{\wttnsd}{|-^{\wtt}_{\fiddle{\mathsf{nsd}}}}      % OL non syntax-dir
+\newcommand{\wttsd}{|-^{\wtt}_{\fiddle{\mathsf{sd}}}}        % OL syntax-dir
+\newcommand{\wtssd}{|-^{\wts}_{\fiddle{\mathsf{sd}}}}        % OL poly, syntax-dir 
+\newcommand{\wtthm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttdm}{|-^{\fiddle{\mathsf{DM}}}}           % DM non-syntax-dir
+\newcommand{\wttsddm}{|-^{\fiddle{\mathsf{HM}}}_{\fiddle{\mathsf{sd}}}}       % DM syntax-dir 
+\newcommand{\wtssddm}{|-^{\fiddle{\mathsf{DM}}_{\fiddle{\mathsf{poly}}}}_{\fiddle{\mathsf{sd}}}} % DM poly syntax-dir 
+%% bidir system 
+\newcommand{\wttbdup}{|-^{\wtt}_{|^|}}
+\newcommand{\wttbddown}{|-^{\wtt}_{|v|}}
+\newcommand{\wttbddelta}{|-^{\wtt}_{\delta}}
+\newcommand{\wtsbdup}{|-^{\wts}_{|^|}}
+\newcommand{\wtsbddown}{|-^{\wts}_{|v|}}
+\newcommand{\wtsbddelta}{|-^{\wts}_{\delta}}
+
+\newcommand{\lti}{\textsc{lti}\xspace}
+
+
+
+
+
+
+\title{On implication constraints for type inference}
+%% \subtitle{Doctoral Dissertation Proposal} 
+\department{Microsoft Research}
+%% \documenttype{Dissertation Proposal}
+%% \major{Computer Science}
+%% \proposalday{28}
+\reportmonth{February}
+\reportyear{2009}
+\author{ -- -- -- }
+
+% Just in case you have more then 3 committee members
+% \committeememberfour{Member4 Name}
+% \committeememberfive{Member5 Name}
+% \committeemembersix{Member6 Name}
+
+
+%
+% PDF Setup -- You should not need to change this
+%
+\hypersetup{
+    colorlinks,
+    linkcolor={blue},
+    citecolor={blue},
+    filecolor={black},
+    urlcolor={black},
+    pdftitle={\thetitle},
+    pdfauthor={\theauthor},
+    pdfsubject={Dissertation Proposal},
+    pdfkeywords={\theauthor},
+    pdfstartpage={1}
+}
+
+\begin{document} 
+\makeatactive 
+
+  \begin{frontmatter} 
+      \maketitle 
+%%         \tableofcontents
+%%       \newpage 
+%%    \begin{abstract}
+         
+%%    \end{abstract} 
+
+  \end{frontmatter} 
+
+\pagestyle{fancy}
+
+
+\section{The problem}\label{sect:intro} 
+%%\input{intro}         
+%% \section{Definitions and notation}\label{sect:definitions} 
+
+We define our language of types and constraints in Figure~\ref{fig:syntax}. 
+Types include type variables $\alpha,\beta,\ldots$, skolem variables $a,b,\ldots$ and type constructors @T@.
+We assume countable collections of type variables and skolems, and a finite set of 
+pre-declared type constructors. 
+\begin{figure*}
+\[\begin{array}{llcl} 
+   \text{Metavariable (\MetaTv)}   & \alpha,\beta,\ldots \\ 
+   \text{Type Variable (\TyVar)}   & a,b,\ldots  \\ 
+   \text{Type}                     & \tau,\upsilon     & ::= & \alpha | a | @T@\;\tau_1\ldots\tau_n \\ \ \\ 
+   \text{Simple constraint}        & C,D,E & ::= & \emptyset | C_1 \cup C_2 | \tau_1 \sim \tau_2 \\ 
+   \text{Implication constraint}   & F     & ::= & C \Rightarrow D \\ \ \\ 
+   \text{Substitution}             & S     & ::= & \cdot | S,\{a \mapsto \tau \} | S,\{ \alpha \mapsto \tau \} \\
+   \text{Unification substitution} & \theta,\phi   & ::= & \cdot | \theta,\{ \alpha \mapsto \tau \}
+   
+\end{array}\] 
+\caption{Syntax of types and constraints}\label{fig:syntax}
+\end{figure*} 
+
+Constraints $C$ are simply sets of equalities $\tau_1 \sim \tau_2$. Implication constraints $F$ 
+are implications between simple constraints. 
+
+\begin{figure*}\small 
+\[\begin{array}{c}\prooftree
+    \phantom{C} 
+  ---------------------{refl} 
+       C \vdash \tau \sim \tau
+  ~~~~ 
+   C \vdash \tau_1 \sim \tau_2 
+  ---------------------{sym} 
+   C \vdash \tau_2 \sim \tau_1
+  ~~~~ 
+  C \vdash \tau_1 \sim \tau_2 \quad C \vdash \tau_2 \sim \tau_3 
+  -----------------------{trans} 
+   C \vdash \tau_1 \sim \tau_3   
+  ~~~~~ 
+   \phantom{C} 
+  ----------------------------{given} 
+   C \cup (\tau_1 \sim \tau_2) \vdash \tau_1 \sim \tau_2 
+  ~~~~~ 
+  C \vdash \tau_i \sim \upsilon_i \quad \text{for all } i \in 1\ldots n
+  --------------------------------------------{con} 
+  C \vdash @T@\;\tau_1\ldots\tau_n \sim @T@\;\upsilon_1\ldots\upsilon_n
+  ~~~~
+   C \vdash @T@\;\tau_1\ldots\tau_n \sim @T@\;\upsilon_1\ldots\upsilon_n  
+  ----------------------------------{dcon} 
+   C \vdash \tau_i \sim \upsilon_i
+\endprooftree\end{array}\]
+\caption{Proof theory}\label{fig:proof-theory} 
+\end{figure*} 
+
+We will be using two forms of substitutions, $S \in (\MetaTv + \TyVar) \to \Type$ and unification
+substitutions $\theta \in \MetaTv \to \Type$. For such substitutions, we will always assume that they 
+are {\em idempotent}---equivalently $dom(\theta) \# range(\theta)$ and $dom(S) \# range(S)$ (where 
+$dom(\cdot)$ and $range(\cdot)$ can be defined as sets of $(\MetaTv + \TyVar)$. For such a substitution
+we will denote with $\sconst{S}$ or $\sconst{\theta}$ the constraint induced by the substitution. 
+
+We give a proof theory of constraint 
+entailment in Figure~\ref{fig:proof-theory}. The rules are entirely standard. 
+We write $C \vdash D$ to mean that for every $\tau_1 \sim \tau_2$ in $D$ it is the case that $C \vdash \tau_1 \sim \tau_2$. 
+
+We can now define the notion of a solution of an implication constraint. 
+
+\begin{definition}[Solution] A unification substitution $\theta$ is a solution of the 
+implication $C \Rightarrow D$ iff $\theta C \vdash \theta D$ \dimitriv{ and $\theta C$ is satisfiable? } 
+\end{definition} 
+
+\begin{lemma}[Alternative solution characterization] 
+$\theta$ is a solution of $C \Rightarrow D$ iff $\sconst{\theta} \cup C \vdash D$. \dimitriv{and $\sconst{\theta} \cup C$ is satisfiable?}
+\end{lemma} 
+\begin{proof} \dimitriv{todo} 
+\end{proof} 
+
+Hence the problem of finding a solution is a problem of constraint abduction. We need to 
+compare the solutions of such a problem. Assume that $\theta_1$ and $\theta_2$ are solutions of 
+an implication constraint $C \Rightarrow D$. We say that $\theta_1 \preceq \theta_2$ iff $\sconst{\theta_2} \vdash \sconst{\theta_1}$. 
+
+\begin{lemma} 
+$\theta_1 \preceq \theta_2$ iff there exists a $\theta$ such that $\theta_2 = \theta\bullet\theta_1$. 
+\end{lemma} 
+\begin{proof} \dimitriv{todo} 
+\end{proof} 
+
+The first thing that we can notice (examples from Maher's paper) 
+is that there may exist many incomparable solutions for the same 
+constraint. 
+
+\begin{example}\label{ex:example1} 
+Consider the constraint: 
+   \[  (\alpha \sim a) \Longrightarrow \beta \sim @List@\;\gamma \] 
+The constraint has two solutions, namely $\{\beta \mapsto @List@\;\gamma\}$ and 
+$\{ \gamma \mapsto \alpha, \beta \mapsto @List@\;\alpha \}$. However these two solutions are not comparable to 
+each other. 
+\end{example} 
+
+\begin{example}\label{ex:example2} 
+Consider: 
+   \[  (\alpha \sim @T@\;a\;\beta) \Longrightarrow \gamma \sim a \] 
+This constraint has infinitely many solutions, $\{ \alpha \mapsto @T@\;a\;\beta \}$, but also
+$\{ \alpha \mapsto @T@\;a\;@Int@\}$, $\{ \alpha \mapsto @T@\;a\;@Bool@\}$ etc. Neither of these solutions
+is more general than the other. 
+\end{example} 
+
+When the constraint is solvable, there exists a way to produce {\em a solution}. The 
+algorithm is the following. Moreover, to make things easier we will always assume below
+satisfiable constraints in their assumptions. \dimitriv{why-why?} 
+ 
+\begin{definition}[Solution algorithm] Assume a constraint $C \Rightarrow D$. 
+Let $S$ be the most general unifier of $C$ (unifying both skolems and unification variables). 
+Let $\theta$ be the unifier of $SD$ (unifying only unification variables). 
+Return $\theta = solve(C \Rightarrow D)$. 
+\end{definition} 
+
+\begin{theorem}[Soundness] 
+If $solve(C \Rightarrow D) = \theta$ then $\theta$ is a solution of $C \Rightarrow D$. 
+\end{theorem}
+\begin{proof} \dimitriv{todo} \end{proof} 
+
+
+\subsection{Solution ambiguity} 
+
+Implication constraints arise during type checking. However, having more than one solutions
+may result to a lack of principal types for some programs. 
+
+\begin{example}[Lack of principal types]\label{ex:lackprincipal-basic} 
+Consider the following: 
+\begin{code} 
+   data T a where 
+     MkT :: forall a. (a ~ Int) => a -> T a 
+
+   foo = \x -> case x of 
+                 MkT z -> z
+\end{code}
+\end{example} 
+What should the type of @foo@ above be? $\forall a @.@ @T@\;a \to a$ or
+$\forall a @.@ @T@\;a \to @Int@$? These two types are incomparable. For 
+example the second one may be instantiated to $@T@\;@Bool@ \to @Int@$. 
+The reason for this lack of principal types is that the constraint arising 
+from the problem: 
+\[       (\alpha \sim @Int@) \Rightarrow (\beta \sim \alpha)    \] 
+(where the type of @x@ is $@T@\;\alpha$ and the return type of the branch is $\beta$) admits
+two incomparables solutions, namely $\{ \beta \mapsto \alpha \}$ and $\{ \beta \mapsto @Int@ \}$. 
+They are incomparable as there is no substitution that we can compose to the one 
+and get the other.
+
+
+Maher characterizes in his paper necessary and sufficient conditions for an implication
+constraint to possess {\em unique} most general solutions. Maher's syntax is slightly 
+different than ours in that it does not assume skolem variables (\TyVar{s}), so let us assume that 
+we work with the restricted language without skolems, and where type constructors accept 
+no type arguments. Then: 
+
+\begin{proposition}[Maher's conditions] 
+Assume a constraint $C \Rightarrow D$ such that $solve(C \Rightarrow D)$ yields $\theta$ where $S$ is the 
+unifier of $C$. We have the following cases: 
+\begin{itemize} 
+  \item $C \vdash D$. Then $\theta = \{\}$ is the unique most general solution of the constraint. 
+  \item $ \emptyset \vdash C$. Then $\theta = unify(D)$ is the unique most general solution of the constraint. 
+  \item Neither $C \vdash D$ nor $\emptyset \vdash C$. In this case $C \Rightarrow D$ has a unique 
+        most general answer iff: 
+        \begin{itemize}
+           \item $range(S) = \emptyset$ 
+           \item $range(\theta) = \emptyset$ 
+           \item $consts(\theta) \# consts(S)$ 
+        \end{itemize} 
+        The last condition states that the type constructors appearing in the range of $\theta$ 
+        must be disjoint from those appearing in the range of $S$. If these conditions 
+        are satisfied, then $\theta$ is the unique solution of the constraint. 
+\end{itemize}
+\end{proposition} 
+
+We demonstrate below using examples what happens when the conditions given above
+are violated and how these violations may lead to lack of principal types. 
+
+\begin{example}[Violating Maher's conditions] We consider cases that violate each condition.
+For each we give an example of a program that gets affected (i.e. can be typed with two 
+different types for which no common most general type exists). 
+\begin{itemize} 
+  \item Violating $range(\theta) = \emptyset$. Consider the constraint $(\alpha \sim @Int@) \Rightarrow (\gamma \sim \beta)$. Such 
+        a constraint can arise from the following program: 
+\begin{code} 
+   data T a where 
+     MkT :: forall a. (a ~ Int) => T a 
+  
+   foo = \x y -> case x of 
+                   MkT -> y 
+\end{code}
+   To see how this constraint arises here, let @x@ enter the environment with type $@T@\;\alpha$ and @y@ with type $\beta$ and 
+   let $\gamma$ be the return type of the branch. One solution is $\{\gamma \mapsto \beta\}$ which results in 
+   type $\forall a b @.@ @T@\;a \to b \to b$. But a different one (and incomparable) is $\{\beta \mapsto @Int@, \gamma \mapsto \alpha\}$. 
+   The type of @foo@ becomes then $\forall a @.@ @T@\;a \to @Int@ \to a$ and the two types are incomparable.
+
+  \item Violating $consts(\theta) \# consts(S)$. Consider then: 
+             \[ (\alpha \sim @Int@) \Rightarrow (\zeta \sim @Int@) \] 
+        One solution is $\{ \zeta \mapsto @Int@ \}$ but a different one is $\{\zeta \mapsto \alpha\}$. For example we 
+        may have: 
+\begin{code} 
+   foo = \x -> case x of MkT -> 3
+\end{code} 
+   To see how this constraint arises, let @x@ enter the environment with type $@T@\;\alpha$ and 
+   let the return type of the branch be $\zeta$. The two solutions result in incomparable types
+   for the program. 
+
+   A second, more subtle example is the constraint: 
+   \[  (\alpha \sim @T@\;@Int@\;@Bool@) \Rightarrow (\beta \sim @S@\;@Int@) \] 
+   which is surprisingly ambiguous. Consider $\{\beta \mapsto @S@\;@Int@\}$ versus  
+   $\{\beta \mapsto @S@\;\gamma, \alpha \mapsto @T@\;\gamma\;@Bool@\}$. It is easy to construct an example program that 
+   produces this constraint. 
+
+  \item Violating $range(S) = \emptyset$. Consider $(\gamma \sim \beta) \Rightarrow (\zeta \sim @Int@)$. The constraint has 
+        the following incomparable solutions: $\{ \zeta \mapsto @Int@\}$ and $\{ \gamma \mapsto @Int@, \zeta \mapsto \beta\}$. 
+        As an example program, consider:
+\begin{code} 
+  data Eq a b where 
+    Refl :: forall a b. (a ~ b) => Eq a b 
+
+  foo = \x -> case x of Refl -> 3 
+\end{code} 
+  Let @x@ enter the environment with type $@Eq@\;\gamma\;\beta$ and let the return type of the 
+  branch be $\zeta$. We then get either type $\forall a b @.@ @Eq@\;a\;b \to @Int@$ or 
+  $\forall b @.@ @Eq@\;@Int@\;b \to b$, which are incomparable. 
+\end{itemize}
+\end{example}
+
+
+\subsection{Not all kinds of ambiguity are bad} 
+
+Maher's conditions check for ambiguity in constraints. Nevertheless not all ambiguous 
+constraints need result in lack of principal types for programs. For example, in some 
+cases the variables that are exposed in the return type of a case branch, or in the 
+environment variables are determined unambiguously. 
+
+For example, consider the constraint: 
+\[  (\alpha \sim @Bool@) => (\beta \sim @Bool@),(\delta = @Int@) \] 
+
+Then, the {\em only} solutions that keep the assumptions satisfiable may equate 
+$\beta$ to @Bool@ or to $\alpha$, but they will {\em always} equate $\delta$ to @Int@. Hence the 
+constraint is not ambiguous with respect to $\delta$. And it may be the case that $\delta$ 
+is the only variable exposed from the right-hand-side of a case branch. So we should 
+enhance Maher's algorithm to detect ambiguity with respect to a given set of variables. 
+
+
+\subsection{Unique fully maximally general solutions not enough} 
+
+The following is another example that demonstrates the lack of principal 
+types, arising from the lack of unique maximally general solutions. 
+
+\begin{example}\label{ex:lackprincipal} 
+Consider the following: 
+\begin{code} 
+   data T a where 
+     MkT :: forall a. (a ~ Int) => T a 
+
+   f = \x -> case x of 
+               MkT -> \y -> y 
+\end{code} 
+If @x@ in the program fragment above gets type $@T@\;\alpha$ in the environment, then 
+the constraint that arises from this program is: 
+\[        (\alpha \sim @Int@) \Longrightarrow \beta \sim \gamma \] 
+and the returned type for the program is $@T@\;\alpha \to \beta \to \gamma$. However, the constraint
+has two solutions, namely: 
+\begin{itemize} 
+   \item $\{ \beta \mapsto \gamma \}$ 
+   \item $\{ \gamma \mapsto @Int@, \beta \mapsto \alpha \}$ 
+\end{itemize} 
+Now, these solutions are incomparable to each other, but they lead to different types
+if we substitute them in the returned type. Namely with the first one, the expression 
+may get type: $\forall a c @.@ @T@\;a \to c \to c$ whereas with the second one, the expression 
+may get type: $\forall a @.@ @T@\;a \to a \to @Int@$. These two types are clearly incomparable. 
+\end{example}
+
+Notice however that the first solution $\{ \beta \mapsto \gamma \}$ \emph{if combined with the assumptions}
+is more general than the second combined with the assumptions: 
+\[    (\gamma \sim @Int@) \cup (\beta \sim \alpha) \cup (\alpha \sim @Int@) \vdash (\beta \sim \gamma) \cup (\alpha \sim @Int@)  \] 
+In Maher's terminology, the solution $\{ \beta \mapsto \gamma \}$ is the {\em unique} 
+``fully maximally general'' solution.  
+The particular importance of the example then is to show that 
+$$\mbox{Unique fully-maximal solution} \not\implies \mbox{Principal types}
+$$
+Whereas we conjecture that
+$$\mbox{Unique maximal solution} \implies \mbox{Principal types}
+$$
+where here, by ``unique'' we mean with respect to a given set of variables. For
+others (e.g. internal unification variables in the right-hand-side of a branch) 
+we don't care. 
+
+\subsection{Joint constraint abduction problems} 
+
+The problems that arise in type inference are more general in two ways: 
+\begin{itemize} 
+  \item The right-hand sides of implication constraints can be themselves implication 
+        constraints, hence $F ::= C => F | C$. 
+  \item We have to solve simultaneously {\em sets} of $F$ constraints $\{F_1,F_2,\ldots,F_n\}$.
+\end{itemize} 
+
+In this section we focus on the JCA problem for our restricted syntax where $F ::= C \Rightarrow D$.
+
+The following rely on results from Maher---hence everything here assumes that 
+the language contains no skolems. 
+
+\begin{theorem}. Let a JCA be $\{C_1 \Rightarrow D_1,\ldots C_n \Rightarrow D_n\}$. Suppose that individually
+each constraint has a set of maximally general answers. Suppose $\theta_1^1,\theta_1^2,\ldots$ are the maximally
+general answers of $C_1 \Rightarrow D_1$, $\theta_2^1,\theta_2^2,\ldots$ are the maximally general answers of $C_2 \Rightarrow D_2$ 
+and so on. Then: 
+\begin{itemize} 
+  \item If $\theta$ is a maximally general answer to the JCA problem, then 
+           $ \vdash \theta \leftrightarrow \sconst{\theta_1^{i_1}} \land \sconst{\theta_2^{i_2}} \land \ldots \land \sconst{\theta_n^{i_n}}$. I.e.
+        $\theta$ is equivalent to a conjuction of maximally general solutions of the 
+        individual constraints.
+  \item The JCA problem has no answer {\em at all} iff no intersection of maximally general
+        solutions of the individual problems is an answer to the JCA problem. 
+\end{itemize} 
+\end{theorem}
+\begin{proof} \dimitriv{todo} \end{proof} 
+
+The more difficult part is to determine whether a JCA problem has a unique solution
+(and even more difficult, if it has a unique solution for a given set of variables). 
+We give below some of our attempts to attack the first problem. 
+
+\begin{example}. There exist constraints $C_1 \Rightarrow D_1$ and $C_2 \Rightarrow D_2$ such that each 
+has more than one maximally general solution, but the joint problem has a unique most
+general solution. These two constraints are given below: 
+\begin{eqnarray*} 
+   (\alpha \sim @Int@)  & \Rightarrow & (\beta \sim @Int@),(\gamma \sim @Bool@) \\ 
+   (\delta \sim @Bool@) & \Rightarrow & (\alpha \sim @Int@),(\gamma \sim @Bool@)
+\end{eqnarray*} 
+The first constraint has two solutions, namely: $\theta_1 = \{\gamma \mapsto @Bool@, \beta \mapsto \alpha \}$ and 
+$\theta_1' = \{\gamma \mapsto @Bool@, \beta \mapsto @Int@ \}$. The second one has $\theta_2 = \{ \alpha \mapsto @Int@, \gamma \mapsto \delta \}$ 
+and $\theta_2' = \{ \alpha \mapsto @Int@, \gamma \mapsto @Bool@ \}$. Nevertheless there exists a most general 
+solution for this constraint, and that is $\{ \alpha \mapsto @Int@, \gamma \mapsto @Bool@, \beta \mapsto @Int@ \}$. 
+\end{example} 
+
+
+Hence, detecting if a JCA problem is ambiguous is not as simple as detecting whether
+the individual constraints are ambiguous (i.e. have more than one maximally general
+solutions). Let us examine then the simple case, where we have 
+maximally general solutions $\theta_1$ and $\theta_1'$ for $C_1 \Rightarrow D_1$ and 
+$\theta_2$ and $\theta_2'$ for $C_2 \Rightarrow D_2$. For this constraint to have a unique maximally 
+general solution, let's say $\theta_1' \land \theta_2'$ (Maher says that all maximally general 
+solutions are represented by intersections of maximally general solutions of the 
+individual constraints) it has to be the case that (assuming that all other intersections
+are solutions as well: 
+\[\begin{array}{l}
+     \theta_1 \land \theta_2  \vdash \theta_1' \land \theta_2' \\ 
+     \theta_1' \land \theta_2 \vdash \theta_1' \land \theta_2' \\ 
+     \theta_1 \land \theta_2' \vdash \theta_1' \land \theta_2'
+\end{array}\]  
+which in turn implies that: 
+\begin{eqnarray}
+     \theta_1 \land \theta_2  \vdash \theta_1'   \label{u1} \\ 
+     \theta_1 \land \theta_2' \vdash \theta_1'   \label{u2} \\ 
+     \theta_1 \land \theta_2  \vdash \theta_2'   \label{u3} \\ 
+     \theta_1' \land \theta_2 \vdash \theta_2'   \label{u4} 
+\end{eqnarray} 
+Now, from this we definitely know that it cannot be the case that $\theta_1 \vdash \theta_2'$ because 
+then $\theta_1 \vdash \theta_1'$ but the solutions are incomparable. Additionally it cannot be 
+$\theta_2 \vdash \theta_1'$ because that means that $\theta_2 \vdash \theta_2'$ but the solutions are incomparable.
+
+Moreover we know that even when $\theta_1$ is incomparable with $\theta_1'$ and 
+$\theta_2$ is incomparable to $\theta_2'$, if there is some common substitution (like the one
+in the example above for $\gamma$) between $\theta_1$ and $\theta_1'$, and $\theta_2$, $\theta_2'$ also share 
+some substitution the constraint may have a unique solution. So we need to show 
+something like: 
+
+\begin{proposition} If equations $(\ref{u1})$, $(\ref{u2})$, $(\ref{u3})$, 
+and $(\ref{u4})$ hold and $\theta_1$, $\theta_1'$ don't ``share'' any substitution \dimitriv{not quite
+sure how much sharing is allowed} and $\theta_2$, $\theta_2'$ don't ``share'' any substitution, then 
+$\theta_1 \vdash \theta_1'$ or $\theta_2 \vdash \theta_2'$. 
+\end{proposition} 
+
+If this proposition holds then this means that the joint constraint cannot have a unique
+solution: if it had one, the individual constraints should have been unambiguous as well. 
+
+
+\section{The return of the fully maximally general solutions}
+
+Maher observes that the set of fully maximally general solutions of a single implication 
+constraint is finite. Hence, there is an effective way to solve the JCA problem, if we 
+restrict the solutions of the JCA problem to be intersections of fully maximally general 
+solutions of the individual constraints: just enumerate all the finite solutions of each 
+implication constraint, compute their intersections, eliminate those intersections less
+general than others and those that are not solutions, and return the remaining. 
+
+Exactly the same idea appears in the technical report of Schrijvers and Sulzmann, which 
+nevertheless lacks a declarative specification. We believe that a reasonable specification
+is given in Figure~\ref{fig:fmg-spec}. 
+
+\begin{figure*}\small
+\[\begin{array}{c}
+   \ruleform{ C;D;\Gamma \vdash e : \sigma } \\ \\
+   \prooftree
+    \begin{array}{c} \ \\ 
+       (x{:}\forall\as @.@ E \Rightarrow \tau) \in \Gamma \quad 
+        \theta = \{\taus/\as\}  \quad CD \vdash \theta E
+    \end{array}
+    --------------------------------------{var} 
+    C;D;\Gamma \vdash x : \theta\tau
+    ~~~~
+    \begin{array}{c} \ \\ 
+        C;D;\Gamma,(x{:}\tau_1) \vdash e : \tau_2 
+    \end{array} 
+    --------------------------------------{abs} 
+    C;D;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2
+    ~~~~~ 
+    C;D;\Gamma \vdash e : \tau_1 \quad CD \vdash \tau_1 \sim \tau_2 
+    --------------------------------------{eq} 
+    C;D;\Gamma \vdash e : \tau_2 
+    ~~~~
+    C;D;\Gamma \vdash e_1 : \tau_1 \to \tau_2 \quad C;D;\Gamma \vdash e_2 : \tau_1 
+    ----------------------------------------{app} 
+    C;D;\Gamma \vdash e_1\;e_2 : \tau_2 
+    ~~~~~ 
+    \begin{array}{c} 
+       C;D;\Gamma \vdash^\star u : \sigma \\ 
+       \exists \sigma_p, C;D;\Gamma \vdash^\star u : \sigma_p \land \forall\sigma, C;D;\Gamma \vdash^\star u : \sigma \Longrightarrow \sigma_p \preceq \sigma \\ 
+       C;D;\Gamma,(x{:}\sigma) \vdash e : \tau 
+    \end{array} 
+    ----------------------------------------{let} 
+    C;D;\Gamma \vdash @let@\;x = u\;@in@\;e : \tau 
+    ~~~~~ 
+    \begin{array}{c} 
+      E;DD_0;\Gamma \vdash^{\mathtt fm} u : \tau  \\ 
+      C;D;\Gamma,(x{:}\forall\as @.@ D_0 \Rightarrow \tau) \vdash e : \upsilon  \quad C \vdash E
+    \end{array} 
+    ----------------------------------------{alet} 
+    C;D;\Gamma \vdash @let@\;x@::@\forall\as @.@ D_0 \Rightarrow \tau = u\;@in@\;e : \upsilon
+    ~~~~~ 
+    \begin{array}{c} 
+          C;D;\Gamma \vdash e : \tau_1 \quad C;D;\Gamma \vdash \ol{p \to e} : \tau_1 \to \tau_2 
+    \end{array} 
+    --------------------------------------------------------{case} 
+    C;D;\Gamma \vdash @case@\;e\;@of@\;\{\ol{p \to e}\} : \tau_1 \to \tau_2 
+   \endprooftree \\ \\ 
+\begin{array}{c} 
+  \begin{array}{c} 
+   \ruleform{C;D;\Gamma \vdash^\star e : \sigma} \\ \\ 
+   \prooftree
+        C;D;\Gamma \vdash^\star e : \tau \quad \as \# C,D,\Gamma
+       -------------------------------{gen} 
+        C;D;\Gamma \vdash^\star e : \forall\as @.@ \tau 
+   \endprooftree  
+   \end{array} \\ \\ 
+   \begin{array}{c} 
+   \ruleform{C;D;\Gamma \vdash^{\mathtt fm} e : \tau} \\ \\ 
+   \prooftree
+       \begin{array}{c} 
+           C;D;\Gamma \vdash e : \tau  \quad
+           C_0 = \{ (\beta \sim \tau) | (x{:}\tau) \in \Gamma \} \quad
+           \Gamma_0 = \{ (x{:}\beta) | (x{:}\tau) \in \Delta \} \\  
+           \begin{array}{l} 
+               \forall E,\upsilon,\Delta, (E;D;\Gamma_0 \vdash e : \upsilon) \Longrightarrow \\
+               \quad\quad\quad (CC_0 \vdash E \Longrightarrow E \vdash CC_0) \land (CC_0D \vdash ED \Longrightarrow ED \vdash CC_0D)
+           \end{array} 
+       \end{array} 
+       -----------------------------------------{fully-max}
+       C;D;\Gamma \vdash^{\mathtt fm} e : \tau 
+   \endprooftree 
+   \end{array} \\ \\ 
+   \begin{array}{c} 
+   \ruleform{C;D;\Gamma \vdash \ol{p \to e} : \tau_1 \to \tau_2} \\ \\ 
+   \prooftree
+   \begin{array}{c} 
+     \forall i, C_i;D;\Gamma \vdash p_i \to e_i : \tau_{1i} \to \tau_{2i}  \\ 
+     C \vdash C_i \quad  CD \vdash \tau_{1i} \sim \tau_1 \quad CD \vdash \tau_{2i} \sim \tau_2 
+   \end{array} 
+   ---------------------------------------------------------{many-pat}
+   C;D;\Gamma \vdash \ol{p \to e} : \tau_1 \to \tau_2 
+   \endprooftree
+   \end{array} \\ \\  
+   \begin{array}{c} 
+   \ruleform{C;D;\Gamma \vdash p \to e : \tau_1 \to \tau_2} \\ \\ 
+   \prooftree
+      \begin{array}{c} 
+        K{:}\forall\as\bs @.@ D_0 \Rightarrow \ol{\upsilon} \to @T@\;\as \quad E = \{\as \sim \taus\} \\ 
+        CE; DD_0; \Gamma,(\ol{x}{:}\ol{\upsilon}) \vdash^{\mathtt fm} e : \tau_r \\ 
+      \end{array} 
+      ------------------------------------------------------------{one-pat}
+      C;D;\Gamma \vdash K\;\ol{x} \to e : @T@\;\taus \to \tau_r 
+   \endprooftree
+   \end{array}
+  \end{array}
+\end{array}\]
+\caption{Fully maximally general solutions type system}\label{fig:fmg-spec} 
+\end{figure*} 
+
+The important bit to observe about this judgement is the $\vdash^{\mathtt fm}$ judgement, 
+({\tt fm} from fully maximal). This judgement is of the form: $C;D;\Gamma \vdash^{\mathtt fm} e : \tau$ where
+each time $D$ is assumed to be the {\em local} assumptions. Hence we want a solution for 
+$C$ such that it is fully maximally general. The way to specify this is by requiring that 
+in any other derivation of $ED;\Gamma \vdash e : \tau$ it is the case that $ED \vdash CD$. 
+
+\dimitriv{I have not fully worked out this idea and it does not seem a trivial thing. Some
+notes follow here.} 
+Particular worries are: (i) what about the return types, do they matter? I believe not as 
+long as we have the principality condition at @let@-nodes; (ii) what about the 
+constraints that do not appear in $C$ but appear in $\Gamma$ through guessing? 
+Is the following abstraction rule a more sensible one?:
+\[\begin{array}{c}\prooftree
+    \begin{array}{c} \ \\ 
+        C;\Gamma,(x{:}\beta) \vdash e : \tau_2 \quad C \vdash \beta \sim \tau_1
+    \end{array} 
+    --------------------------------------{abs} 
+    C;\Gamma \vdash \lambda x @.@ e : \tau_1 \to \tau_2
+\endprooftree\end{array}\] 
+So that all the guessing happens {\em through the constraint}.
+
+
+
+%% In summary here is my plan: 
+%% \begin{itemize} 
+%%    \item Extend Maher's conditions so that some ambiguous constraints that still allow for
+%%          principal types are accepted (this is because we want to postulate the existence of
+%%          principal types for all @let@-bound expressions in the declarative specification.
+%%    \item Further extend to support skolem variables. \dimitriv{A question is: do we consider skolems
+%%          ``generated out of thin air''}
+%%    \item Further extend so that the right-hand sides of implication constraints are 
+%%          implication constraints themselves. 
+%%    \item Apply to the JCA problem: what is the right solving algorithm? Does the problem become
+%%          dead simple when we guarrantee that the individual constraints have unique most 
+%%          general solutions? (Because then we may not need to think about gaining knowledge 
+%%          and solving the constraints outside-in etc etc?\dimitriv{wildly speculating here}) 
+%% \end{itemize} 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%% %%\input{background} 
+%% \section{Metatheory}\label{sect:metatheory} 
+
+%% \section{Generalized implication constraints}\label{sect:generalized} 
+
+
+
+
+%% \makebibliography{./local-bib-one,./local-bib-two}
+\end{document} 

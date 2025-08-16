@@ -1,0 +1,1190 @@
+\newcommand{\tctx}{\mathbb{T}}
+\newcommand{\fctx}{\mathbb{F}}
+\newcommand{\dctx}{\mathbb{D}}
+
+
+Our general claim is that, the algorithm of Section~\ref{s:outsidein}
+will infer principal types for an arbitrary underlying constraint domain X, provided:
+\begin{itemize}
+\item the entailment relation of X satisfies the properties of Figure~\ref{fig:entail-reqs}, 
+\item a sound and guess-free simplifier is used to solve constraint problems in X.
+\end{itemize}
+Kennedy's units of measure is a well-understood
+and tractable example of just such a domain\cite{Kennedy96}.
+Haskell needs a rather more complicated domain.  Indeed, our main purpose
+was to provide a type inference framework that can accommodate 
+\begin{itemize}
+\item multi-parameter type classes
+\item Generalised Algebraic Data Types (GADTs)
+\item type families
+\end{itemize}
+In this section we describe the entailment relation
+(Section~\ref{s:concrete-entailment}) and the simplifier procedure
+(Section~\ref{s:concrete-simplifier}) for these features.  
+We do not discuss overlapping instances, implicit parameters, superclasses, or functional
+dependencies, although our implementation deals with all of these (Section~\ref{s:ghc}).
+Even so, describing the solver is a
+fairly challenging task, and this section is a long one -- but it is
+a task that is clearly separable from the rest of the paper.
+
+\subsection{The entailment relation} \label{s:concrete-entailment}
+
+We already have enough syntax to describe GADT equalities, so the required
+extensions for type classes and type families are given in Figure~\ref{fig:ghc-exts}. 
+
+\begin{figure}
+\[\begin{array}{lcll} 
+      \multicolumn{4}{l}{\text{Syntactic extensions}} \\ 
+      \tau & ::= & \ldots \mid \highlight{F\;\taus}   & \text{Type family applications} \\ 
+      Q & ::= & \ldots \mid \highlight{@D@\;\taus} & \text{Type class constraints} \\ 
+      \QQ & ::= & Q \mid \QQ \land \QQ \mid \forall\as @.@ Q \Rightarrow @D@\;\taus \mid \forall\as @.@ F\;\xis \sim \tau \\ \\ 
+      \multicolumn{4}{l}{\text{Auxiliary syntactic definitions}} \\ 
+      \zeta,\xi & \in  & \{ \tau \mid \tau \text{ contains no type families } \} \\ 
+      \tctx & ::= & @T@\;\ol{\tctx} \mid \fctx \mid \tctx \to \tctx \mid tv  \mid \bullet \\ 
+      \fctx & ::= & F\;\ol{\tctx} \\ 
+      \dctx & ::= & D\;\ol{\tctx} 
+\end{array}\] 
+\caption{Syntactic extensions for type classes and type families}\label{fig:ghc-exts}
+\end{figure}
+
+The syntax of types is extended with type families of the form $F\;\taus$. The syntax 
+of constraints is extended with type class constraints of the form $@D@\;\taus$. The 
+top-level axioms contain constraints $Q$ as before, and two forms of axiom schemes: 
+\begin{itemize} 
+  \item Class instance axioms, of the form $\forall\as @.@ Q \Rightarrow @D@\;\taus$. Those 
+        are brought into $\QQ$ by a user instance declaration such as 
+        \begin{code} 
+          instance Eq a => Eq [a] where ... 
+        \end{code} % 
+        which gives rise to $\forall a @.@ @Eq@\;a \Rightarrow @Eq@\;[a]$. %% Notice that the 
+%%      constraint $Q$ may well be $\epsilon$.
+  \item Type family instance declarations, of the form $\forall\as @.@ F\;\xis \sim \tau$. Such axiom schemes
+        enter $\QQ$ with a @type@ @instance@ declaration.  For example,
+        \begin{code} 
+          type instance F Int = Bool 
+          type instance F [a] = a 
+        \end{code} % 
+        gives rise to $F\;@Int@ \sim @Bool@ \land \forall a @.@ F\;[a] \sim a$. GHC enforces
+        that type family instance declarations involve only type families applied to types that contain 
+        no type families (type-family-free), and 
+        we follow here this restriction (hence $\xis$ and not simply $\taus$ in type family axiom schemes of Figure~\ref{fig:ghc-exts}). 
+%%         The reason
+%%         for this restriction is to the detection of {\em consistency} and {\em overlap} of the 
+%%         top-level axioms, an issue that we do not address here. \dv{Double check.} 
+\end{itemize} 
+Finally, in the rest of this section we will use $\tctx$, $\fctx$, and $\dctx$ for type, type family, 
+and type class contexts with holes. For example writing $\fctx[\tau]$ gives a type family application 
+with $\tau$ in the hole of $\fctx$.
+
+Given this syntax of constraints, Figure~\ref{fig:entailment} gives their entailment relation, 
+which is entirely standard. We have merged the cases for type class instance axioms type
+family instance axioms in the common rule \rulename{axiom}. Notice rule \rulename{dicteq}, 
+which allows the rewriting of a type class constraint using a deducible equality. 
+
+\begin{figure} 
+\[\begin{array}{c} 
+\ruleform{ \QQ \Vdash Q } \\ \\ 
+\prooftree
+%% \phantom{Q} 
+%% -------------------------------------------------{ax} 
+%%  \QQ \land Q \Vdash Q 
+%% ~~~~
+ \QQ \Vdash Q_1 \quad \QQ \Vdash Q_2 
+-------------------------------------------------{conj} 
+ \QQ \Vdash Q_1 \land Q_2 
+~~~~~ 
+\begin{array}{c}
+\phantom{c} 
+\end{array} 
+-------------------{refl}
+ \QQ \Vdash \tau \sim \tau 
+~~~~
+\begin{array}{c}  
+ \QQ \Vdash \tau_1 \sim \tau_2
+\phantom{c} 
+\end{array} 
+-----------------------{sym} 
+ \QQ \Vdash \tau_2 \sim \tau_1 
+~~~~
+\begin{array}{c} 
+ \QQ \Vdash \tau_1 \sim \tau_2 \quad \QQ \Vdash \tau_2 \sim \tau_3 
+\end{array} 
+-------------------------------------------------{trans}
+ \QQ \Vdash \tau_1 \sim \tau_3
+~~~~~  
+ \QQ \Vdash @T@\;\taus_1 \sim @T@\;\taus_2
+-------------------------------------------------{decomp}
+ \QQ \Vdash \bigwedge\ol{\tau_1 \sim \tau_2}
+~~~~
+  \QQ \Vdash \bigwedge\ol{\tau_1 \sim \tau_2}
+-------------------------------------------------{comp}
+ \QQ \Vdash @T@\;\taus_1 \sim @T@\;\taus_2
+~~~~
+  \QQ \Vdash \bigwedge\ol{\tau_1 \sim \tau_2}
+-------------------------------------------------{fcomp}
+ \QQ \Vdash F\;\taus_1 \sim F\;\taus_2
+~~~~~
+ (\forall\as @.@ Q_1 \Rightarrow Q_2) \in \QQ \quad \QQ \Vdash [\ol{a \mapsto \tau}]Q_1
+ -------------------------------------------------------------{axiom}
+ \QQ \Vdash [\ol{a \mapsto \tau}]Q_2 
+ ~~~~ 
+ \QQ \Vdash @D@\;\taus_1  \quad \QQ \Vdash \bigwedge\ol{\tau_1 \sim \tau_2}
+ -------------------------------------------------------------{dicteq}
+ \QQ \Vdash @D@\;\taus_2 
+\endprooftree\end{array}\] 
+\caption{Concrete entailment}\label{fig:entailment} 
+\end{figure}
+%% \tom{Why not merge drop Ax because already covered by Axiom?} \dv{Did that.} 
+
+It is routine induction to confirm that the entailment relation of 
+Figure~\ref{fig:entailment} is well-behaved for type inference purposes. 
+\begin{lemma} The $\Vdash$ relation in Figure~\ref{fig:entailment} satisfies the conditions 
+              of Figure~\ref{fig:entail-reqs}. 
+\end{lemma} 
+\begin{proof} Easy induction.\end{proof}
+
+\subsection{Solving equality constraints is tricky}
+
+At first it may seem that a constraint solver for type classes, GADTs, and type families
+is relatively simple.  After all, type classes have been with us for twenty years, and
+we can deal with type families by using the top-level @type instance@ declarations
+as left-to-right rewrite rules.  The tricky case comes with local assumptions that
+involve type families. 
+
+\begin{example}\label{ex:flattening}
+Consider this contrived example:
+\begin{code}
+  type instance F [Int] = Int
+  type instance G [a]   = Bool
+
+  -- Assume  g :: forall b. b -> G b
+
+  f :: forall a. (a ~ [F a]) => a -> Bool
+  f x = g x
+\end{code}
+\end{example} 
+
+When type checking @f@ we see that, since @(g x)@ must return @Bool@,
+we get the wanted constraint $\eqtype{G\;a}{@Bool@}$.  
+Using the assumption $\eqtype{a}{[F\;a]}$
+we can rewrite the wanted constraint to $\eqtype{G\;[F\;a]}{@Bool@}$.  Aha! Now
+we can apply the top-level instance for @G@ and we are done.
+
+The trick here is that we had to replace $a$ by $[F\;a]$, a process that would
+go on forever if iterated, so the solver clearly has to be rather careful.  Moreover,
+the assumptions might look like $(\eqtype{F\;a}{G\;a})$ or even $(\eqtype{F\;(G\;a)}{G\;a})$,
+which look nothing like left-to-right rewrite rules, and cannot be used in this way.
+We discussed these and other issues in an earlier work \cite{schrijvers:icfp2008}, where
+we gave a solver for type equalities alone.  In the rest of this section we give a solver
+that is simpler than our earlier one, and incorporates type classes as well.
+
+\subsection{The simplifier}  \label{s:concrete-simplifier}
+
+\newcommand{\canon}[2]{\mathop{canon}[#1]\;(#2)}
+\newcommand{\canonb}[5]{\canon{#1}{#2} = \tr{#3}{#4}{#5}_\bot}
+
+\newcommand{\tr}[3]{\{ #1, #2, #3 \}}
+
+\newcommand{\tu}[2]{\{ #1, #2 \}}
+
+\newcommand{\topreact}[3]{\mathop{topreact}[#1](#2,\;#3)}
+\newcommand{\topreactb}[5]{\topreact{#1}{#2}{#3} = \{ #4, #5 \}_\bot} 
+
+%% \xspace\alg_{\hspace{-1.8ex}\raisebox{-0.4ex}{\fiddle{\tt c}}}^{\hspace{-1.8ex}\raisebox{0.4ex}{\fiddle{#1}}}\xspace} 
+%% \newcommand{\topreact}[1]{\xspace\alg_{\hspace{-1.8ex}\raisebox{-0.4ex}{\fiddle{\tt t}}}^{\hspace{-1.8ex}\raisebox{0.4ex}{\fiddle{#1}}}\xspace}
+%% \newcommand{\simplify}{\xspace\alg_{\hspace{-1.8ex}\raisebox{-0.4ex}{\fiddle{\tt s}}}^{}\xspace}
+%% \newcommand{\interact}[1]{\xspace\alg_{\hspace{-1.8ex}\raisebox{-0.4ex}{\fiddle{\tt i}}}^{\hspace{-1.8ex}\raisebox{0.4ex}{\fiddle{#1}}}\xspace} 
+
+\newcommand{\interact}[3]{\mathop{interact}[#1](#2,\; #3) } 
+\newcommand{\interactb}[4]{\interact{#1}{#2}{#3} = #4}
+
+\newcommand{\simplify}[2]{(#1)\;\mathop{simplifies}\;(#2)}
+\newcommand{\simplifyb}[3]{\simplify{#1}{#2} = #3}
+
+
+\newcommand{\react}[3]{#1 \alg #2 \hookrightarrow {#3}_\bot}
+\newcommand{\qd}[4]{\langle #1, #2, #3, #4 \rangle}
+%% Q |- {alphas; phi; Qg; Qw } -> {alphas';phi;Qg;Qw}_\bot
+\newcommand{\gives}{\hookrightarrow} 
+
+
+\begin{figure}
+\[\begin{array}{c}\ruleform{\XSimpl{Q_{given};\alphas_{tch}}{Q_{wanted}}{Q_{residual}}{\theta}} \\ \\ 
+\prooftree
+  \begin{array}{l} 
+   \QQ \alg \qd{\alphas}{\epsilon}{Q_g}{Q_w} \gives^{\star} \qd{\alphas'}{\phi}{Q_g'}{Q_w'} \not\gives  \\[1mm]
+   \qquad \phi Q_w' = {\cal E} \land Q_r  \\[1mm]
+   {\cal E} = \{ \beta \sim \tau \mid ((\beta \sim \tau) \in \phi Q_w' \text{ or } (\tau \sim \beta) \in \phi Q_w'), \beta \in \alphas', \beta \notin fuv(\tau) \} \\[1mm]
+   \theta = [\beta \mapsto \theta\tau \mid (\beta \sim \tau) \in {\cal E}] 
+      \qquad \betas \text{ distinct }
+  \end{array}
+  ----------------------------------------------------------------{simples}
+  \XSimpl{Q_g;\alphas}{Q_w}{\theta Q_r}{\theta{|_{\alphas}}}
+\endprooftree \\ \\ 
+\ruleform{\react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w}}{\qd{\alphas'}{\phi'}{Q_g'}{Q_w'}}} \\ \\ 
+\prooftree
+    \canonb{g}{Q_1}{\betas}{\phi_2}{Q_2} \vspace{3pt}
+------------------------------------------{cang} 
+\react{\QQ}{\qd{\alphas}{\phi_1}{Q_g{\land}Q_1}{Q_w}}{\qd{\alphas\betas}{\phi_1\uplus\phi_2}{Q_g{\land}Q_2}{Q_w}}
+~~~~~
+    \canonb{w}{Q_1}{\betas}{\phi_2}{Q_2} \vspace{3pt}
+------------------------------------------{canw} 
+\react{\QQ}{\qd{\alphas}{\phi_1}{Q_g}{Q_w{\land}Q_1}}{\qd{\alphas\betas}{\phi_1\uplus\phi_2}{Q_g}{Q_w{\land}Q_2}}
+~~~~~ 
+\interactb{g}{Q_1}{Q_2}{Q_3} 
+-----------------------------------------{intg}
+\react{\QQ}{\qd{\alphas}{\phi}{Q_g\land Q_1{\land }Q_2}{Q_w}}{\qd{\alphas}{\phi}{Q_g{\land} Q_3}{Q_w}}
+~~~~~
+\interactb{w}{Q_1}{Q_2}{Q_3}
+-----------------------------------------{intw} 
+\react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w{\land} Q_1{\land }Q_2}}
+           {\qd{\alphas}{\phi}{Q_g}{Q_w{\land} Q_3}}
+~~~~~ 
+\simplifyb{Q}{Q_1}{Q_2}
+------------------------------------------{simpl}
+\react{\QQ}{\qd{\alphas}{\phi}{Q_g{\land} Q}{Q_w{\land} Q_1}}{\qd{\alphas}{\phi}{Q_g{\land} Q}{Q_w{\land} Q_2}}
+~~~~~ 
+ \topreactb{g}{\QQ}{Q_1}{\epsilon}{Q_2}
+------------------------------------------{topg} 
+\react{\QQ}{\qd{\alphas}{\phi}{Q_g{\land} Q_1}{Q_w}}{\qd{\alphas}{\phi}{Q_g{\land} Q_2}{Q_w}}
+~~~~~
+ \topreactb{w}{\QQ}{Q_1}{\betas}{Q_2}
+------------------------------------------{topw} 
+\react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w{\land} Q_1}}{\qd{\alphas\betas}{\phi}{Q_g}{Q_w{\land} Q_2}}
+\endprooftree
+\end{array}\] 
+\caption{Main simplifier structure}\label{fig:alg-simple-solver} 
+\end{figure} 
+We now proceed to the details of a concrete simplifier for the entailment judgement 
+of Figure~\ref{fig:entailment}. Our goal is to implement a procedure with the signature: 
+\[ \XSimpl{Q_{given};\alphas_{tch}}{Q_{wanted}}{Q_{residual}}{\theta}\] 
+This procedure will be used to instantiate the solver of Figure~\ref{fig:alg-solver-infrastructure}. 
+Recall that the properties we have postulated for soundness and principality of type inference 
+(Figure~\ref{fig:simp-conditions-outsidein}) give: 
+\[\begin{array}{l} 
+    \QQ\land Q_{given}\land Q_{residual} \Vdash \theta Q_{wanted}  \\ 
+    \QQ\land Q_{given}\land Q_{wanted} \Vdash Q_{residual} \land {\cal E}_\theta 
+\end{array}\] 
+In addition we must have $dom(\theta) \subseteq \alphas_{tch}$, $dom(\theta) \# fuv(Q_g,Q_r)$. The way we are going to attack
+this problem is by discovering a constraint $Q_{residual} \land {\cal E}_\theta$ that is equivalent to $Q_{wanted}$, that is, it satisfies:
+\[ \QQ\land Q_{given} \Vdash Q_{wanted} \leftrightarrow (Q_{residual}\land {\cal E}_\theta) \] 
+Soundness and principality will then follow from this and the observation that $fuv(Q_{given}) \# \alphas_{tch}$ at 
+the call sites of the simplifier. Of course, a trivial solution to our problem is to return $\theta = \epsilon$ 
+and $Q_{residual} = Q_{wanted}$, but that would be terrible from a completeness point of view: our golden standard 
+that we aim for is guess-free completeness, described in Section~\ref{s:guess-free}. 
+
+Following previous work~\cite{schrijvers:icfp2008}, we may implement such a simplifier, 
+as the fixpoint of a set of {\em rewrite rules} that at each step transform our wanted constraint into a simpler, equivalent constraint. 
+Once no more rewriting is possible, we may extract a {\em substitution} $\theta$ for the touchable unification variables 
+from that simplified constraint, and keep the remaining residual constraint, $Q_{residual}$.  If the remaining constraint is 
+simply empty then we have managed to {\em fully solve} our wanted $Q_{wanted}$ by producing a substitution $\theta$. 
+The structure of a simplifier based on this idea appears in Figure~\ref{fig:alg-simple-solver}, and rule \rulename{simples}
+implements this strategy. 
+
+%% \dv{Martin, I added some more explanation here. Your bullet points are in comments in the tex file.} 
+
+Rule \rulename{simples} appeals to the auxiliary judgment $\gives$, whose signature is:
+% with $\QQ \alg \qd{\alphas}{\epsilon}{Q_g}{Q_w} \gives^{\star} \qd{\alphas'}{\phi}{Q_g'}{Q_w'}$. 
+% The signature of this judgement is as follows:
+  \[ \react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w}}{\qd{\alphas'}{\phi'}{Q_g'}{Q_w'}} \] 
+The purpose of this judgement is to rewrite an input quadruple into an output quadruple.
+The {\em inputs} to this judgement are: 
+\begin{itemize}
+   \item The top-level axioms $\QQ$.
+   \item An input quadruple, $\qd{\alphas}{\phi}{Q_g}{Q_w}$, which consists of a set of touchable variables, $\alphas$, 
+         a substitution for some unification 
+         variables, $\phi$, a set of {\em given} constraints $Q_g$,
+         and a set of {\em wanted} constraints $Q_w$. 
+         We will refer to the substitution $\phi$ as the {\em flattening substitution} 
+         because it undoes the so-called {\em flattening} operation that we apply to canonicalise constraints;
+         Section~\ref{s:canonicalization-rules} will give the details.
+\end{itemize} 
+The {\em output} of this judgement is then a new quadruple, consisting of a new set of touchable variables, $\alphas'$, a 
+new flattening substitution $\phi'$, a new set of givens $Q_g'$ as a result of massaging the original givens, and a new set 
+of wanteds $Q_w'$ that record any remaining goals to be shown, that we were not able to deduce. The returned set of 
+touchable variables is always a superset of the input, and will include any new unification variables that have been 
+allocated during simplification (we will see how this may happen 
+in Section~\ref{s:canonicalization-rules}, and Section~\ref{s:topreaction-rules}). 
+
+Returning to rule \rulename{simples}, the idea is to repeatedly apply $\gives$ (hence $\gives^{*}$) 
+until it no longer applies (hence $\not\gives$).  
+Then we massage the results to extract a substitution $\theta$ and residual constraint $Q_r$.
+The details are best understood after we 
+introduce the constraint rewrite relation, in the next section. We then 
+return to demystify the rest of \rulename{simples} in Section~\ref{s:rule-simples}.
+
+The $\bot$ symbol in the signature 
+of $\gives$ should be understood as syntactic sugar for the possibility that
+rewriting might \emph{fail}. That is, 
+every rule with a conclusion of the  form $\react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w}}{\qd{\alphas'}{\phi'}{Q_g'}{Q_w'}}$ abbreviates {\em two} 
+rules, one of which simply returns $\bot$ if one of the premises rewrites to $\bot$. 
+For instance, if we encounter the constraint $@Int@ \sim @Bool@$
+our solver immediately returns $\bot$, instead of keeping the constraint in the quadruple.
+The possibility of returning $\bot$ amounts to a check for inconsistent
+constraints.  Although such a check is necessarily incomplete (see Section~\ref{s:inconsistent})
+we still desire it for three reasons:
+\begin{itemize}
+\item We do not want to quantify over obviously-inconsistent constraints. For example, it
+would be stupid (although sound) 
+to infer the type $(@Int@ \sim @Bool@) \Rightarrow @Int@ \to @Bool@$ for
+\begin{code}
+  f x = (not x) + 3 
+\end{code}
+because @f@ could never be called.
+\item Where possible, we would like to detect unreachable case alternatives, as we 
+discussed in Section~\ref{s:inconsistent}.
+\item In general, we would like definite errors to be reported as early as possible.
+\end{itemize}
+
+%% \ms{We need more explanation here (see also my later comments).
+%% First step, how to decide entailment $A \supset B$:
+%% \begin{itemize}
+%%  \item $A \supset B$ iff $A \leftrightarrow A \land B$. So, rewrite $A$ to $C_1$ and $A\land B$ to $C_2$
+%%    and check that $C_1$ and $C_2$ are syntactically equivalent.
+%%  \item We do here something similar. We apply $A$ on $B$ until we have reached the true constraint.
+%%  \item We also apply $A$ on itself to deduce new facts, e.g. $F~Int = a \land F~Int = b \supset a = b$.
+%%  \item Before application, we normalize $A$, see flattening.
+%%  \item Flattening got introduced after the icfp'08 paper, not clear to me which parts of the icfp'08 paper can be re-used,
+%%        but there's a write-up of the flattening stuff in cvs (don't remember at the moment where exactly)
+%%  \item In our setting $A$ are given and $B$ are wanted. Any unresolved wanted, simple constraints become the residual constraints.
+%% \end{itemize}}
+
+\subsection{Rewriting constraints} 
+We turn our attention now to the internals of the judgement
+  \[ \react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w}}{\qd{\alphas'}{\phi'}{Q_g'}{Q_w'}} \]
+given in Figure~\ref{fig:alg-simple-solver}. 
+As we have seen, it transforms quadruples consisting of some touchable variables, a substitution, some 
+given constraints, and some wanted constraints. It does this by appealing to simpler rewrite rules, of four categories: 
+\begin{description}
+  \item[Canonicalization (Section~\ref{s:canonicalization-rules})] is used in 
+  rules \rulename{cang} and \rulename{canw}.  They both call function $canon$, whose signature signature:
+\[ \canonb{\ell}{Q_1}{\betas}{\phi_2}{Q_2}\] where
+      $\ell$ is either wanted ($w$) or given ($g$). 
+      The canonicalisation function transforms a single 
+      atomic\footnote{An atomic constraint is one that does not involve conjunctions} 
+      constraint $Q_1$ 
+      to a simpler form.  Constraints that $canon$ does not transform are canonical.
+      An example of canonicalization would be to transform $[\alpha] \sim [@Int@]$ to the simpler form 
+      $\alpha \sim @Int@$.
+      The canonicalization rules may need to create new touchable variables $\betas$, 
+      or new flattening substitutions $\phi$. 
+      Finally notice that those rules can fail returning $\bot$ in which case 
+      rule \rulename{cang} and \rulename{canw} should also fail returning $\bot$.
+
+  \item[Binary interaction (Section~\ref{s:interaction-rules})] 
+  is used in \rulename{intg} and \rulename{intw}, which both appeal to the function $interact$:
+         \[ \interactb{\ell}{Q_1}{Q_2}{Q_3} \] where $\ell$ can be either given ($g$) or wanted ($w$). 
+         Interaction combines two atomic constraints (both given or both wanted),
+         producing new wanted or new given constraints, respectively.
+         For example, if we are given two constraints $\alpha \sim \beta$ and $\beta \sim @Int@$, 
+         we would get a new given that $\alpha \sim @Int@$.
+
+  \item[Simplification (Section~\ref{s:simplification-rules})] is used in rule \rulename{simpl},
+   which invokes
+         \[ \simplifyb{Q}{Q_1}{Q_2} \] 
+    This function uses an atomic given constraint $Q$ to
+    simplify an atomic wanted constraint $Q_1$, 
+       producing a transformed wanted $Q_2$. 
+       It will often be the case that this rule
+       completely discharges the wanted constraint $Q_1$ producing $\epsilon$. A typical 
+      reaction with given $\alpha \sim @Int@$ and wanted $\alpha \sim @Int@$ would produce $@Int@ \sim @Int@$
+      (which could then be discharged by a canonicalization rule).  
+
+  \item[Top-level reactions (Section~\ref{s:topreaction-rules})] appear in rules \rulename{topg} and \rulename{topw}, using function
+     \[\topreactb{\ell}{\QQ}{Q_1}{\betas}{Q_2}\]
+     This function uses the top-level axioms $\QQ$ to transform an atomic 
+     given or wanted constraint $Q_1$.
+     For example they may be used to deduce a wanted
+     type class constraint $@Eq@\;@Int@$ from an axiom for @Eq Int@ introduced by some 
+     class instance declaration. We will see that these rules may create new touchable variables.
+\end{description} 
+Our intention is that the rewrite relation induced by these rules is confluent and terminating (under certain conditions on the axiom schemes). 
+Though we do not present a detailed confluence proof, we discuss several design decisions motivated by keeping
+the algorithm independent of the order that the rules will be applied in the next sections; 
+Section~\ref{s:termination} discusses termination. 
+For the rest of this section, we will cover a concrete instantiation of those four kinds of 
+rules that give rise to a simplifier for the entailment of Figure~\ref{fig:entailment}. 
+
+\subsubsection{Canonicalization rules}\label{s:canonicalization-rules}
+\newcommand{\iscanon}[2]{\vdash_{\hspace{-2pt}\fiddle{\mathop{can}}} #2 }
+
+
+\begin{figure}
+\[\begin{array}{c}\ruleform{\iscanon{}{Q}} \\ \\ 
+\prooftree
+        tv \prec_{} \xi  \quad tv \notin ftv(\xi)
+       ----------------------------{ceq}
+        \iscanon{}{tv{\sim}\xi}
+%%         ~~~~
+%%         \text{if } \beta \notin \alphas \text{ then } tv \notin \{ \alphas \land a,b,\ldots \}
+%%        ---------------------------------------------------------------------------{ceqb}
+%%         \iscanon{\alphas}{tv{\sim}\beta}
+       ~~~~
+         \phantom{\alpha} 
+       --------------------------------{cfeq}
+        \iscanon{}{F\;\xis{\sim}\xi} 
+       ~~~~
+         \phantom{\alpha}
+       --------------------------------{cdict}
+        \iscanon{}{@D@\;\xis} 
+\endprooftree \\ \\ 
+\ruleform{ \tau_1 \prec_{} \tau_2 } \\ \\ 
+\begin{array}{rcll} 
+    F\;\taus & \prec_{} & \tau    & \text{when } \tau \neq G\;\upss \\ 
+    \alpha        & \prec_{} & b    &  \\ 
+    tv_1       & \prec_{} & tv_2  & \text{when } tv_1 \leq tv_2 \text{ lexicographically } \\ 
+    tv        & \prec_{} & \xi    & 
+\end{array} 
+\end{array}\] 
+\caption{Auxiliary definitions for canonicalization}\label{fig:canon-aux} 
+\end{figure} 
+
+The purpose of canonicalization is to transform a single constraint, given or
+wanted, to a simpler form. These simple forms that we will be 
+using throughout will be called {\em canonical constraints}, and are specified in 
+Figure~\ref{fig:canon-aux} with the judgement 
+\[ \iscanon{}{Q} \]  
+There exist two rules for equality in this figure: 
+\begin{itemize} 
+  \item Rule \rulename{ceq} asserts that a constraint of the form $tv\sim\xi$ is canonical when 
+        when $tv \notin \xi$ -- otherwise this must be an occurs check error. We also remind the reader 
+        at this point that $\xi$-types are function free. 
+  \item Rule \rulename{cfeq} asserts that 
+        the only constraint that may contain a function symbol should be of the form $F\;\xis \sim \xi$. There is no occurs 
+        check condition in canonical equalities that involve function symbols. It is perfectly valid to have a
+        constraint of the form $F\;\alpha \sim \alpha$, contrary to, say $\alpha \sim [\alpha]$.
+\end{itemize} 
+Finally, a canonical type class constraint may also never mention any function symbols and rule \rulename{cdict} asserts that it is of the form $@D@\;\xis$.
+
+%% Why do we require that canonical constraints have this somewhat contrived forms? Because these forms admit 
+%% very few and easy to enumerate possibilities for {\em interactions} with other constraints, as we will see 
+%% in Section~\ref{s:interaction-rules} and Section~\ref{s:simplification-rules}. 
+
+\begin{figure}\footnotesize
+\[\begin{array}{c} 
+\ruleform{\canonb{\ell}{Q_1}{\betas}{\phi}{Q_2}}  \\ \\ 
+\begin{array}{llcll} 
+\rulename{refl} &  \canon{\ell}{\tau \sim \tau} & = & \tr{\epsilon}{\epsilon}{\epsilon} \\ 
+\rulename{tdec} &  \canon{\ell}{@T@\;\taus_1 \sim @T@\;\taus_2} & = & \tr{\epsilon}{\epsilon}{\bigwedge\ol{\tau_1 \sim \tau_2}} \\ 
+\rulename{faildec} & \canon{\ell}{@T@\;\taus_1 \sim @S@\;\taus_2} & = & \bot \\ 
+\rulename{occcheck} &   \canon{\ell}{tv \sim \xi} \\ 
+                    & \text{ where }  tv \in \xi, \xi \neq tv & = & \bot  \\ 
+\rulename{orient}   &   \canon{\ell}{\tau_1 \sim \tau_2} \\ 
+                    & \text{ where } \tau_2 \prec \tau_1 & = & \tr{\epsilon}{\epsilon}{\tau_2 \sim \tau_1} \\ 
+\rulename{dflatw}   &  \canon{w}{\dctx[G\;\xis]} & = & \tr{\beta}{\epsilon}{\dctx[\beta]\land(G\;\xis \sim \beta)} \\ 
+\rulename{dflatg}   &  \canon{g}{\dctx[G\;\xis]} & = & \tr{\epsilon}{[\beta\mapsto G\;\xis]}{\dctx[\beta] \land (G\;\xis \sim \beta)} \\ 
+\rulename{fflatwl}  &  \canon{w}{\fctx[G\;\xis] \sim \tau} & = & \tr{\beta}{\epsilon}{(\fctx[\beta] \sim \tau) \land (G\;\xis \sim \beta)} \\ 
+\rulename{fflatwr}  &   \canon{w}{\tau \sim \tctx[G\;\xis]}  \\
+                    &  \text{ where } (\tau = F\;\xis' \text{ or } \tau = tv), \fresh{\beta} & = & \tr{\beta}{\epsilon}{(\tau \sim \tctx[\beta]) \land (G\;\xis \sim \beta)} \\ 
+\rulename{fflatgl}  &  \canon{g}{\fctx[G\;\xis] \sim \tau} & = & \tr{\epsilon}{[\beta \mapsto G\;\xis]}{(\fctx[\beta] \sim \tau) \land (G\;\xis \sim \beta)} \\ 
+\rulename{fflatgr}  &  \canon{g}{\tau \sim \tctx[G\;\xis]}  \\ 
+                    &  \text{ where } (\tau = F\;\xis' \text{ or } \tau = tv), \fresh{\beta} & = & \tr{\epsilon}{[\beta \mapsto G\;\xis]}{(\tau \sim \tctx[\beta]) \land (G\;\xis \sim \beta)}
+\end{array}\end{array}\]
+\caption{Canonicalization rules}\label{fig:canon}  
+\end{figure}
+
+We now turn to the actual canonicalization rules, in Figure~\ref{fig:canon}. 
+Their purpose is to convert any constraint (given or wanted) to a set of canonical 
+constraints. Rule \rulename{refl} simply removes a given or wanted reflexive equality. 
+The rest of the rules can be grouped, according to their functionality. 
+
+\begin{description}
+   \item[Occurs check] Rule \rulename{occcheck} fails in the case where a type variable $tv$ is equal 
+   to a type that may contain the very same variable. Since in rule \rulename{occcheck} the constraint
+   is of the form $tv \sim \xi$, $\xi$ contains no function symbols and hence we are not in danger of raising an 
+   erroneous occur check violation for a perfectly valid constraint of the form $a \sim F\;[a]$. 
+
+  \item[Decomposition rules] Rule \rulename{tdec} {\em decomposes} an equality between two types with the same head 
+     constructor, and rule \rulename{faildec} fails in the case where the head constructors are 
+     different. 
+
+It is worth noticing that rules \rulename{faildec} (and \rulename{occcheck}) may fail even for {\em given} constraints.
+Whereas failure for wanted constraints amount to an unsatisfiable constraint, failure in the given constraint amounts 
+to {\em inconsistency detection} (see related discussion in Section~\ref{s:inconsistent}). For example, assume the following code: 
+\begin{code} 
+  f :: (Bool ~ Char) => Bool -> Char 
+  f x = x && 'c' 
+\end{code} 
+Since rule \rulename{faildec} applies to both given and wanted constraints, it will result in rejecting @f@. 
+
+   \item[Orientation] We've seen in Figure~\ref{fig:canon-aux} that canonical equality constraints must have a very
+   particular shape. This means that sometimes equality constraints may need to be oriented to prefer
+   unifiable variables or function applications on the left. This is achieved with rule \rulename{orient} 
+   which orients an equality constraint according to the $\prec$ function defined in 
+   Figure~\ref{fig:canon-aux}. For example, rule \rulename{orient} will fire for a constraint of the form 
+   $a \sim F\;[a]$, to transform it to $F\;[a] \sim a$. Orientation prefers unification variables on the 
+   left of equality constraints over skolem variables, but that is just so that the shape of constraints 
+   looks more like a substitution, and does not have any deep implications.
+   Finally, for two variables that are both unification variables or skolems, we simply impose an orientation 
+   based on the lexicographic ordering of the names of those variables -- this has to do with termination 
+   and will be explained in Section~\ref{s:interaction-rules}. 
+
+%% DV: This junk goes away! 
+%%    If none (or both) of the two variables are in the untouchables, 
+%%    Finally notice that the orientation is not only with respect to the untouchable 
+%%    variables, but additionally with respect to the variables in the domain of the skolemizing substitution: 
+%%    The former are non-unifiable, and for the latter we already have a substitution for and hence are also 
+%%    considered non-unifiable. 
+
+   \item[Flattening (and the role of the flattening substitution)] 
+%%     \dv{This is the part that suffers the most, we need to mention Kapur's work, and justify why flattening is a good idea. I have tried to do this 
+%%         using examples from the previous papers and drafts.}
+    We've also seen in Figure~\ref{fig:canon-aux} that canonical constraints mention function 
+    applications only as left-hand sides of equalities. Transforming a constraint to do this is 
+    achieved with the {\em flattening rules} in Figure~\ref{fig:canon}, \rulename{dflatw}, \rulename{dflatg}, 
+    \rulename{fflatwl}, \rulename{fflatwr}, \rulename{fflatgl}, and \rulename{fflatgr}. Their behavior
+    is similar: in all cases a fresh variable $\beta$ is generated and the nested function application is lifted
+    out as an extra equality. For instance, for a constraint: 
+    \[ F\;(G\;@Int@) \sim @Int@ \] 
+    we would get two new constraints: 
+    \[ F\;\beta \sim @Int@ \land G\;@Int@ \sim \beta \] 
+    Notice though the difference between the {\em wanted} and {\em given} cases.
+    If the original constraint is given then we are emitting a new {\em given} constraint $G\;\xis \sim \beta$. But what
+    is the {\em evidence} that justifies this? This is where the flattening substitutions come into play: we 
+    record in the flattening substitution that $\beta$ {\em is equal to} $G\;\xis$, hence establishing evidence (the identity) that
+    justifies the new given constraint $G\;\xis \sim \beta$. The fresh variable $\beta$ is carefully {\em not} recorded as touchable, since
+    we already have a substitution for it. 
+  
+    The role of flattening, often used in completion-based term rewriting~\cite{kapur}, is essential in many dimensions. 
+    \begin{itemize} 
+       \item As we will see in Section~\ref{s:interaction-rules} and Section~\ref{s:simplification-rules} having type family symbols
+             appearing only to the left of equations restricts the number of possible interactions between those equations and other constraints.
+       \item Flat equations involving type functions of the form $F\;\xis \sim \xi$ are helpful in ensuring termination of simplification. Recall
+             Example~\ref{ex:flattening}, and the possibility for non-termination if we simply view the constraint $a \sim [F\;a]$ as a left-to-right
+             substitution. Flattening comes into play here. Instead of viewing $a \sim [F\;a]$ as a left-to-right substitution, we will first {\em flatten} the 
+             equation using introducing a new flatten skolem $\beta$ to get new givens $a \sim [\beta] \land F\;a \sim \beta$ along with the flattening substitution $[\beta \mapsto F\;a]$.
+             In this way we have broken the vicious substitution cycle for variable $a$. We may now use $a \sim [\beta]$ to rewrite our goal $G\;a \sim @Int@$ to $G\;[\beta] \sim @Int@$, 
+             which can be readily solved from the top-level axiom for $G$!
+    \end{itemize} 
+
+    Finally, notice that flattening for {\em wanted} constraints (rule \rulename{dflatw}) generates a new wanted goal that $G\;\xis \sim \beta$, 
+    without binding $\beta$ in the flattening substitution. Instead, it must record the fresh $\beta$ variable as touchable -- we will bee seeking 
+    evidence that $G\;\xis \sim \beta$ and that evidence may (but not need to) be found by unifying $\beta \mapsto G\;\xis$ later on. 
+
+    It is very important that we treat the given and wanted case differently. We explain the reasons below:
+    \begin{itemize} 
+       \item Why don't we simply create wanted $G\;\xis \sim \beta$ in the given case? Because we can create evidence for $G\;\xis \sim \beta$ on the spot, namely
+             by simply setting $[\beta \mapsto G\;\xis]$. 
+       \item Why don't we create given $G\;\xis \sim \beta$ and update the flattening substitution $[\beta \mapsto G\;\xis]$ in the wanted case? 
+             A superficial reason is that our rules allow canonicalisation of wanteds to wanteds, and of givens to givens, but not canonicalization
+             of wanteds to givens. But the real reason is that $G\;\xis$ arises in the context of a wanted constraint, and hence may contain 
+             touchable variables. By creating a given $G\;\xis \sim \beta$ we are ``polluting'' our given constraints with touchable variables. 
+
+             To see why this is dangerous, consider the original wanted constraints with touchable $\alpha$: 
+             \begin{eqnarray}
+                F\;(G\;[\alpha]) \sim @Int@  \label{eq:ct1} \\ 
+                G\;[\alpha] \sim \alpha \label{eq:ct2} 
+             \end{eqnarray} 
+             along with a given $G\;[\alpha] \sim \gamma$ for an untouchable $\gamma$. 
+             Suppose that constraint (\ref{eq:ct1}) canonicalizes to $F\;\beta \sim @Int@$ (wanted), and $G\;[\alpha] \sim \beta$ (given), 
+             with the flattening substitution being $[\beta \mapsto G\;[\alpha]]$. From these and the given $G\;[\alpha] \sim \gamma$ we can deduce the given 
+             constraint $\gamma \sim \beta$. To solve (\ref{eq:ct2}), and using the given $G\;[\alpha] \sim \beta$ it suffices to solve $\alpha \sim \beta$. One may think 
+             that $\alpha \sim \beta$ can be readily solved by setting $[\alpha \mapsto \beta]$, but that does not work because $\beta$ is already unified to $G\;[\alpha]$ 
+             and hence we will get a non-idempotent unifier $[\alpha \mapsto G\;[\alpha]]$! Alas, we could instead have tried to solve $\alpha \sim \gamma$, which 
+             surprisingly {\em is} solvable by setting $[\alpha \mapsto \gamma]$ since we have a given constraint $\gamma \sim \beta$. 
+
+             To summarize, the presence of touchable variables in the givens makes the algorithm
+             sensitive in the order that the rewrite rules fire. 
+    \end{itemize}
+\end{description} 
+
+%%\dv{Note: It is worth mentioning somewhere that in a real implementation we shouldn't do the un-flattening in the simple
+%%solver, as we would have to reflatten the residual to go inside a later implication constraint. But doing so would mean that 
+%%we'd have to pollute all the previous abstract and generic solver stuff with flatten skolems which is a very type-family-specific thing.} 
+
+%% \dv{That's a super heavyweight section \ldots I think we need more text and examples. Perhaps we can steal some from the ICFP 2008 paper?} 
+%% \ms{That paper uses a different algorith. Flattening got introduced only later. The main motivation for flattening
+%% is to the evidence translation (for type families) right. This should be stated somewhere.
+%% We also need better motivation what's happening, we prove A implies B by rewriting A and B until we reach A.
+%% I'll think about examples and text.}
+ 
+%% Rule \rulename{Orient} orients an equality according to the $\prec$ relation given below:
+%% \[\begin{array}{lcll} 
+%%    \beta & \prec & tv \\ 
+%%    tv & \prec & \sigma & \text{when } \sigma \neq \beta
+%% \end{array}\] 
+%% What is the purpose of orientation? To move unification variables to the left of 
+%% equalities, so that we may easily detect interaction of equalities with other equalities 
+%% and get substitutions out of constraints.  
+
+\subsubsection{Binary interaction rules}\label{s:interaction-rules}
+
+Binary interaction rules transform two {\em canonical} constraints that are either both given or both 
+wanted to a new given or wanted constraint, respectively. Figure~\ref{fig:binint} gives the details. 
+
+
+\begin{figure}\footnotesize
+\[\begin{array}{c}\ruleform{\interactb{\ell}{Q_1}{Q_2}{Q_3}} \\ \\ 
+\begin{array}{llcll} 
+  \rulename{eqsame} & \interact{\ell}{tv \sim \xi_1}{tv \sim \xi_2}  \\ 
+                    & \text{ where } \iscanon{}{tv\sim\xi_1}, \iscanon{}{tv\sim\xi_2} & = & (tv \sim \xi_1)\land(\xi_1 \sim \xi_2) \\ 
+  \rulename{eqdiff} & \interact{\ell}{tv_1 \sim \xi_1}{tv_2 \sim \xi_2} \\ 
+                    & \text{ where } \iscanon{}{tv_i\sim\xi_i}, tv_1 \in ftv(\xi_2) & = & (tv_1 \sim \xi_1)\land(tv_2 \sim [tv_1 \mapsto \xi_1]\tau_2) \\
+  \rulename{eqfeq}  & \interact{\ell}{tv \sim \xi_1}{F\;\xis \sim \xi}  \\ 
+                    & \text{ where } \iscanon{}{tv\sim\xi_1} , tv \in ftv(\xis,\xi) & = & (tv\sim\xi_1)\land(F\;[tv \mapsto \xi_1]\xis \sim [tv \mapsto \xi_1]\xi) \\ 
+  \rulename{eqdict} & \interact{\ell}{tv \sim \xi}{@D@\;\xis}      \\ 
+                    & \text{ where } \iscanon{}{tv\sim\xi},  tv \in ftv(\xis) & = & (tv\sim\xi_1)\land (@D@\;[tv \mapsto \xi]\xis) \\ 
+  \rulename{feqfeq} & \interact{\ell}{F\;\xis \sim \xi_1}{F\;\xis \sim \xi_2} & = & (F\;\xis \sim \xi_1) \land (\xi_1\sim\xi_2) \\ 
+  \rulename{ddict}  & \interact{\ell}{@D@\;\xis}{@D@\;\xis} & = & @D@\;\xis 
+\end{array}
+%%    ~~~~ 
+%%   --------------------------------------------------------------------------{ddictw} 
+%%   \alphas \interact{w} (@D@\;\xis) \div (@D@\;\xis) \gives (@D@\;\xis) 
+\end{array}\] 
+\caption{Binary interaction rules}\label{fig:binint} 
+\end{figure} 
+
+Rule \rulename{eqsame} reacts two equalities with the same variable on the left-hand 
+side, producing a new equality equating the right-hand sides. 
+
+Rule \rulename{eqdiff} reacts canonical equalities but where one of the left-hand 
+side variables appears in the right-hand-side type of the other equality. This rule 
+is the reason for requiring a lexicographic ordering between variables in the syntax 
+of the canonical constraints. Consider the example: 
+\[   \alpha \sim \beta \land \beta \sim \gamma \land \gamma \sim \beta \] 
+where all variables are touchables. After one step of rewriting 
+using \rulename{eqdiff} we may substitute $\beta$ in the first constraint and end up with: 
+\[   \alpha \sim \gamma \land \beta \sim \gamma \land \gamma \sim \beta \] 
+Now, we may substitute again in the first constraint variable $\gamma$ to get 
+\[  \alpha \sim \beta \land \beta \sim \gamma \land \gamma \sim \beta \] 
+which is {\em the original constraint} we started with. We see that there is a danger for
+non-termination. Imposing a lexicographic ordering of variables and reacting only canonical 
+ones would mean that it would be impossible to have both $\beta \sim \gamma$ {\em and} $\gamma \sim \beta$ able to react 
+with another constraint using \rulename{eqdiff}. 
+
+The returned constraint from an \rulename{eqdiff} interaction could possibly violate an occurs check condition. 
+Such a violation will be detected by a canonicalization reaction \rulename{occcheck} later on. For instance: 
+\[  \alpha \sim [\beta] \land \beta \sim [\alpha] \] 
+may react to $\alpha \sim [[\alpha]] \land \beta \sim [\alpha]$. Rule \rulename{eqdiff} does not apply to this new constraint, 
+since the equality $\alpha \sim [[\alpha]]$ is not canonical. Canonicalization will detect and report 
+the occurs check violation. 
+
+Rule \rulename{eqfeq} reacts a canonical equality with a function equality, and rule \rulename{eqdict} reacts a
+canonical equality with a type class constraint. In both cases the equality is used to rewrite 
+the other constraint. For instance, $@Eq@\;\alpha \land \alpha \sim @Int@$ rewrites to $@Eq@\;@Int@$.
+Rule \rulename{eqfeq} rewrites a type family equality using an equality. 
+%% Interestingly, in rule \rulename{eqfeq} we only rewrite the $F\;\xis$ part of the equality and not $\xi$. 
+%% The reason for this is that, by rewriting the right-hand side of an equality whose 
+%% left-hand side is a function application, we cannot possibly reveal any more possibilities for reactions and further simplifications. 
+%% Such an equality may only match another (or a top-level axiom) on its left-hand side, as the next rule, rule \rulename{feqfeq} shows. 
+Finally, rule \rulename{feqfeq} reacts two canonical function equalities, which have the {\em same} left-hand sides. 
+
+Rule \rulename{ddict} deals with interacting two identical type class constraints.
+A situation with two identical class constraints may well happen, both in the given and in the wanted case. 
+Consider the code below: 
+\begin{code} 
+  data T a where 
+    K :: Eq a => a -> T a 
+
+  f :: Eq a => T a -> a -> Bool 
+  f (K y) x = (x == y) 
+\end{code} 
+In the body of @f@, we see that @Eq a@ is available from the type signature, but {\em also} from the 
+pattern matching against @K@. Moreover, the code @(x == y)@ gives rise to a wanted constraint @Eq a@. We 
+could resolve the wanted constraint from {\em one of the two givens}, but which one? We can think about this
+problem in terms of evidence: Since each class constraint is associated with a runtime dictionary equipped with
+operations, such a situation amounts to the presence of two dictionaries for the same type. The semantics of 
+Haskell requires dictionaries of the same type to be contextually equivalent and hence it does not matter which 
+of the two we will choose to solve the wanted constraint @Eq a@. 
+Hence, rule \rulename{ddict} drops one of two identical {\em given} constraints.
+%% \tom{Updated the above sentence, still referred to old failing behavior.}
+% and returns $\bot$, hence conservatively rejecting this program.\footnote{The reader can now see that treating constraints 
+% as {\em multi-sets} instead of simply sets, as we have mentioned in Section~\ref{s:syntax}, is important in terms of evidence.}
+%% \ms{This only becomes an issue in case of overlapping instances, an extension we have
+%% so far not discussed at all! BTW, ghc with extensions accepts the above program.}
+On the other hand, if we have two identical wanted type class constraints in our goal we may simply try to solve one of 
+them -- if we have evidence for one, this will immediately be evidence for the other as well.
+%% \tom{I am missing something. In Haskell'98 and GHC any two identical type class constraints result in the same runtime
+%% behavior -- except for the dark corners of overlapping instances. What behavior are you trying to cover here?}
+
+Finally, observe that the ability to rewrite {\em both} given and wanted constraints is essential: 
+\begin{description} 
+  \item [Reacting givens] Assume that we have two given constraints $F\;a \sim @Int@ \land F\;a \sim a$ and a wanted
+        constraint $F\;@Int@ \sim a$. How can we possibly solve the wanted constraints? By first reacting the 
+        givens, to get $a \sim @Int@$. Then we may rewrite the givens again to get $F\;@Int@ \sim @Int@$ as given, 
+        which can then be used to solve the wanted goal, in a way that will be described in the next section. 
+  \item [Reacting wanteds] Assume that we have two wanted equations $F\;\gamma \sim \gamma \land F\;\gamma \sim @Int@$. If we react
+        them we may get that $\gamma \sim @Int@ \land F\;\gamma \sim @Int@$, which can react again to get $F\;@Int@ \sim @Int@$, which
+        in turn may be solvable by a top-level axiom for $F$. 
+\end{description}
+
+%% Rules \rulename{SkFail}
+%% and \rulename{SkOk} deal with skolem escape checks. If a unification variable $\alpha$ 
+%% of an equality appears in a skolem escape check then we consider two cases: if the 
+%% free type variables of the type it is equated to are disjoint to the skolems we may simply 
+%% update the unification variables of the skolem escape check (rule \rulename{SkOk}). Otherwise 
+%% we must fail and report a skolem escape check violation (rule \rulename{SkFail}). 
+
+\subsubsection{Simplification rules}\label{s:simplification-rules}
+
+The simplification rules resemble the binary interaction rules; they are however directional: 
+one of the constraints is always a wanted and the other a given. The simplification rules 
+are given in Figure~\ref{fig:simplification}. 
+
+
+\begin{figure}
+\[\begin{array}{c}\ruleform{\simplifyb{Q_1}{Q_2}{Q_3}} \\ \\ 
+\begin{array}{llcll} 
+  \rulename{seqsame} & \simplify{tv \sim \xi_1}{tv \sim \xi_2} \\ 
+                     & \text{ where } \iscanon{}{tv\sim\xi_i} & = &  \xi_1 \sim \xi_2  \\
+  \rulename{seqdiff} & \simplify{tv_1 \sim \xi_1}{tv_2 \sim \xi_2} \\ 
+                     & \text{ where } \iscanon{}{tv\sim\xi_i}, tv_1 \in \xi_2 & = & tv_2 \sim [tv_1 \mapsto \xi_1]\tau_2 \\ 
+  \rulename{seqfeq}  & \simplify{tv \sim \xi_1}{F\;\xis \sim \xi}  \\ 
+                     & \text{ where } \iscanon{}{tv\sim\xi_1}, tv \in ftv(\xis) & = & F\;[tv \mapsto \xi_1]\xis \sim \xi \\
+  \rulename{seqdict} & \simplify{tv \sim \xi}{@D@\;\xis}     \\ 
+                     & \text{ where } \iscanon{}{tv\sim\xi}, tv \in \xis  & = & @D@\;[tv \mapsto \xi]\xis\\ 
+  \rulename{sfeqfeq} & \simplify{F\;\xis \sim \xi_1}{F\;\xis \sim \xi_2} & = & \xi_1\sim\xi_2 \\
+  \rulename{sddictg} & \simplify{@D@\;\xis}{@D@\;\xis} & = & \epsilon  
+\end{array}
+\end{array}\] 
+\caption{Simplification rules}\label{fig:simplification} 
+\end{figure}
+
+The reader can confirm that these rules are simple variants of the binary interaction 
+rules we have already seen previously in Figure~\ref{fig:binint}. However
+some rules are {\em missing}. For example, there is no rule with 
+a type family equality on the left (as a given) and an ordinary equality on the 
+right (as a wanted):
+ \[ \simplifyb{F\;\xis \sim \xi}{tv \sim \xi_1}{\ldots} \] 
+If there were such a rule, what could be in place of $\ldots$?
+It is tempting to produce a new wanted constraint $(tv \sim \xi_1) \land (F\;[tv\mapsto\xi_1]\xis \sim [tv \mapsto \xi_1]\xi)$. 
+This is certainly sound but produces an entirely new goal, which -- after all -- 
+is already deducible if we can solve our original goal $tv \sim \xi_1$.
+Polluting our constraints with such useless goals seems dangerous for termination, and 
+leads to larger constraints to quantify over when we are inferring types for expressions. 
+On the other hand, we certainly cannot produce a new {\em given} 
+constraint $(F\;[tv\mapsto\xi_1]\xis \sim [tv \mapsto \xi_1]\xi)$ since the evidence of that constraint will 
+rely on the wanted evidence for $tv \sim \xi_1$. 
+
+More generally, allowing given constraints to contain evidence from wanted constraints can 
+easily make the algorithm sensitive to the order in which the rewrite rules fire. Consider the given 
+constraint $F\;a \sim @Int@$ and wanted constraint $F\;a \sim @Int@$. If, instead of deciding to simplify 
+the wanted using the given, we chose to simplify the given using the wanted, we'd get a new 
+given $@Int@ \sim @Int@$ and a remaining wanted goal of $F\;a \sim @Int@$ which would now be unsolvable. 
+
+%% \[\begin{array}{c}
+%% \prooftree
+%%   \phantom{\tau} 
+%%  ----------------------------------------------------------------{SEqSame}
+%%   (tv \sim \tau_1) \simplify (tv \sim \tau_2) \gives (\tau_1 \sim \tau_2)
+%%  ~~~~~
+%%   \canon{\ell} tv_1 \sim \tau_1 \not\gives \quad \canon{\ell} tv_2 \sim \tau_2 \not\gives \quad tv_1 \in \tau_2 
+%%  ----------------------------------------------------------------{SEqDiff} 
+%%   (tv_1 \sim \tau_1) \simplify (tv_2 \sim \tau_2) \gives (tv_2 \sim [tv_1 \mapsto \tau_1]\tau_2)
+%% \endprooftree \end{array}\]
+%% Rule \rulename{SEqSame} is similar to rule \rulename{EqSame} from the binary interaction 
+%% rules. Rule \rulename{SEqDiff} is a non-symmetric rule of \rulename{EqDiff} from the 
+%% binary interaction rules. The reason is that we may only rewrite the wanted equality 
+%% $tv_2 \sim \tau_2$ using the given knowledge $tv_1 \sim \tau_2$ and not the other way round: rewriting 
+%% the other way around does not ``gain'' any more information for our givens. 
+
+
+%% %% \dv{
+%% %% Finally if we meet a given equality and a wanted skolem escape check what must we do? Does 
+%% %% a rule like the following make sense?:
+%% %% \[\begin{array}{c}\prooftree
+%% %%   \canon{w} \alpha \sim \tau \not\gives \quad \alpha \in \alphas \quad ftv(\tau) \cap \as \neq \emptyset 
+%% %%  ---------------------------------------------------------------{SSkFail}
+%% %%   (\alpha \sim \tau) \simplify \skchk{\alphas}{\as} \gives \bot 
+%% %% \endprooftree\end{array}\] 
+%% %% And a corresponding rule for \rulename{SkOk}? Can that ever happen??? 
+%% %% Does this amount to inconsistent assumptions? I think it poses no danger for type soundness, 
+%% %% but gives rise to an early error reporting. I feel it is similar to detecting an inconsistency
+%% %% in the givens, but I am not entirely certain this situation can arise in practice.}
+
+
+\subsubsection{Top-level reaction rules}\label{s:topreaction-rules}
+\begin{figure}
+\[\begin{array}{c} 
+\ruleform{ \topreactb{\ell}{\QQ}{Q_1}{\betas}{Q_2} } \\ \\ 
+\prooftree
+      \begin{array}{c} 
+       \forall\as @.@ Q \Rightarrow @D@\;\xis_0 \in \QQ  \\
+       \bs = ftv(\xis_0) \quad \cs = \as - \bs \quad \fresh{\gammas} \quad
+       \theta = [\ol{b \mapsto \xi_b},\ol{c \mapsto \gamma}] \quad \theta\xis_0 = \xis  \vspace{3pt}
+     \end{array} 
+     -----------------------------------------------{dinstw} 
+       \topreact{w}{\QQ}{@D@\;\xis} = \tu{\gammas}{\theta Q}
+     ~~~~~
+      \begin{array}{c} 
+       \forall\as @.@ Q \Rightarrow @D@\;\xis_0 \in \QQ  \quad 
+       \theta = [\ol{a \mapsto \xi_a}] \quad \theta\xis_0 = \xis \vspace{3pt}
+     \end{array} 
+     -----------------------------------------------{dinstg} 
+       \topreact{g}{\QQ}{@D@\;\xis} = \bot
+     ~~~~~
+      \begin{array}{c} 
+       \forall\as @.@ F\;\xis_0 \sim \xi_0 \in \QQ \\ 
+       
+       \bs = ftv(\xis_0) \quad \cs = \as - \bs \quad \fresh{\gammas} \quad
+       \theta = [\ol{b \mapsto \tau_a},\ol{c \mapsto \gamma}] \quad \theta\xis_0 = \xis \vspace{3pt} \\ 
+       \text{ if } (\ell = w) \text{ then } \deltas = \gammas \text{ else } \deltas = \epsilon 
+     \end{array} 
+     -----------------------------------------------{finst} 
+       \topreact{\ell}{\QQ}{F\;\xis \sim \xi} = \tu{\deltas}{\theta\xi_0 \sim \xi}
+\endprooftree\end{array}\] 
+\caption{Top-level reaction rules}\label{fig:topreaction}
+\end{figure} 
+
+Finally, we reach the top-level reaction rules. These rules apply top-level 
+axioms for type families or type classes and are given in Figure~\ref{fig:topreaction}. In 
+the case of a wanted type class constraint (rule \rulename{dinstw}) we produce
+new wanted goals using the instance declaration. 
+Suppose that we have an axiom scheme $\forall a @.@ @Eq@\;a \Rightarrow @Eq@\;[a]$ in $\QQ$. This may react
+with a wanted $@Eq@\;[@Bool@]$ as follows: 
+\[       \topreact{w}{\QQ}{@Eq@\;[@Bool@]} = \tu{\epsilon}{@Eq@\;@Bool@} \]
+We get a new wanted constraint $@Eq@\;@Bool@$. Notice that new unification variables ($\gammas$) 
+may be introduced. These variables should be considered touchables for simplification purposes. 
+
+In the case of a given type class constraint (rule \rulename{dinstg}), we disallow application of matching top-level axioms,
+so we simply return $\bot$. The reason behind this reaction, which is reminiscent of an {\em overlapping instance} check, 
+is to keep the simplifier strategy simple. Consider the following situation:
+\begin{code}
+  class D a where 
+     d :: a -> Bool 
+  instance C a => D [a] where ... 
+
+  f :: forall a. D [a] => [a] -> Bool 
+  f x = d x 
+\end{code} 
+The resulting wanted constraint @D [a]@ in the body of @f@ could be discharged
+either by the local given constraint @D [a]@ from the signature, or by using the
+top-level axiom scheme $\forall a @.@ @C@\;a \Rightarrow @D@\;[a]$. However,
+since there is no instance for @C a@ available, accidentally preferring the
+top-level axiom scheme would mean that @f@ would be rejected. Hence, the solving algorithm
+is non-deterministic.
+
+We may attempt to improve the situation by preferring reaction with local given
+constraints over reaction with top-level axioms. Yet, this does not resolve the
+issue altogether. Consider this example:
+\begin{code}
+  instance P x  => Q [x] where ... 
+  instance x ~ y => R [x] y
+
+  -- Assume  wob :: forall a b. (Q [b], R b a) => a -> Int
+
+  g :: forall a. Q [a] => [a] -> Int
+  g x = wob x
+\end{code} 
+From @g@ we get the implication constraint 
+$@Q@\;[a] \supset (@Q@\;[\beta] \land @R@\;\beta\;[a])$.
+At this point, we can only react with one of the two top-level axioms.  If we
+choose to react $(@Q@\;[\beta])$ with the first one, we end up with $(@P@\;\beta)$, which we have
+no way of discharging. If, in contrast, we react with the second top-level
+axiom, we get $@Q@\;[\beta] \land \eqtype{\beta}{a}$. After substituting the
+equality in the type class constraint (with rule \rulename{eqdict}), we obtain
+the wanted constraint $@Q@\;[a]$ that is readily discharged with the local given.
+Hence, even if we defer applying top-level axioms as long as possible, the 
+behavior of the solving algorithm remains non-deterministic.  This might be fixable
+by refraining from applying \rulename{dinstw} if a local given \emph{could} match
+with the wanted constraint (perhaps after instantiating unification variables),
+but it is all getting rather complicated.
+
+Our compromise, in favor of simplicity and determinism, is to reject all situations where a
+given constraint overlaps with a top-level type class axiom scheme, and that is
+what \rulename{dinstg} says.
+%% \dv{Updated. Martin, your previous comment is in comments in the tex file.}
+%% \ms{But DINSTW is still applicable! So we may end up with a stuck derivation, wanted $D a$ reduced to wanted $C a$ and given $D a$.
+%% None of our results is in danger, we only claim that if the algorithm succeeds, the solution is principal but don't
+%% state under which conditions the algorithm succeeds.}
+%% \ms{I find the explanation for DINSTG weak, this particular choice of DINSTG makes the solver more complicated.
+%% The actual reason for DINSTG is the evidence-translation scheme behind Haskell.
+%% No such restriction are necessary for type families (See the below paragraph.
+%% If the evidence issue shall be hidden, the sentence before CHECK must be adjusted).
+%% For type families the same set of rewrite rules apply to wanted and givens, assuming that the rules are confluent,
+%% we can apply our 'derived' rules (simp, int etc) in any order and always obtain the same result.
+%% This property is lost for type classes (due to DINSTG). At least in an actual implementation, the only solution
+%% is to give TopW the least preference, that is, TopW only applies if no other rule is applicable.}
+
+
+%% Hence, the statement $\forall a. @Eq@ [a] \subset @Eq@ a$ does not hold.
+%% This restriction is due to the dictionary-passing translation scheme behind Haskell~\cite{hall-etal:class-haskell}.
+%% It is straightforward to construct evidence for $@Eq@ [a]$ given evidence for $@Eq@a$, but the other direction 
+%% is less obvious. The approach in Haskell is to consider given type class constraints as fixed, i.e.~not further reducible.
+%% \ms{CHECK}
+
+
+
+%%In the case of a new given constraint (rule \rulename{dinstg}), 
+%%if we find a matching declared instance we run into similar ambiguity problems as we have explained 
+%%in the binary interaction rule \rulename{ddictg} of Figure~\ref{fig:binint}, so we simply return $\bot$. 
+%%\ms{this case is different, the reason is that we can't get the EqA evidence out of the Eq[A] evidence,
+%%so this rule is specific to the way evidence is dealt with in ghc, otherwise, it would be perfectly
+%%fine to do the same as in case of instw.}\dv{I did not understand that, can you perhaps write something?} 
+
+For type family equations, independently of whether they are given or wanted, we may rewrite them by 
+looking for a top-level type family instance that matches (rule \rulename{finst}). 
+This is possible because
+evidence construction under type family instance reductions works in both directions~\cite{sulzmann-et-al:fc}.
+For instance, if we are 
+given an axiom $\forall a @.@ F\;[a] \sim a$ in $\QQ$ and a wanted constraint $F\;[@Bool@] \sim \beta$ then we may have the reaction: 
+\[      \topreact{w}{\QQ}{F\;[@Bool@] \sim \beta} = \tu{\epsilon}{@Bool@ \sim \beta} \] 
+As in the case for wanted class constraints, rule \rulename{finst} must return new touchable variables in the wanted
+case ($\deltas$). 
+%
+
+
+\subsection{The rule \rulename{SIMPLES}}\label{s:rule-simples}
+
+We now return to the heart of the simplifier, rule \rulename{simples}, which we repeat below:
+\[\begin{array}{c}\small
+\prooftree
+  \begin{array}{ll} 
+   (1) & \QQ \alg \qd{\alphas}{\epsilon}{Q_g}{Q_w} \gives^{\star} \qd{\alphas'}{\phi}{Q_g'}{Q_w'} \not\gives  \\
+   (2) & \phi Q_w' = {\cal E} \land Q_r \\ 
+   (3) & {\cal E} = \{ \beta \sim \tau \mid ((\beta \sim \tau) \in \phi Q_w' \text{ or } (\tau \sim \beta) \in \phi Q_w'), \beta \in \alphas', \beta \notin fuv(\tau) \} \\
+   (4) & \theta = [\beta \mapsto \theta\tau \mid (\beta \sim \tau) \in {\cal E}] \quad \betas \text{ distinct }
+  \end{array}
+  ----------------------------------------------------------------{simples}
+  \XSimpl{Q_g;\alphas}{Q_w}{\theta Q_r}{\theta{|_{\alphas}}}
+\endprooftree 
+\end{array}\] 
+Rule \rulename{simples} first rewrites a constraint as much as possible with condition (1), 
+using the rewrite relation of the previous section. The output quadruple $\qd{\alphas'}{\phi}{Q_g'}{Q_w'}$ 
+contains an extended set of touchables $\alphas'$, and a flattening substitution $\phi$. 
+Condition (2) applies the flattening substitution to the residual constraint $Q_w'$, to obtain $\phi Q_w'$.
+The flattening substitution cannot mention any touchable unification variables in its domain or range, as 
+the canonicalization rules reveal. The constraint $\phi Q_w'$ is then syntactically split into an equational 
+part ${\cal E}$ in conjunction with a constraint $Q_r$, so that ${\cal E}$ satisfies certain properties. 
+The properties that ${\cal E}$ must satisfy are given with conditions (3) and (4). The constraint ${\cal E}$ 
+must contain constraints of the form $(\beta \sim \tau)$, drawn from $\phi Q_w'$, such that $\beta$ is a touchable variable 
+not in the free unification variables of $\tau$. We then require that there exists an idempotent substitution 
+induced by ${\cal E}$, which we write with the ``lazy'' notation: $\theta = [\beta \mapsto \theta\tau \mid (\beta \sim \tau) \in {\cal E}]$. 
+Once the substitution $\theta$ is extracted, we return the appropriate restriction of $\theta$ to the 
+original touchables $\alphas$ along with $\theta Q_r$ as the residual constraint, since soundness 
+requires that $dom(\theta) \subseteq \alphas$ and that $dom(\theta) \# fuv(\theta Q_r)$.
+
+To see an example of the operations in rule \rulename{simples}, suppose that, after the flattening 
+substitution has been applied, our constraint $\phi Q_w'$ looks like: 
+\[    F\;@Int@\;\beta \land F\;@Int@\;\gamma \land \delta \sim \gamma \] 
+where $\beta,\gamma,\delta$ are all touchable variables. Observe that this constraint is indeed normal with respect 
+to the rewrite rules. We may then take ${\cal E} = (\beta \sim F\;@Int@) \land (\gamma \sim F\;@Int@) \land (\delta \sim \gamma)$
+from which we can extract the idempotent substitution $\theta = [\beta \mapsto F\;@Int@, \gamma \mapsto F\;@Int@, \delta \mapsto F\;@Int@]$. 
+The residual constraint in this case is just the empty constraint $\epsilon$. 
+
+The equational constraint ${\cal E}$ need not contain {\em all} equations that involve touchable 
+unification variables. Consider the following constraint $\phi Q_w'$:
+\[   F\;@Int@ \sim \beta \land F\;@Char@ \sim \beta \] 
+where $\beta$ is touchable. Once again, this constraint is normal with respect to the rewrite relation. We 
+can pick ${\cal E} = (\beta \sim F\;@Char@)$ (but not ${\cal E} = (\beta \sim F\;@Char@) \land (\beta \sim F\;@Int@)$, since $\betas$ 
+have to be distinct), and $\theta = [\beta \mapsto F\;@Char@]$. In this case the residual constraint will 
+be $F\;@Char@ \sim F\;@Int@$, which we may quantify over, provided we are operating in inference mode. 
+
+\subsection{Soundness and principality} 
+
+We now show that rewriting preserves constraint equivalence, as expected. 
+\begin{lemma} 
+If $\react{\QQ}{\qd{\alphas}{\phi}{Q_g}{Q_w}}{\qd{\alphas'}{\phi'}{Q_g'}{Q_w'}}$ 
+   and $\alphas \# fuv(Q_g)$ and 
+$dom(\phi) \subseteq \alphas$ then:  
+\begin{enumerate} 
+  \item $\QQ \Vdash \phi Q_g \leftrightarrow \phi'Q_g'$, and 
+  \item $\QQ \land \phi'Q_g' \Vdash \phi Q_{w} \leftrightarrow \phi'Q_{w}'$ 
+\end{enumerate} 
+Moreover $\alphas' \supseteq \alphas$, $dom(\phi') \subseteq \alphas'$, and $\alphas' \# fuv(Q_g',Q_g)$.
+\end{lemma}
+\begin{proof} This can be done with a simple case analysis on the rewrite rules. \end{proof}
+
+From this it is a small step to conclude that the simplifier satisfies the 
+conditions for soundness and principality. 
+
+\begin{theorem} The simplifier of Figure~\ref{fig:alg-simple-solver} satisfies 
+the conditions of Figure~\ref{fig:simp-conditions-outsidein}, when called with 
+touchables disjoint from the given constraint.
+\end{theorem} 
+
+What about our ``gold standard'' of guess-free completeness under consistent assumptions, described in Section~\ref{s:guess-free}? 
+Because of rule \rulename{dinstg} our simplifier does not meet that definition. For example, the entailment 
+relation can be used to deduce that
+\[   (\forall a @.@ @C@\;[a]) \land @C@\;[@Int@] \Vdash @C@\;[@Int@] \]
+but our simplifier will fail due to rule \rulename{dinstg}. Related to this is the issue of 
+overlapping top-level instances, which our algorithm also does not detect. Consider for example
+\[   (\forall a @.@ @C@\;[a]) \land (\forall a @.@ @E@\;a => @C@\;[a]) \Vdash @C@\;[@Int@] \]
+The simplifier would non-deterministically attempt to use one of the two top-level axioms, 
+but only one of two would work, as there is no way to discharge @E Int@. 
+
+Excluding such overlapping definitions in the specification
+is possible though somewhat heavy. We could
+require that no given class constraint, or no instance of top-level axiom, {\em matches} 
+an instance of another top-level axiom, but the following example demonstrates that the correct
+condition is trickier than that na\"\i ve approach. Consider the top-level axiom schemes
+\[      \QQ = (\forall a @.@ @D@\;[a]) \land (\forall a @.@ F\;[a] \sim [a]) \] 
+and a local given constraint $Q = @D@\;(F\;[a])$. Notice that no instance of top-level
+axiom exactly matches $Q$ but, rather, there exist an instance of a top-level axiom scheme
+that can be {\em rewritten} to $Q$ using the top-level axioms.
+
+Hence we give the following revised definition of consistency (Definition~\ref{def:local-consistent}). 
+ 
+\begin{definition}[Revised non-overlapping consistency]\label{def:revised-consistent} 
+A constraint $\QQ \land Q$ is non-overlapping consistent iff
+\begin{itemize} 
+  \item It satisfies Definition~\ref{def:local-consistent}, and 
+  \item For all ground substitutions $\theta_g$, such that $\QQ \land \theta_gQ$ satisfies Definition~\ref{def:local-consistent}, we have:  
+     \begin{enumerate} 
+       \item If $@D@\;\taus \in \theta_gQ$ then for all axiom schemes $\forall\as @.@ Q => @D@\;\xis \in \QQ$ 
+        there is no substitution for $\as$, $\phi$, such that $\QQ \land \theta_g Q \Vdash \phi(\xis) \sim \taus$, and 
+       \item If $(\forall\as @.@ Q \Rightarrow @D@\;\xis) \in \QQ$ and $@D@\;\taus$ is a ground instantiation 
+        of this axiom then for all {\em other} axiom schemes $(\forall\as' @.@ Q' => @D@\;\xis') \in \QQ$ 
+        there is no substitution $\phi$, such that $\QQ \land \theta_gQ \Vdash \phi(\xis') \sim \taus$.
+      \end{enumerate}
+\end{itemize} 
+\end{definition} 
+
+We conjecture that our simplifier is complete for the notion of consistency of 
+Definition~\ref{def:revised-consistent}, but have not formally carried out the proof. 
+
+\begin{conjecture} The simplifier of Figure~\ref{fig:alg-simple-solver} is guess-free 
+complete (Definition~\ref{def:guess-free-completeness}) for the notion of consistency 
+given in Definition~\ref{def:revised-consistent}. 
+\end{conjecture} 
+%% We conjecture that this is the 
+%% only source of incompleteness, but have not carried out a formal proof. 
+
+
+%% \begin{conjecture} The simplifier of Figure~\ref{fig:alg-simple-solver} satisfies the following: 
+%% For any constraint $Q_{wanted}$ and $\theta$ with $dom(\theta) \# \alphas_{untch}$, $fuv(Q_{given}) \subseteq \alphas_{untch}$, 
+%% $\QQ \land Q_{given}$ consistent, $\QQ \land Q_{given} \Vdash \theta Q_{wanted}$, and $\QQ \land Q_{given} \land Q_{wanted} \Vdash {\cal E}_\theta$, either 
+%% there exists a $\phi$ such that $\QQ;Q_{given};\alphas_{untch} \algsimpl Q_{wanted} \rightsquigarrow \epsilon;\phi$, 
+%% {\em or} $\QQ;Q_{given};\alphas_{untch} \algsimpl Q_{wanted} \rightsquigarrow \bot$ due to rule \rulename{dinstg}.
+%% \end{conjecture} 
+
+%% Finally, notice that rule \rulename{dinstg} detects some inconsistency caused by an 
+%% overlap between a given and a top-level axiom scheme. Similarly, there exist 
+
+
+
+\subsection{Termination}\label{s:termination}
+
+The $\gives$ judgement always terminates in the absence of top-level axioms $\QQ$,
+but it is obvious that top-level axioms threaten termination.  After all, if we
+permitted the programmer to write
+\begin{code}
+  type instance F a = F a
+\end{code}
+then we could hardly expect the type inference engine to terminate.
+So the question becomes: what restrictions on the top-level axioms suffice to
+guaranteed termination?  
+
+For equality axiom schemes, here are sufficient (albeit quite restrictive) 
+conditions identified in previous
+work~\cite{schrijvers:icfp2008}.\footnote{where it is called the \textit{Strong Termination Condition}.}
+
+\begin{definition}[Termination Conditions for Equality Axiom Schemes]
+An equality axiom scheme $\forall\bar{a}.F\;\bar{\xi} \sim \tau$ satisfies the
+termination conditions iff $\tau$ is 
+either of the form $\xi$, or it is of the form $G\;\bar{\xi}'$ such that
+\begin{enumerate}
+\item the sum of the number of datatype constructors and schema variables in 
+      the right-hand side is smaller than the similar sum in the left-hand side, and
+\item the right-hand side has no more occurrences of any schema variable than the left-hand side.
+\end{enumerate}
+\end{definition}
+\noindent
+These conditions are quite restrictive. For example, they 
+rule out the following declaration:
+\begin{code}
+  type instance F [x] = [F x]
+\end{code} 
+The declaration appears perfectly reasonable but, if permitted, 
+it can cause the algorithm to diverge.  Consider this type signature:
+\begin{code}
+  f :: (F [a] ~ a) => ...
+\end{code}
+This signature will give rise to a given constraint $[F\;a] \sim a$.
+Canonicalization reorients the constraint and flattens it to $a \sim [\beta]
+\land F\;a \sim \beta$. Binary interaction of the first with the second constraint yields
+$a \sim [\beta] \land F\;[\beta] \sim \beta$. Note that the latter constraint
+is a variant of the original one, and the process starts again from scratch; 
+it does not terminate. 
+
+Follow-up work~\cite{schrijvers:icfp2008} introduces more relaxed conditions,
+which do not always guarantee termination, but have a completeness
+trade-off.\footnote{Completeness, in the sense of how many constraints can be
+fully discharged by the solver.} As the intricacies of termination are not the
+central topic of this paper, we refer the reader to previous work for more
+details.  We are not aware of any related work that detects non-termination
+under more relaxed conditions without compromising completeness.
+
+
+We apply similar restrictions on type class schemes, also based on previous
+work~\cite{sulzmann-etal:FDs-CHRs}. 
+
+\begin{definition}[Termination Conditions for Type Class Axiom Schemes]
+An equality axiom scheme $(\forall\as @.@ Q \Rightarrow @D@\;\xis)$ satisfies the
+termination conditions iff $Q$ is a conjunction of type class constraints $@D'@\;\xis'$
+such that
+\begin{enumerate}
+\item the sum of the number of datatype constructors and schema variables in 
+      $\xis'$ is smaller than the similar sum in $\xis$, and
+\item $\xis'$ has no more occurrences of any schema variable than $\xis$.
+\end{enumerate}
+\end{definition}
+
+Note that equality constraints are not allowed to occur in type class scheme
+contexts; nor are open type families. So, while equality schemes may affect
+both equality and type class constraints, type class schemes only affect type
+class constraints. 
+
+%% \dv{This argument relies on confluence. I am not very comfortable with it.} 
+%% Hence, in terms of solving, we may first focus our attention
+%% on equality constraints and open type families and establish termination there.
+%% Once there is no more activity involving these, termination w.r.t. type class
+%% constraints can be established independently. The conditions above clearly decrease
+%% a well-founded term measure we won't elaborate here.
+
+We conjecture that termination is preserved with somewhat more liberal
+conditions that do allow type equality constraints in type class scheme
+contexts.
+
+\begin{definition}[Conjectured Termination Conditions] \label{def:conjectured}
+An equality axiom scheme $(\forall\as @.@ Q \Rightarrow @D@\;\xis)$ satisfies the
+termination conditions iff $Q$ is either a conjunction of type class constraints $@D'@\;\xis'$
+such that
+\begin{enumerate}
+\item the sum of the number of datatype constructors and schema variables in 
+      $\xis'$ is smaller than the similar sum in $\xis$, and
+\item $\xis'$ has no more occurrences of any schema variable than $\xis$.
+\end{enumerate}
+or it is an equality constraint whose type variables also occur in $\xis$ and 
+it either has the form $F\;\xis' \sim \tau$ satisfying the Termination
+Conditions for Equality Axiom Schemes or the form $\xi_1 \sim \xi_2$.
+\end{definition}
+
+The restriction on the equality constraints is essential to avoid a scenario
+similar to the problematic one above:
+\begin{code}
+  instance (F [x] ~ [F x], F [x] ~ x, C x) => C [x]
+
+  f :: (C [b]) => ...
+\end{code} 
+The first type equality constraint in the type class instance context clearly does not satisfy 
+the above condition.
+Consider the constraint
+@C [b]@ in the type signature of @f@. The instance scheme reduces it to
+$F\;[b] \sim [F\;b] \land F\;[b] \sim b \land @C@\;b$.
+Canonicalization reorients and flattens the first constraint to $F\;[b] \sim
+[\beta]  \land F\;b \sim \beta$. Binary interaction of the first of the
+flattened constraint with the other one yields, after canonicalisation, $b \sim
+[\beta]$. Interaction with the remaining type class constraints yields $@C@\;[\beta]$,
+which is a variant of the original type class constraints, leading to divergence.
+
+Proving (or disproving) that Definition~\ref{def:conjectured} rules out all
+cases of non-termination is an important challenge for future work.
+
+In conclusion, we can see to \emph{guarantee} termination we are forced to
+impose quite restrictive conditions on top-level axioms.  In practice, it
+may be more attractive to drop these conditions (perhaps selectively), 
+and instead accept non-termination,
+much as we do for executable programs themselves.
+
+%% As this discussion becomes too domain-specific, we refer the reader to 
+%% \dv{Should we talk about termination here? Or at least defer the discussion about 
+%% termination to the ICFP 2008 paper?} 
+%% \ms{just a reminder, there's a trade-off between termination and completeness, see the icfp'08 paper}
+
+%% \dv{Add here more stuff about the properties of the particular constraint solver, namely
+%% theorems that the resulting solver satisfies our properties. Their statements should be 
+%% easily decomposable to that the individual rewrite rules transform to equivalent things
+%% according to the entailment.} 
+
+
